@@ -5920,6 +5920,7 @@
 <li>Use ephemeral credentials scoped to the current task rather than long-lived developer credentials.</li>
 <li>Understand and evaluate the risk of flags like <code>--dangerously-skip-permissions</code> or auto-accept modes. These bypass confirmation prompts and give the agent unrestricted execution.</li>
 <li>Set resource limits (CPU, memory, disk, process count) on agent execution environments.</li>
+<li>If your agent exposes a pre-execution hook, use it to check each command, file edit and push before it runs, with the check outside the agent's context, failing closed and deployed through managed settings. See <a href="AI_Agent_Security_Cheat_Sheet.html#coding-agents-pre-execution-hooks">Coding Agents: Pre-Execution Hooks</a> in the AI Agent Security Cheat Sheet.</li>
 </ul>
 <h3 id="dont_4">Don't<a class="headerlink" href="#dont_4" title="Permanent link">&para;</a></h3>
 <ul>
@@ -5927,6 +5928,7 @@
 <li>Enable auto-accept mode on untrusted or unfamiliar codebases.</li>
 <li>Allow agents to access production credentials, deployment keys, or org-level secrets from the development environment.</li>
 <li>Assume the agent will only touch files relevant to the current task.</li>
+<li>Rely on per-action approval prompts as the main control. <a href="https://www.anthropic.com/research/claude-code-auto-mode">Anthropic reports</a> that Claude Code users approve 93% of permission prompts.</li>
 </ul>
 <h2 id="section-6-rules-files-and-persistent-steering">Section 6: Rules Files and Persistent Steering<a class="headerlink" href="#section-6-rules-files-and-persistent-steering" title="Permanent link">&para;</a></h2>
 <p>AI coding tools read configuration files that steer their behavior across all future interactions. These files are a persistence mechanism -- an attacker who can modify them controls every subsequent generation.</p>
