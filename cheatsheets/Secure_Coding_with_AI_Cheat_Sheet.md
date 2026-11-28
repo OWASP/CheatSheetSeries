@@ -146,7 +146,7 @@ Agentic coding tools execute commands, install packages, write files, and access
 - Enable auto-accept mode on untrusted or unfamiliar codebases.
 - Allow agents to access production credentials, deployment keys, or org-level secrets from the development environment.
 - Assume the agent will only touch files relevant to the current task.
-- Rely on per-action approval prompts as the main control. [Anthropic reports](https://www.anthropic.com/engineering/claude-code-auto-mode) that Claude Code users approve 93% of permission prompts.
+- Rely on per-action approval prompts as the main control. [Anthropic reports](https://www.anthropic.com/research/claude-code-auto-mode) that Claude Code users approve 93% of permission prompts.
 
 ## Section 6: Rules Files and Persistent Steering
 
