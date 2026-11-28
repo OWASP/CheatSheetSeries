@@ -5874,7 +5874,7 @@
 <li><strong>README and documentation files.</strong> Cloned repositories, dependencies, and fetched documentation can contain instructions invisible to human readers but parsed by the agent.</li>
 <li><strong>Error traces and log output.</strong> When an agent reads error output to debug a failure, crafted error messages can inject instructions.</li>
 <li><strong>Dependency changelogs and release notes.</strong> Agents reading changelogs to understand version differences can be influenced by injected content.</li>
-<li><strong>Fetched web pages.</strong> Agents with web access can be influenced by content on pages they are asked to reference.</li>
+<li><strong>Fetched web pages.</strong> Hidden or untrusted instructions on referenced pages enter the session history and can steer later turns, trigger SSRF, or exfiltrate local data through crafted URLs.</li>
 </ul>
 <h3 id="do_2">Do<a class="headerlink" href="#do_2" title="Permanent link">&para;</a></h3>
 <ul>
@@ -5883,12 +5883,16 @@
 <li>Use tools that sanitize or flag potential injection patterns in repository content before the agent processes it.</li>
 <li>Restrict agent context to the minimum files and content needed for the task.</li>
 <li>Audit agent actions after processing content from external contributors or public repositories.</li>
+<li>Fetch untrusted pages in a separate sub-agent or tool that returns only short, relevant snippets, so less untrusted content reaches the main coding session (see <a href="#section-13-multi-agent-and-sub-agent-propagation">Section 13</a>). This limits exposure but does not remove injection risk.</li>
+<li>Apply controls from the <a href="Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html">Server-Side Request Forgery Prevention Cheat Sheet</a> to agent fetch tools, and allowlist the destinations they can reach. An open fetch tool can leak secrets or source code by putting them in the path or query string of a URL.</li>
 </ul>
 <h3 id="dont_2">Don't<a class="headerlink" href="#dont_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Allow agents to process issue bodies, PR descriptions, or comments from untrusted contributors without review of the agent's resulting actions.</li>
 <li>Assume that content an agent reads is safe because it appears in a familiar context (e.g. a GitHub issue).</li>
 <li>Give agents unrestricted access to browse the web or fetch arbitrary URLs without egress controls.</li>
+<li>Treat <code>web_fetch</code> or HTTP GET tools as harmless read-only operations exempt from approval and destination checks.</li>
+<li>Try to prompt an already-poisoned session back on course after an untrusted fetch. Roll back workspace changes and start a fresh session.</li>
 </ul>
 <h2 id="section-4-mcp-and-tool-security">Section 4: MCP and Tool Security<a class="headerlink" href="#section-4-mcp-and-tool-security" title="Permanent link">&para;</a></h2>
 <p>AI coding agents connect to MCP (Model Context Protocol) servers to access tools for file operations, database queries, API calls, and more. Compromised or malicious MCP servers are a direct supply chain risk to the development environment.</p>
