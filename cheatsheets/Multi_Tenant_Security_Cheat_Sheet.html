@@ -5220,63 +5220,28 @@
 <h3 id="4-cache-session-isolation">4. Cache &amp; Session Isolation<a class="headerlink" href="#4-cache-session-isolation" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Classify each cached value as global, tenant-scoped, or user-scoped.</li>
-<li>Include the tenant identifier in every cache key whose value or authorization varies by tenant.</li>
-<li>Give intentionally shared entries an explicit global namespace and document why they are safe to share.</li>
+<li>Include the tenant identifier in every cache key whose value or authorization varies by tenant. Storing tenant-scoped data under a global or unpartitioned key risks cross-tenant leakage, especially when user identifiers collide across tenants.</li>
+<li>Give intentionally shared entries an explicit global namespace and document why they are safe to share. Global caching is appropriate only when data is genuinely identical and safe to share across all tenants.</li>
 <li>Include every other attribute that changes the result, such as user, locale, feature set, or permission version.</li>
 <li>Authorize the request before reading a protected cached value; cache-key separation does not replace authorization.</li>
 <li>Use separate cache instances for tenants that require stronger physical isolation.</li>
 <li>Choose TTL and invalidation behavior from freshness and authorization risk. Immutable, versioned global entries may not require expiry.</li>
 </ul>
 <details>
-<summary>Bad example: Tenant-scoped data stored under a shared key</summary>
+<summary>Illustrative example: Scoped cache keys and authorization</summary>
 
-<div class="highlight"><pre><span></span><code><span class="c1"># Dangerous: user IDs are not guaranteed to be unique across tenants,</span>
-<span class="c1"># and the key incorrectly places tenant-scoped data in a global namespace.</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_user_preferences</span><span class="p">(</span><span class="n">user_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
-    <span class="n">cache_key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"global:user-preferences:</span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2">"</span>
-    <span class="n">cached</span> <span class="o">=</span> <span class="n">redis</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">cache_key</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">cached</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">cached</span><span class="p">)</span>
-    <span class="c1"># ...</span>
-</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="c1"># Authorize the request before reading protected cache entries;</span>
+<span class="c1"># cache-key separation does not replace authorization.</span>
+<span class="n">tenant_id</span> <span class="o">=</span> <span class="n">require_authenticated_tenant</span><span class="p">()</span>
+<span class="n">authorize_user_access</span><span class="p">(</span><span class="n">tenant_id</span><span class="p">,</span> <span class="n">user_id</span><span class="p">)</span>
 
-</details>
+<span class="c1"># Tenant-scoped key includes tenant identity and user scope</span>
+<span class="n">user_cache_key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"tenant:</span><span class="si">{</span><span class="n">tenant_id</span><span class="si">}</span><span class="s2">:user-preferences:</span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2">"</span>
+<span class="n">user_preferences</span> <span class="o">=</span> <span class="n">cache</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">user_cache_key</span><span class="p">)</span>
 
-<details>
-<summary>Good example: Explicit tenant and global cache scopes</summary>
-
-<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
-
-<span class="k">def</span><span class="w"> </span><span class="nf">tenant_cache_key</span><span class="p">(</span><span class="n">tenant_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">resource</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">item_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-    <span class="k">return</span> <span class="sa">f</span><span class="s2">"tenant:</span><span class="si">{</span><span class="n">tenant_id</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">resource</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">item_id</span><span class="si">}</span><span class="s2">"</span>
-
-<span class="k">def</span><span class="w"> </span><span class="nf">global_cache_key</span><span class="p">(</span><span class="n">resource</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-    <span class="k">return</span> <span class="sa">f</span><span class="s2">"global:</span><span class="si">{</span><span class="n">resource</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2">"</span>
-
-<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_user_preferences</span><span class="p">(</span><span class="n">user_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
-    <span class="c1"># These application-specific helpers derive tenant context from the</span>
-    <span class="c1"># verified session and enforce access before the cache lookup.</span>
-    <span class="n">tenant_id</span> <span class="o">=</span> <span class="n">require_authenticated_tenant</span><span class="p">()</span>
-    <span class="k">await</span> <span class="n">authorize_user_access</span><span class="p">(</span><span class="n">tenant_id</span><span class="p">,</span> <span class="n">user_id</span><span class="p">)</span>
-
-    <span class="c1"># Preferences vary by tenant, so tenant_id is part of the key.</span>
-    <span class="n">key</span> <span class="o">=</span> <span class="n">tenant_cache_key</span><span class="p">(</span><span class="n">tenant_id</span><span class="p">,</span> <span class="s2">"user-preferences"</span><span class="p">,</span> <span class="n">user_id</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">cached</span> <span class="o">:=</span> <span class="n">redis</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">cached</span><span class="p">)</span>
-
-    <span class="n">preferences</span> <span class="o">=</span> <span class="k">await</span> <span class="n">db</span><span class="o">.</span><span class="n">fetch_preferences</span><span class="p">(</span><span class="n">tenant_id</span><span class="p">,</span> <span class="n">user_id</span><span class="p">)</span>
-    <span class="n">redis</span><span class="o">.</span><span class="n">setex</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="mi">1800</span><span class="p">,</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">preferences</span><span class="p">))</span>
-    <span class="k">return</span> <span class="n">preferences</span>
-
-<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_country_codes</span><span class="p">():</span>
-    <span class="c1"># This versioned reference data is identical and authorized for all tenants.</span>
-    <span class="n">key</span> <span class="o">=</span> <span class="n">global_cache_key</span><span class="p">(</span><span class="s2">"country-codes"</span><span class="p">,</span> <span class="s2">"v1"</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">cached</span> <span class="o">:=</span> <span class="n">redis</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">cached</span><span class="p">)</span>
-
-    <span class="n">country_codes</span> <span class="o">=</span> <span class="k">await</span> <span class="n">db</span><span class="o">.</span><span class="n">fetch_public_country_codes</span><span class="p">()</span>
-    <span class="n">redis</span><span class="o">.</span><span class="n">setex</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="mi">86400</span><span class="p">,</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">country_codes</span><span class="p">))</span>
-    <span class="k">return</span> <span class="n">country_codes</span>
+<span class="c1"># Global keys are reserved for data genuinely identical and safe to share across all tenants</span>
+<span class="n">global_cache_key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"global:country-codes:</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2">"</span>
+<span class="n">country_codes</span> <span class="o">=</span> <span class="n">cache</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">global_cache_key</span><span class="p">)</span>
 </code></pre></div>
 
 </details>
