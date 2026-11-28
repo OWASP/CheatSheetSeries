@@ -95,8 +95,8 @@ Agentic coding tools ingest context from the repository, the network, and connec
 - Use tools that sanitize or flag potential injection patterns in repository content before the agent processes it.
 - Restrict agent context to the minimum files and content needed for the task.
 - Audit agent actions after processing content from external contributors or public repositories.
-- Prefer search tools that return bounded snippets over raw full-page fetches so untrusted web content does not pollute the primary coding session.
-- Apply controls from the [Server-Side Request Forgery Prevention Cheat Sheet](Server_Side_Request_Forgery_Prevention_Cheat_Sheet.md) to agent fetch tools, and block dynamically constructed URLs from encoding local secrets or source code in paths or query parameters.
+- Fetch untrusted pages in a separate sub-agent or tool that returns only short, relevant snippets, so less untrusted content reaches the main coding session (see [Section 13](#section-13-multi-agent-and-sub-agent-propagation)). This limits exposure but does not remove injection risk.
+- Apply controls from the [Server-Side Request Forgery Prevention Cheat Sheet](Server_Side_Request_Forgery_Prevention_Cheat_Sheet.md) to agent fetch tools, and allowlist the destinations they can reach. An open fetch tool can leak secrets or source code by putting them in a URL's path or query string.
 
 ### Don't
 
@@ -104,7 +104,7 @@ Agentic coding tools ingest context from the repository, the network, and connec
 - Assume that content an agent reads is safe because it appears in a familiar context (e.g. a GitHub issue).
 - Give agents unrestricted access to browse the web or fetch arbitrary URLs without egress controls.
 - Treat `web_fetch` or HTTP GET tools as harmless read-only operations exempt from approval and destination checks.
-- Try to prompt an already-poisoned session back on course after an untrusted fetch -- roll back workspace changes and start a fresh session.
+- Try to prompt an already-poisoned session back on course after an untrusted fetch. Roll back workspace changes and start a fresh session.
 
 ## Section 4: MCP and Tool Security
 
