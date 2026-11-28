@@ -2212,6 +2212,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#crlf-in-response-header-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CRLF in Response Header Values
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -4828,6 +4839,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#crlf-in-response-header-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CRLF in Response Header Values
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -4948,6 +4970,15 @@
 <span class="n">ALLOWED_HOSTS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"www.example.com"</span><span class="p">]</span>
 </code></pre></div>
 <p>For host handling in cache keys, see the <a href="Web_Cache_Security_Cheat_Sheet.html">Web Cache Security Cheat Sheet</a>.</p>
+<h3 id="crlf-in-response-header-values">CRLF in Response Header Values<a class="headerlink" href="#crlf-in-response-header-values" title="Permanent link">&para;</a></h3>
+<p>A value the application copies from the request into a response header, such as the target of a redirect in <code>Location</code> or a cookie value in <code>Set-Cookie</code>, must not contain carriage return (CR) or line feed (LF). If it does, an attacker can end the header line and add headers of their own or start a second response, which can poison a cache or deliver script to other users (<a href="https://cwe.mitre.org/data/definitions/113.html">CWE-113</a>, <a href="https://wstg.owasp.org/v4.2/4-Web_Application_Security_Testing/07-Input_Validation_Testing/15-Testing_for_HTTP_Splitting_Smuggling/">WSTG: Testing for HTTP Splitting/Smuggling</a>). <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-5.5">RFC 9110</a> calls field values with CR, LF or NUL "invalid and dangerous" and requires an HTTP recipient to either reject the message or replace each of those characters with a space before further processing or forwarding. That rule applies to HTTP implementations; an application should reject such values outright, as described below.</p>
+<ul>
+<li>Reject a value that contains CR, LF or NUL instead of stripping the characters, and allow only the format the header expects, for example a path from an allowlist for a redirect (<a href="Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html">Unvalidated Redirects and Forwards Cheat Sheet</a>).</li>
+<li>Decode a value once, then validate it. A check on the encoded form misses <code>%0d%0a</code>, and decoding again after the check brings the characters back (<a href="https://cwe.mitre.org/data/definitions/113.html">CWE-113</a>).</li>
+<li>Set headers through the framework's header API instead of writing raw header lines. Check that your framework version rejects CR and LF in header values, and do not rely on it where it doesn't.</li>
+<li>Test with an encoded CRLF in each parameter that ends up in a response header.</li>
+</ul>
+<p>For CR and LF in log entries, see the <a href="Logging_Cheat_Sheet.html">Logging Cheat Sheet</a>.</p>
 <h2 id="common-pitfalls">Common Pitfalls<a class="headerlink" href="#common-pitfalls" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Client-only checks:</strong> Validate on the server even when the browser checks the same fields. <a href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation">Client-side validation is bypassable</a>; use it for immediate feedback.</li>
