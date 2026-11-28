@@ -5659,82 +5659,24 @@ resource: '/path/to/file'
 <span class="p">}));</span>
 </code></pre></div>
 <h4 id="use-appropriate-security-headers">Use appropriate security headers<a class="headerlink" href="#use-appropriate-security-headers" title="Permanent link">&para;</a></h4>
-<p>There are several <a href="https://owasp.org/www-project-secure-headers/">HTTP security headers</a> that can help you prevent some common attack vectors.
-The <a href="https://www.npmjs.com/package/helmet">helmet</a> package can help to set those headers:</p>
-<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">express</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">require</span><span class="p">(</span><span class="s2">"express"</span><span class="p">);</span>
-<span class="kd">const</span><span class="w"> </span><span class="nx">helmet</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">require</span><span class="p">(</span><span class="s2">"helmet"</span><span class="p">);</span>
+<p>Node.js web applications should set defensive HTTP security headers to restrict browser features, control resource loading, and enforce transport security. Use maintained middleware such as <a href="https://github.com/helmetjs/helmet">Helmet</a> for Express or <a href="https://github.com/fastify/fastify-helmet"><code>@fastify/helmet</code></a> for Fastify to manage security headers centrally:</p>
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">express</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">require</span><span class="p">(</span><span class="s1">'express'</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">helmet</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">require</span><span class="p">(</span><span class="s1">'helmet'</span><span class="p">);</span>
 
 <span class="kd">const</span><span class="w"> </span><span class="nx">app</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">express</span><span class="p">();</span>
 
-<span class="nx">app</span><span class="p">.</span><span class="nx">use</span><span class="p">(</span><span class="nx">helmet</span><span class="p">());</span><span class="w"> </span><span class="c1">// Add various HTTP headers</span>
+<span class="nx">app</span><span class="p">.</span><span class="nx">use</span><span class="p">(</span><span class="nx">helmet</span><span class="p">());</span>
 </code></pre></div>
-<p>The top-level <code>helmet</code> function is a wrapper around 14 smaller middlewares.
-Below is a list of HTTP security headers covered by <code>helmet</code> middlewares:</p>
+<p>For Fastify applications, select a <code>@fastify/helmet</code> version that matches the application's Fastify major version, as documented in the <a href="https://github.com/fastify/fastify-helmet#compatibility"><code>@fastify/helmet</code> compatibility table</a>.</p>
+<p>By default, <code>helmet()</code> sets defensive defaults for common security headers (including <code>Content-Security-Policy</code>, <code>Strict-Transport-Security</code>, and <code>X-Content-Type-Options</code>) and removes identifying headers like <code>X-Powered-By</code>.</p>
+<p>When deploying security headers in production, consider the following controls:</p>
 <ul>
-<li><strong><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security">Strict-Transport-Security</a></strong>: <a href="https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Strict_Transport_Security_Cheat_Sheet.html">HTTP Strict Transport Security (HSTS)</a> dictates browsers that the application can only be accessed via HTTPS connections. In order to use it in your application, add the following codes:</li>
+<li><strong>Review and customize Content Security Policy (CSP):</strong> The default CSP directives may block external resources, inline scripts, or styles required by the application. Audit and configure directives to match expected application assets.</li>
+<li><strong>Review HSTS before deploying Helmet's defaults:</strong> Helmet enables HTTP Strict Transport Security (HSTS) by default with a one-year <code>max-age</code> and the <code>includeSubDomains</code> directive. Deploy this default only after HTTPS is correctly configured for the application host and all its subdomains. Otherwise, configure or disable <code>strictTransportSecurity</code> according to the deployment requirements.</li>
+<li><strong>Understand legacy XSS filter handling:</strong> Helmet sets <code>X-XSS-Protection: 0</code> by default to disable buggy or deprecated browser XSS auditors that can introduce client-side vulnerabilities. This setting disables the legacy filter rather than providing active protection; protect against XSS using context-appropriate output encoding alongside a robust Content Security Policy.</li>
+<li><strong>Set caching headers yourself:</strong> Helmet does not set <code>Cache-Control</code>. Send <code>Cache-Control: no-store</code> on responses that contain sensitive data (see <a href="HTTP_Headers_Cheat_Sheet.html#cache-control">Cache-Control</a>).</li>
 </ul>
-<div class="highlight"><pre><span></span><code><span class="nx">app</span><span class="p">.</span><span class="nx">use</span><span class="p">(</span><span class="nx">helmet</span><span class="p">.</span><span class="nx">hsts</span><span class="p">());</span><span class="w"> </span><span class="c1">// default configuration</span>
-<span class="nx">app</span><span class="p">.</span><span class="nx">use</span><span class="p">(</span>
-<span class="w">  </span><span class="nx">helmet</span><span class="p">.</span><span class="nx">hsts</span><span class="p">({</span>
-<span class="w">    </span><span class="nx">maxAge</span><span class="o">:</span><span class="w"> </span><span class="mf">123456</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">includeSubDomains</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
-<span class="w">  </span><span class="p">})</span>
-<span class="p">);</span><span class="w"> </span><span class="c1">// custom configuration</span>
-</code></pre></div>
-<ul>
-<li><strong><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Frame-Options">X-Frame-Options</a>:</strong> determines if a page can be loaded via a <code>&lt;frame&gt;</code> or an <code>&lt;iframe&gt;</code> element. Allowing the page to be framed may result in <a href="https://owasp.org/www-community/attacks/Clickjacking">Clickjacking</a> attacks.</li>
-</ul>
-<div class="highlight"><pre><span></span><code><span class="nx">app</span><span class="p">.</span><span class="nx">use</span><span class="p">(</span><span class="nx">helmet</span><span class="p">.</span><span class="nx">frameguard</span><span class="p">());</span><span class="w"> </span><span class="c1">// default behavior (SAMEORIGIN)</span>
-</code></pre></div>
-<ul>
-<li><strong><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-XSS-Protection">X-XSS-Protection</a>:</strong> stops pages from loading when they detect reflected cross-site scripting (XSS) attacks. This header has been deprecated by modern browsers and its use can introduce additional security issues on the client side. As such, it is recommended to set the header as <strong>X-XSS-Protection: 0</strong> in order to disable the XSS Auditor, and not allow it to take the default behavior of the browser handling the response.</li>
-</ul>
-<div class="highlight"><pre><span></span><code><span class="nx">app</span><span class="p">.</span><span class="nx">use</span><span class="p">(</span><span class="nx">helmet</span><span class="p">.</span><span class="nx">xssFilter</span><span class="p">());</span><span class="w"> </span><span class="c1">// sets "X-XSS-Protection: 0"</span>
-</code></pre></div>
-<p>For moderns browsers, it is recommended to implement a strong <strong>Content-Security-Policy</strong> policy, as detailed in the next section.</p>
-<ul>
-<li><strong><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy">Content-Security-Policy</a>:</strong> Content Security Policy is developed to reduce the risk of attacks like <a href="https://owasp.org/www-community/attacks/xss/">Cross-Site Scripting (XSS)</a> and <a href="https://owasp.org/www-community/attacks/Clickjacking">Clickjacking</a>. It allows content from a list that you decide. It has several directives each of which prohibits loading specific type of a content. You can refer to <a href="https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html">Content Security Policy Cheat Sheet</a> for detailed explanation of each directive and how to use it. You can implement these settings in your application as follows:</li>
-</ul>
-<div class="highlight"><pre><span></span><code><span class="nx">app</span><span class="p">.</span><span class="nx">use</span><span class="p">(</span>
-<span class="w">  </span><span class="nx">helmet</span><span class="p">.</span><span class="nx">contentSecurityPolicy</span><span class="p">({</span>
-<span class="w">    </span><span class="c1">// the following directives will be merged into the default helmet CSP policy</span>
-<span class="w">    </span><span class="nx">directives</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">      </span><span class="nx">defaultSrc</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"'self'"</span><span class="p">],</span><span class="w">  </span><span class="c1">// default value for all directives that are absent</span>
-<span class="w">      </span><span class="nx">scriptSrc</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"'self'"</span><span class="p">],</span><span class="w">   </span><span class="c1">// helps prevent XSS attacks</span>
-<span class="w">      </span><span class="nx">frameAncestors</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"'none'"</span><span class="p">],</span><span class="w">  </span><span class="c1">// helps prevent Clickjacking attacks</span>
-<span class="w">      </span><span class="nx">imgSrc</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"'self'"</span><span class="p">,</span><span class="w"> </span><span class="s2">"'http://imgexample.com'"</span><span class="p">],</span>
-<span class="w">      </span><span class="nx">styleSrc</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"'none'"</span><span class="p">]</span>
-<span class="w">    </span><span class="p">}</span>
-<span class="w">  </span><span class="p">})</span>
-<span class="p">);</span>
-</code></pre></div>
-<p>As this middleware performs very little validation, it is recommended to rely on CSP checkers like <a href="https://csp-evaluator.withgoogle.com/">CSP Evaluator</a> instead.</p>
-<ul>
-<li><strong><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options">X-Content-Type-Options</a>:</strong> Even if the server sets a valid <code>Content-Type</code> header in the response, browsers may try to sniff the MIME type of the requested resource. This header is a way to stop this behavior and tell the browser not to change MIME types specified in <code>Content-Type</code> header. It can be configured in the following way:</li>
-</ul>
-<div class="highlight"><pre><span></span><code><span class="nx">app</span><span class="p">.</span><span class="nx">use</span><span class="p">(</span><span class="nx">helmet</span><span class="p">.</span><span class="nx">noSniff</span><span class="p">());</span>
-</code></pre></div>
-<ul>
-<li><strong><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control">Cache-Control</a> and <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Pragma">Pragma</a>:</strong> Cache-Control header can be used to prevent browsers from caching the given responses. This should be done for pages that contain sensitive information about either the user or the application. However, disabling caching for pages that do not contain sensitive information may seriously affect the performance of the application. Therefore, caching should only be disabled for pages that return sensitive information. Appropriate caching controls and headers can be set easily using the <a href="https://www.npmjs.com/package/nocache">nocache</a> package:</li>
-</ul>
-<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">nocache</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">require</span><span class="p">(</span><span class="s2">"nocache"</span><span class="p">);</span>
-
-<span class="nx">app</span><span class="p">.</span><span class="nx">use</span><span class="p">(</span><span class="nx">nocache</span><span class="p">());</span>
-</code></pre></div>
-<p>The above code sets Cache-Control, Surrogate-Control, Pragma and Expires headers accordingly.</p>
-<ul>
-<li><strong>X-Download-Options:</strong> This header prevents Internet Explorer from executing downloaded files in the site's context. This is achieved with noopen directive. You can do so with the following piece of code:</li>
-</ul>
-<div class="highlight"><pre><span></span><code><span class="nx">app</span><span class="p">.</span><span class="nx">use</span><span class="p">(</span><span class="nx">helmet</span><span class="p">.</span><span class="nx">ieNoOpen</span><span class="p">());</span>
-</code></pre></div>
-<ul>
-<li><strong>X-Powered-By:</strong> X-Powered-By header is used to inform what technology is used in the server side. This is an unnecessary header causing information leakage, so it should be removed from your application. To do so, you can use the <code>hidePoweredBy</code> as follows:</li>
-</ul>
-<div class="highlight"><pre><span></span><code><span class="nx">app</span><span class="p">.</span><span class="nx">use</span><span class="p">(</span><span class="nx">helmet</span><span class="p">.</span><span class="nx">hidePoweredBy</span><span class="p">());</span>
-</code></pre></div>
-<p>Also, you can lie about the technologies used with this header. For example, even if your application does not use PHP, you can set X-Powered-By header to seem so.</p>
-<div class="highlight"><pre><span></span><code><span class="nx">app</span><span class="p">.</span><span class="nx">use</span><span class="p">(</span><span class="nx">helmet</span><span class="p">.</span><span class="nx">hidePoweredBy</span><span class="p">({</span><span class="w"> </span><span class="nx">setTo</span><span class="o">:</span><span class="w"> </span><span class="s1">'PHP 4.2.0'</span><span class="w"> </span><span class="p">}));</span>
-</code></pre></div>
+<p>For detailed explanations, browser support, and recommended directives for each header, see the <a href="HTTP_Headers_Cheat_Sheet.html">HTTP Security Response Headers Cheat Sheet</a>.</p>
 <h3 id="platform-security">Platform Security<a class="headerlink" href="#platform-security" title="Permanent link">&para;</a></h3>
 <h4 id="keep-your-packages-up-to-date">Keep your packages up-to-date<a class="headerlink" href="#keep-your-packages-up-to-date" title="Permanent link">&para;</a></h4>
 <p>Security of your application depends directly on how secure the third-party packages you use in your application are. Therefore, it is important to keep your packages up-to-date. It should be noted that <a href="https://owasp.org/www-project-top-ten/OWASP_Top_Ten_2017/Top_10-2017_A9-Using_Components_with_Known_Vulnerabilities">Using Components with Known Vulnerabilities</a> is still in the OWASP Top 10. You can use <a href="https://jeremylong.github.io/DependencyCheck/analyzers/nodejs.html">OWASP Dependency-Check</a> to see if any of the packages used in the project has a known vulnerability. Also, you can use <a href="https://github.com/retirejs/retire.js/">Retire.js</a> to check JavaScript libraries with known vulnerabilities.</p>
