@@ -333,6 +333,7 @@ When deploying security headers in production, consider the following controls:
 - **Review and customize Content Security Policy (CSP):** The default CSP directives may block external resources, inline scripts, or styles required by the application. Audit and configure directives to match expected application assets.
 - **Review HSTS before deploying Helmet's defaults:** Helmet enables HTTP Strict Transport Security (HSTS) by default with a one-year `max-age` and the `includeSubDomains` directive. Deploy this default only after HTTPS is correctly configured for the application host and all its subdomains. Otherwise, configure or disable `strictTransportSecurity` according to the deployment requirements.
 - **Understand legacy XSS filter handling:** Helmet sets `X-XSS-Protection: 0` by default to disable buggy or deprecated browser XSS auditors that can introduce client-side vulnerabilities. This setting disables the legacy filter rather than providing active protection; protect against XSS using context-appropriate output encoding alongside a robust Content Security Policy.
+- **Set caching headers yourself:** Helmet does not set `Cache-Control`. Send `Cache-Control: no-store` on responses that contain sensitive data (see [Cache-Control](HTTP_Headers_Cheat_Sheet.md#cache-control)).
 
 For detailed explanations, browser support, and recommended directives for each header, see the [HTTP Security Response Headers Cheat Sheet](HTTP_Headers_Cheat_Sheet.md).
 
