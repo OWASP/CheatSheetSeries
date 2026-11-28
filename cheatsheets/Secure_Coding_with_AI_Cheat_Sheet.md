@@ -96,7 +96,7 @@ Agentic coding tools ingest context from the repository, the network, and connec
 - Restrict agent context to the minimum files and content needed for the task.
 - Audit agent actions after processing content from external contributors or public repositories.
 - Fetch untrusted pages in a separate sub-agent or tool that returns only short, relevant snippets, so less untrusted content reaches the main coding session (see [Section 13](#section-13-multi-agent-and-sub-agent-propagation)). This limits exposure but does not remove injection risk.
-- Apply controls from the [Server-Side Request Forgery Prevention Cheat Sheet](Server_Side_Request_Forgery_Prevention_Cheat_Sheet.md) to agent fetch tools, and allowlist the destinations they can reach. An open fetch tool can leak secrets or source code by putting them in a URL's path or query string.
+- Apply controls from the [Server-Side Request Forgery Prevention Cheat Sheet](Server_Side_Request_Forgery_Prevention_Cheat_Sheet.md) to agent fetch tools, and allowlist the destinations they can reach. An open fetch tool can leak secrets or source code by putting them in the path or query string of a URL.
 
 ### Don't
 
