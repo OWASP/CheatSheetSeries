@@ -397,9 +397,24 @@ Building on the principles in [Rule \#9](#rule-9-integrate-container-scanning-to
 2. Rootless Containers: The fork-exec model facilitates Podman's ability to run containers without requiring root privileges. When a non-root user initiates a container start, Podman forks and execs under the user's permissions.
 3. SELinux Integration: Podman is built to work with SELinux, which provides an additional layer of security by enforcing mandatory access controls on containers and their interactions with the host system.
 
+## Stronger isolation with VM-based containers
+
+Containers share the host kernel, so a kernel vulnerability or a container escape can expose the host and every other container on it. For workloads that need a stronger isolation boundary - for example untrusted or multi-tenant workloads, or code written and executed by AI agents - consider running containers inside a lightweight virtual machine, so that each workload gets its own guest kernel:
+
+- [Kata Containers](https://katacontainers.io/) is an open source runtime that runs each container or pod inside a lightweight VM. It works with Docker and with Kubernetes through containerd and CRI-O.
+- [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/) run containers inside a microVM and are designed for isolating AI coding agents and other untrusted workloads.
+
+Keep the following considerations in mind:
+
+- A VM boundary limits the impact of a container escape: an attacker who breaks out of the container still has to cross the guest kernel and hypervisor boundary to reach the host.
+- VM isolation does not replace the other rules in this cheat sheet. Least privilege, read-only filesystems, image scanning, and secrets management still apply inside the VM.
+- The trade-offs are slower container startup, higher memory usage per workload, and some performance overhead, especially for I/O-heavy workloads. Depending on the host environment, nested virtualization support may also be required.
+
 ## References
 
 - [Docker Engine Security](https://docs.docker.com/engine/security/)
+- [Kata Containers](https://katacontainers.io/)
+- [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/)
 - [Docker Build Attestations](https://docs.docker.com/build/metadata/attestations/)
 - [Docker Build Secrets](https://docs.docker.com/build/building/secrets/)
 - [NIST SP 800-190: Application Container Security Guide](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-190.pdf)
