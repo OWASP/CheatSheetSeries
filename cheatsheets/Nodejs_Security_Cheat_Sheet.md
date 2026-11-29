@@ -25,41 +25,21 @@ There are several recommendations to enhance security of your Node.js applicatio
 
 #### Set request size limits
 
-Buffering and parsing of request bodies can be a resource intensive task. If there is no limit on the size of requests, attackers can send requests with large request bodies that can exhaust server memory and/or fill disk space. You can limit the request body size for all requests using [raw-body](https://www.npmjs.com/package/raw-body).
+Buffering and parsing unconstrained incoming request bodies consumes server memory and CPU, which attackers can exploit to cause resource exhaustion and denial of service (DoS). In Node.js applications, configure request body parsers with explicit size limits tailored to the expected payload size and content type.
 
-```JavaScript
-const contentType = require('content-type')
-const express = require('express')
-const getRawBody = require('raw-body')
+In Express, configure size limits on specific routes using [Express API options](https://expressjs.com/en/5x/api/express/):
 
-const app = express()
-
-app.use(function (req, res, next) {
-  if (!['POST', 'PUT', 'DELETE'].includes(req.method)) {
-    next()
-    return
-  }
-
-  getRawBody(req, {
-    length: req.headers['content-length'],
-    limit: '1kb',
-    encoding: contentType.parse(req).parameters.charset
-  }, function (err, string) {
-    if (err) return next(err)
-    req.text = string
-    next()
-  })
-})
+```javascript
+// Illustrative limits; configure thresholds appropriate for each route
+app.post('/json', express.json({ limit: '100kb' }), handler);
+app.post('/form', express.urlencoded({ extended: true, limit: '50kb' }), handler);
 ```
 
-However, fixing a request size limit for all requests may not be the correct behavior, since some requests may have a large payload in the request body, such as when uploading a file. Also, input with a JSON type is more dangerous than a multipart input, since parsing JSON is a blocking operation. Therefore, you should set request size limits for different content types. You can accomplish this very easily with express middleware as follows:
+When implementing request size limits, apply the following controls:
 
-```JavaScript
-app.use(express.urlencoded({ extended: true, limit: "1kb" }));
-app.use(express.json({ limit: "1kb" }));
-```
-
-It should be noted that attackers can change the `Content-Type` header of the request and bypass request size limits. Therefore, before processing the request, data contained in the request should be validated against the content type stated in the request headers. If content type validation for each request affects the performance severely, you can only validate specific content types or request larger than a predetermined size.
+- **Tailor limits per endpoint and payload type:** Global limits cannot suit all endpoints. Parsing JSON payloads blocks the event loop and requires conservative limits, whereas file-upload or media endpoints require higher thresholds and multipart streaming parsers rather than full in-memory buffering.
+- **Enforce content-type validation and ingress limits:** Express body parsers only process requests whose declared `Content-Type` matches their configured type. If a request provides an unexpected media type, parsers skip it without error; reject unsupported media types rather than assuming a parser has bounded the body. In addition to application-level parser limits, enforce an overall request size limit at the reverse proxy or ingress layer to reject oversized payloads before they reach Node.js.
+- **Enforce limits on custom streams:** If parsing raw request streams directly (such as signature verification on webhooks), use maintained utilities such as [`raw-body`](https://github.com/stream-utils/raw-body) with an explicit `limit` parameter to abort streams that exceed the allowed size before buffering the full payload.
 
 #### Do not block the event loop
 
