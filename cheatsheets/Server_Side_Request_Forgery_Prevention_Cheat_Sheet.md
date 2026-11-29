@@ -173,7 +173,7 @@ Use an HTTP client mechanism that connects to the validated IP while preserving 
    - Local IP address (V4 + V6).
    - Internal IP of your organization (expected to be in private IP ranges) for the domain that are not part of your organization.
 
-Periodically resolve both A and AAAA records for each allowlisted domain using the organization's intended DNS resolver. Alert when any returned address is local, loopback, link-local, multicast, or otherwise outside the expected address ranges for that domain, including unexpected private or internal addresses. Treat DNS timeouts and other resolution failures as inconclusive monitoring results that require investigation, not as evidence that a domain is safe; the absence of an A or AAAA record alone is not necessarily an error.
+Periodically resolve both A and AAAA records for each allowlisted domain using the DNS resolver intended for that environment, and compare every returned address with the ranges expected for that domain. Alert on loopback, link-local, multicast, and unexpected private, internal, or other special-purpose addresses ([IPv4](https://www.iana.org/assignments/iana-ipv4-special-registry), [IPv6](https://www.iana.org/assignments/iana-ipv6-special-registry)). Treat timeouts and other resolution failures as inconclusive results that require investigation; the absence of one record type alone does not necessarily indicate an error ([RFC 9520](https://www.rfc-editor.org/rfc/rfc9520.html), [RFC 7129](https://www.rfc-editor.org/rfc/rfc7129.html)).
 
 ###### URL
 
