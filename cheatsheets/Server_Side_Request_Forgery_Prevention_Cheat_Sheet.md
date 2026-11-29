@@ -162,7 +162,7 @@ $ ruby test.rb
 After ensuring the validity of the incoming domain name, the second layer of validation is applied:
 
 1. Build an allowlist with all the domain names of every identified and trusted applications.
-2. Verify that the domain name received is part of this allowlist (string strict comparison with case sensitive).
+2. Normalize both the received domain name and each allowlist entry to lowercase, since [DNS names are case-insensitive](https://www.rfc-editor.org/rfc/rfc4343.html), and compare them for exact equality; do not use substring or suffix matching that could let an attacker-controlled domain match an approved domain.
 
 Domain allowlisting alone does not prevent DNS rebinding. Validate the resolved destination IP addresses against the application's permitted networks, then ensure the HTTP client connects only to validated addresses. A second, unchecked DNS lookup between validation and connection can bypass these checks; see [GitLab's URL blocker guidance](https://docs.gitlab.com/development/secure_coding_guidelines/ruby/#url-blocker--validation-libraries).
 
@@ -173,7 +173,7 @@ Use an HTTP client mechanism that connects to the validated IP while preserving 
    - Local IP address (V4 + V6).
    - Internal IP of your organization (expected to be in private IP ranges) for the domain that are not part of your organization.
 
-Periodically resolve both A and AAAA records for each allowlisted domain using the DNS resolver intended for that environment, and compare every returned address with the ranges expected for that domain. Alert on loopback, link-local, multicast, and unexpected private, internal, or other special-purpose addresses ([IPv4](https://www.iana.org/assignments/iana-ipv4-special-registry), [IPv6](https://www.iana.org/assignments/iana-ipv6-special-registry)). Treat timeouts and other resolution failures as inconclusive results that require investigation; the absence of one record type alone does not necessarily indicate an error ([RFC 9520](https://www.rfc-editor.org/rfc/rfc9520.html), [RFC 7129](https://www.rfc-editor.org/rfc/rfc7129.html)).
+As a supplement to connection-time validation and IP pinning, periodically resolve both A and AAAA records for each allowlisted domain using the same DNS resolver and configuration as the application. Alert on non-global, loopback, link-local, and other special-purpose addresses ([IPv4](https://www.iana.org/assignments/iana-ipv4-special-registry), [IPv6](https://www.iana.org/assignments/iana-ipv6-special-registry)), and explicitly flag multicast addresses ([IPv4 multicast](https://www.iana.org/assignments/multicast-addresses), [IPv6 multicast](https://www.iana.org/assignments/ipv6-multicast-addresses)), as some IP-classification helpers treat multicast as global. Flag private or internal addresses when returned for domains outside your organization, while allowing explicitly expected internal ranges for organization-owned domains. Treat resolver failures such as timeouts and `SERVFAIL` ([RFC 9520](https://www.rfc-editor.org/rfc/rfc9520.html)), as well as `NXDOMAIN` or cases where neither record family returns a usable address, as findings requiring investigation; a valid `NODATA` response for only A or only AAAA is not an error when the other record family resolves to permitted addresses ([RFC 7129](https://www.rfc-editor.org/rfc/rfc7129.html)).
 
 ###### URL
 
