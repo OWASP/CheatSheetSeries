@@ -174,7 +174,7 @@ The designers of web applications should avoid using the same owner/admin accoun
 
 In general, each separate web application that requires access to the database should have a designated database user account that the application will use to connect to the DB. That way, the designer of the application can have good granularity in the access control, thus reducing the privileges as much as possible. Each DB user will then have select access to only what it needs, and write-access as needed.
 
-As an example, a login page requires read access to the username and password fields of a table, but no write access of any form (no insert, update, or delete). However, the sign-up page certainly requires insert privilege to that table; this restriction can only be enforced if these web apps use different DB users to connect to the database.
+As an example, an order history page requires read access to the orders table, but no write access of any form (no insert, update, or delete). However, the checkout flow certainly requires insert privilege on that table; this restriction can only be enforced if these web applications use different DB users to connect to the database.
 
 #### Enhancing Least Privilege with SQL Views
 
