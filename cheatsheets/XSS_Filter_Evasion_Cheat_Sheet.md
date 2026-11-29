@@ -310,31 +310,9 @@ This attack doesn't require using any variants of `javascript:` or `<SCRIPT...` 
 
 #### Attacks Using Event Handlers
 
-The following event handler content attributes are defined for the `body` element and are handled by the `Window` object:
+HTML event handler attributes, such as `onclick`, `onload`, and `onerror`, can execute JavaScript when triggered. These `on*` attributes can be used on almost any HTML element, and new event handlers may be introduced over time. Therefore, blocking event handlers by name is not a reliable way to prevent Cross-Site Scripting (XSS) attacks, as new or overlooked handlers may bypass such restrictions.
 
-- `onafterprint`
-- `onbeforeprint`
-- `onbeforeunload`
-- `onhashchange`
-- `onlanguagechange`
-- `onmessage`
-- `onmessageerror`
-- `onoffline`
-- `ononline`
-- `onpageswap`
-- `onpagehide`
-- `onpagereveal`
-- `onpageshow`
-- `onpopstate`
-- `onrejectionhandled`
-- `onstorage`
-- `onunhandledrejection`
-- `onunload`
-
-References:
-
-- [WHATWG HTML Standard – The `body` element](https://html.spec.whatwg.org/multipage/sections.html#the-body-element)
-- [MDN – HTMLBodyElement](https://developer.mozilla.org/en-US/docs/Web/API/HTMLBodyElement)
+For more information, see [MDN Event Handler Attributes](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes#event_handler_attributes). For effective XSS prevention techniques, refer to the [OWASP Cross Site Scripting Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html).
 
 #### BGSOUND
 
