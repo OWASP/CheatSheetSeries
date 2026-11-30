@@ -173,7 +173,7 @@ Then run the container, and once it’s up specifically send it the `SIGHUP` sig
 
 **`$ docker kill --signal=SIGHUP elastic_archimedes`**
 
-Nothing happened, right? That’s because the npm client doesn’t forward any signals to the node process that it spawned.
+Nothing happened, right? That’s because the npm client doesn’t forward this signal to the node process that it spawned. Since npm 7, the npm client forwards only `SIGINT` and `SIGTERM` to the process it spawns ([npm/run-script](https://github.com/npm/run-script/blob/main/lib/signal-manager.js)); any other signal, such as the `SIGHUP` in this example, never reaches the application. The advice in this section therefore still stands: run `node` directly instead of relying on the npm client to forward signals.
 
 The other caveat has to do with the different ways in which way you can specify the `CMD` directive in the Dockerfile. There are two ways, and they are not the same:
 
