@@ -319,7 +319,7 @@ A shared backup can contain data from several tenants. For a single-tenant recov
 
 - Derive tenant context from a server-verified identity and current membership or service authorization.
 - Use an enforceable isolation boundary appropriate to the data and threat model for every tenant-scoped resource.
-- Include tenant scope in queries, cache keys, and storage paths whenever the data or authorization varies by tenant.
+- Include tenant scope in queries, cache keys, and storage boundaries whenever the data or authorization varies by tenant.
 - Enforce tenant ownership at a boundary traversed by every tenant-owned access path.
 - Restrict cross-tenant operations to explicitly authorized, least-privileged identities; audit each one.
 - Use separate encryption keys when the risk or compliance model requires cryptographic isolation.
@@ -331,7 +331,7 @@ A shared backup can contain data from several tenants. For a single-tenant recov
 - Allow an ordinary tenant-owned request path to perform an unscoped query; make any cross-tenant administrative path explicit, separately authorized, and auditable.
 - Store tenant-owned data without an enforceable tenant association or isolation boundary.
 - Skip authorization because a service is internal or because a request arrives over a trusted network.
-- Give a tenant-scoped credential access to other tenants without an explicit, separately authorized scope.
+- Give a tenant-scoped credential access to other tenants. Explicitly cross-tenant service credentials require their own least-privileged scope and controls.
 
 ## References
 
