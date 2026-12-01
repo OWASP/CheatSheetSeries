@@ -2,13 +2,13 @@
 
 ## Introduction
 
-HTTP [Strict Transport Security](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security) (also named **HSTS**) is an opt-in security enhancement that is specified by a web application through the use of a special response header. Once a supported browser receives this header that browser will prevent any communications from being sent over HTTP to the specified domain and will instead send all communications over HTTPS. It also prevents HTTPS click through prompts on browsers.
+HTTP [Strict Transport Security](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security) (also named **HSTS**) is an opt-in security enhancement that is specified by a web application through the use of a special response header. A browser [learns the policy from an HTTPS response received without certificate errors](https://www.rfc-editor.org/rfc/rfc6797.html#section-8.1). Once the policy applies, the browser upgrades HTTP requests to HTTPS before sending them and prevents users from clicking through certificate errors.
 
 The specification has been released and published end of 2012 as [RFC 6797](http://tools.ietf.org/html/rfc6797) (HTTP Strict Transport Security (HSTS)) by the IETF.
 
 ## Threats
 
-HSTS addresses the following threats:
+HSTS addresses the following threats once the browser knows the policy. On a first visit to a host without a cached or preloaded policy, [the initial HTTP request remains unprotected](https://www.rfc-editor.org/rfc/rfc6797.html#section-14.6).
 
 - User bookmarks or manually types `http://example.com` and is subject to a man-in-the-middle attacker
     - HSTS automatically redirects HTTP requests to HTTPS for the target domain
