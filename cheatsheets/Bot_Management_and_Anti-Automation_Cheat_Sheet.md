@@ -89,6 +89,23 @@ Browser-side signals (last resort, with consent where required):
 - Set short retention windows (hours to days) for anti-bot signals — long enough to detect, short enough to limit surveillance risk.
 - Avoid fingerprinting authenticated, low-risk traffic (a logged-in user reading their own profile does not need to be fingerprinted again).
 
+**Fingerprinting limitations:**
+
+Device and browser fingerprints are not reliable identifiers on their own. Consider the following limitations when using them for bot detection:
+
+- **Spoofing:** Browser and client-reported attributes can be manipulated or overridden. Attackers may alter these attributes to make automated traffic appear legitimate.
+- **Collisions:** Different devices or browser environments can produce identical or similar fingerprints. A matching fingerprint does not prove that requests originate from the same device.
+- **Fingerprint drift:** Fingerprints can change over time due to browser updates, operating system or hardware changes, and privacy settings. Previously observed fingerprints may therefore become unreliable.
+
+To account for these limitations:
+
+- Treat fingerprints as one signal among several when assessing bot activity, rather than definitive evidence.
+- Avoid blocking users solely based on fingerprint matches or mismatches.
+- Account for partial matches and fingerprint changes over time when evaluating requests.
+- Apply appropriate expiration periods to stored fingerprints (see the retention guidance above).
+
+For authentication-related use cases, see the [Authentication Cheat Sheet – Adaptive or Risk Based Authentication](Authentication_Cheat_Sheet.md#adaptive-or-risk-based-authentication) for guidance on using device fingerprints as risk signals rather than substitutes for authentication.
+
 ## CAPTCHA and Its Modern Alternatives
 
 Visible CAPTCHAs (image grids, distorted text) are accessibility-hostile, machine-solvable by ML, and outsourced to human solver farms for fractions of a cent per solve. Treat them as a **last-resort step-up**, not a primary defense.
