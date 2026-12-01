@@ -65,6 +65,17 @@ URL Signing for object storage involves using some method or either statically o
 |                                     |  Visibility into full file system    |
 |                                     |     Accidentally leak stored info      |
 
+### Account and Project Isolation
+
+Virtual Private Clouds (VPCs) isolate network traffic, not the cloud control plane. In major cloud providers, Identity and Access Management (IAM) permissions, encryption key boundaries, service quotas, billing, and administrative APIs operate at the account, subscription, or project level. Mixing unrelated applications or production and non-production workloads in the same cloud account lets an overly permissive deployment role or compromised test credential pivot across VPCs. As outlined in the [CISA Cloud Security Technical Reference Architecture](https://www.cisa.gov/sites/default/files/publications/Cloud%20Security%20Technical%20Reference%20Architecture.pdf), treat the account, subscription, or project as the primary blast-radius boundary.
+
+Avoid prescribing an idealized one-account-per-workload layout that exceeds your governance capacity. Spreading workloads, encryption keys, and network attachments across hundreds of accounts without clear split criteria creates fragmented IAM and policy drift that is practically irreversible to consolidate later. Instead, start with a low-overhead baseline and expand boundaries incrementally:
+
+- Separate production workloads from non-production and sandbox environments as a baseline floor, and keep centralized audit logs and backup vaults in dedicated security or logging accounts so a workload compromise cannot erase forensic or recovery trails.
+- Add dedicated accounts or projects only when concrete triggers justify the operational overhead, such as independent administrative ownership, distinct regulatory or data-sensitivity requirements, or critical blast-radius isolation, and only as fast as automation can govern them consistently.
+- Enforce organization-level guardrails using [AWS Service Control Policies (SCPs)](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html), [Azure Management Groups](https://learn.microsoft.com/en-us/azure/governance/management-groups/overview) with [Azure Policy](https://learn.microsoft.com/en-us/azure/governance/policy/overview), or [Google Cloud Resource Hierarchy](https://cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy) with [Organization Policy](https://cloud.google.com/resource-manager/docs/organization-policy/overview) to apply mandatory baselines that individual account administrators cannot disable, such as restricting allowed regions, blocking public object storage by default, protecting audit trails from deletion, and locking down root and emergency administrative access.
+- Pair account boundaries with separate production and non-production deployment identities (see the [Workload Identity Federation Cheat Sheet](Workload_Identity_Federation_Cheat_Sheet.md)) and repeatable, version-controlled infrastructure provisioning (see the [Infrastructure as Code Security Cheat Sheet](Infrastructure_as_Code_Security_Cheat_Sheet.md)).
+
 ### VPCs and Subnets
 
 Virtual Private Clouds (VPC) and public/private network subnets allow an application and its network to be segmented into distinct chunks, adding layers of security within a cloud system. Unlike other private vs public trade-offs, an application will likely incorporate most or all of these components in a mature architecture. Each is explained below.
@@ -73,7 +84,7 @@ Virtual Private Clouds (VPC) and public/private network subnets allow an applica
 
 VPC's are used to create network boundaries within an application, where-in components can talk to each other, much like a physical network in a data center. The VPC will be made up of some number of subnets, both public and private. VPCs can be used to:
 
-- Separate entire applications within the same cloud account.
+- Segment networks for workloads sharing an account or project (pair VPCs with separate accounts, subscriptions, or projects when isolating production from non-production or distinct administrative domains).
 - Separate large components of application into distinct VPCs with isolated networks.
 - Create separations between duplicate applications used for different customers or data sets.
 
