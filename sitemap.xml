@@ -225,6 +225,10 @@
          <lastmod>2026-12-01</lastmod>
     </url>
     <url>
+         <loc>https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Request_Smuggling_Prevention_Cheat_Sheet.html</loc>
+         <lastmod>2026-12-01</lastmod>
+    </url>
+    <url>
          <loc>https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Strict_Transport_Security_Cheat_Sheet.html</loc>
          <lastmod>2026-12-01</lastmod>
     </url>

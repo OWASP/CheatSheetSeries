@@ -1874,6 +1874,34 @@
   
   
     <li class="md-nav__item">
+      <a href="HTTP_Request_Smuggling_Prevention_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP Request Smuggling Prevention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="HTTP_Strict_Transport_Security_Cheat_Sheet.html" class="md-nav__link">
         
   
@@ -4859,7 +4887,7 @@
 <li>Do not use <code>Vary: Cookie</code> as a general authorization boundary. Prefer disabling shared caching for personalized responses.</li>
 <li>Derive tenant and user identifiers from trusted, authenticated server-side context, not directly from an untrusted header or query parameter.</li>
 <li>Apply the same URL normalization and parameter handling at the CDN, reverse proxy, and origin.</li>
-<li>Reject ambiguous requests, including conflicting host information, duplicate parameters with inconsistent meanings, and malformed path encodings.</li>
+<li>Reject ambiguous requests, including conflicting host information, duplicate parameters with inconsistent meanings, and malformed path encodings. For ambiguous message framing between the cache and the origin, see the <a href="HTTP_Request_Smuggling_Prevention_Cheat_Sheet.html">HTTP Request Smuggling Prevention Cheat Sheet</a>.</li>
 </ul>
 <p>For an application-level cache, use a structured, versioned key:</p>
 <div class="highlight"><pre><span></span><code>&lt;environment&gt;:&lt;resource-version&gt;:&lt;tenant-id&gt;:&lt;resource-type&gt;:&lt;resource-id&gt;
