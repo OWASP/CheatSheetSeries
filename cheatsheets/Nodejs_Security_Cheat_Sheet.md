@@ -27,7 +27,7 @@ There are several recommendations to enhance security of your Node.js applicatio
 
 Buffering and parsing unconstrained incoming request bodies consumes server memory and CPU, which attackers can exploit to cause resource exhaustion and denial of service (DoS). In Node.js applications, configure request body parsers with explicit size limits tailored to the expected payload size and content type.
 
-In Express, configure size limits on specific routes using [Express API options](https://expressjs.com/en/5x/api/express/):
+In Express, configure size limits on specific routes using [Express API options](https://expressjs.com/en/5x/api/express/). Middleware runs in registration order: a global parser that reads the body first prevents a later route-specific parser from enforcing its limit. Remove or scope overlapping global parsers so the first parser handling each request enforces the intended endpoint limit:
 
 ```javascript
 // Illustrative limits; configure thresholds appropriate for each route
@@ -37,9 +37,9 @@ app.post('/form', express.urlencoded({ extended: true, limit: '50kb' }), handler
 
 When implementing request size limits, apply the following controls:
 
-- **Tailor limits per endpoint and payload type:** Global limits cannot suit all endpoints. Parsing JSON payloads blocks the event loop and requires conservative limits, whereas file-upload or media endpoints require higher thresholds and multipart streaming parsers rather than full in-memory buffering.
+- **Tailor limits per endpoint and payload type:** A single global limit may not suit all endpoints. Parsing JSON payloads blocks the event loop and requires conservative limits. File-upload or media endpoints may need larger limits; for multipart uploads, use streaming parsers rather than full in-memory buffering. Streaming alone does not prevent disk exhaustion, so configure explicit limits on file size and the number of files, fields, and parts.
 - **Enforce content-type validation and ingress limits:** Express body parsers only process requests whose declared `Content-Type` matches their configured type. If a request provides an unexpected media type, parsers skip it without error; reject unsupported media types rather than assuming a parser has bounded the body. In addition to application-level parser limits, enforce an overall request size limit at the reverse proxy or ingress layer to reject oversized payloads before they reach Node.js.
-- **Enforce limits on custom streams:** If parsing raw request streams directly (such as signature verification on webhooks), use maintained utilities such as [`raw-body`](https://github.com/stream-utils/raw-body) with an explicit `limit` parameter to abort streams that exceed the allowed size before buffering the full payload.
+- **Enforce limits on custom streams:** If parsing raw request streams directly (such as signature verification on webhooks), use maintained utilities such as [`raw-body`](https://github.com/stream-utils/raw-body) with an explicit `limit` parameter, which rejects a body once it exceeds the allowed size instead of buffering all of it. `raw-body` [leaves the stream open on error](https://github.com/stream-utils/raw-body#getrawbodystream-options-callback), so handle the error and close or drain the request.
 
 #### Do not block the event loop
 
