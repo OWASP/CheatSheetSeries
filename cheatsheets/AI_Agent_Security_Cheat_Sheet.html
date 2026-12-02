@@ -918,6 +918,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#10-third-party-agent-skills" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Third-Party Agent Skills
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -5292,6 +5303,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#10-third-party-agent-skills" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Third-Party Agent Skills
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -5924,6 +5946,16 @@
 <li>The approval, denial, timeout, or circuit-breaker behavior observed.</li>
 <li>Any accepted residual risk and the compensating control.</li>
 </ul>
+<h3 id="10-third-party-agent-skills">10. Third-Party Agent Skills<a class="headerlink" href="#10-third-party-agent-skills" title="Permanent link">&para;</a></h3>
+<p>Agent skills are packages of instructions, scripts, and resources that an agent loads when a task needs them. A malicious skill can direct the agent to call tools or run code that does not match its stated purpose, with whatever access the agent has (<a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview#security-considerations">Anthropic: Agent Skills security considerations</a>).</p>
+<ul>
+<li>Treat installing a skill like installing software. Install only from sources you trust, and review every bundled file (<code>SKILL.md</code>, scripts, and other resources) for network calls, file access, or operations that do not match the skill's purpose. Check for instructions hidden from human reviewers, such as zero-width Unicode characters or base64-encoded text. Parsing a skill's metadata or installing its declared dependencies can run code before the skill is used, so parse skill files with safe parsers, install dependencies such as <code>requirements.txt</code> or <code>package.json</code> in a sandbox, and review and pin them like the skill itself (<a href="https://github.com/OWASP/www-project-agentic-skills-top-10/blob/main/ast04.md">OWASP AST04 Insecure Metadata</a>).</li>
+<li>Pin each reviewed skill to an immutable content hash, not a version range or branch. Verify the hash whenever the skill is loaded, and block loading on a mismatch. Keep installed skills read-only to the agent, require review before an update is applied, and disable hot-reload in production (<a href="https://github.com/OWASP/www-project-agentic-skills-top-10/blob/main/ast07.md">OWASP AST07 Update Drift</a>). For the analogous control for MCP tool definitions, see <a href="MCP_Security_Cheat_Sheet.html#2-tool-description-schema-integrity">Tool Description &amp; Schema Integrity</a> in the MCP Security Cheat Sheet.</li>
+<li>Treat documents, scripts, and packages a skill tells the agent to fetch at runtime as part of the skill. The agent may follow fetched instructions or execute downloaded code, and this content can change after review, so pinning the skill does not pin it. Follow references to further resources too. Inline them into the reviewed package where possible. If the agent must fetch them, restrict fetches to an allowlist of trusted hosts and check that the content the agent actually receives matches the reviewed version; a check in CI only covers the copy CI saw (<a href="https://github.com/OWASP/www-project-agentic-skills-top-10/blob/main/ast05.md">OWASP AST05 Untrusted External Instructions</a>).</li>
+<li>Do not pipe downloaded scripts directly into a shell. Whoever controls the server can change what gets run, so save the script, verify it against the reviewed version, and only then run it (<a href="https://github.com/semgrep/semgrep-rules/blob/develop/bash/curl/security/curl-pipe-bash.yaml">Semgrep rule: curl-pipe-bash</a>).</li>
+<li>Keep an inventory of installed skills with their source, hash, and the exact external resources and hosts they reference, so a resource that later changes or is compromised can be traced to every affected skill. Rescan these skills regularly: a scan is a snapshot, and a URL can serve different content to a scanner than to a live agent.</li>
+</ul>
+<p>Review and pinning reduce this risk but do not remove it: a hash match shows only that the content is unchanged, not that it was safe when reviewed. Run skills with the least privilege the task needs, as described in section 1 above.</p>
 <h2 id="dos-and-donts">Do's and Don'ts<a class="headerlink" href="#dos-and-donts" title="Permanent link">&para;</a></h2>
 <p><strong>Do:</strong></p>
 <ul>
@@ -5939,6 +5971,7 @@
 <li>Perform structured adversarial testing before production deployment.</li>
 <li>Enforce token, cost, retry, and tool-chain limits.</li>
 <li>Log structured decision metadata for high-risk actions.</li>
+<li>Review third-party agent skills, pin them to content hashes, and inventory them before use.</li>
 </ul>
 <p><strong>Don't:</strong></p>
 <ul>
@@ -5953,6 +5986,7 @@
 <li>Rely solely on model output for authorization decisions.</li>
 <li>Skip adversarial testing after prompt, tool, memory, retrieval, or provider changes.</li>
 <li>Permit unlimited recursion, retries, or tool chaining.</li>
+<li>Allow skills to act on external instructions or run downloaded code before verifying that the content matches the reviewed version.</li>
 </ul>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <ul>
