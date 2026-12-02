@@ -91,20 +91,13 @@ Browser-side signals (last resort, with consent where required):
 
 **Fingerprinting limitations:**
 
-Device and browser fingerprints are not reliable identifiers on their own. Consider the following limitations when using them for bot detection:
+Fingerprints are a risk signal, not an identifier. Combine them with other signals, and don't block on a fingerprint match or mismatch alone (see [Response Strategy: Don't Always Block](#response-strategy-dont-always-block)).
 
-- **Spoofing:** Browser and client-reported attributes can be manipulated or overridden. Attackers may alter these attributes to make automated traffic appear legitimate.
-- **Collisions:** Different devices or browser environments can produce identical or similar fingerprints. A matching fingerprint does not prove that requests originate from the same device.
-- **Fingerprint drift:** Fingerprints can change over time due to browser updates, operating system or hardware changes, and privacy settings. Previously observed fingerprints may therefore become unreliable.
+- **Spoofing:** Clients control most of the attributes a fingerprint is built from, so bots can imitate a legitimate browser.
+- **Collisions:** Different devices can produce the same fingerprint, so a match does not prove the requests came from the same device.
+- **Drift:** Browser updates, OS or hardware changes, and privacy settings change a fingerprint over time. Allow for partial matches, and expire stored fingerprints per the retention guidance above.
 
-To account for these limitations:
-
-- Treat fingerprints as one signal among several when assessing bot activity, rather than definitive evidence.
-- Avoid blocking users solely based on fingerprint matches or mismatches.
-- Account for partial matches and fingerprint changes over time when evaluating requests.
-- Apply appropriate expiration periods to stored fingerprints (see the retention guidance above).
-
-For authentication-related use cases, see the [Authentication Cheat Sheet – Adaptive or Risk Based Authentication](Authentication_Cheat_Sheet.md#adaptive-or-risk-based-authentication) for guidance on using device fingerprints as risk signals rather than substitutes for authentication.
+For login risk scoring, see [Adaptive or Risk Based Authentication](Authentication_Cheat_Sheet.md#adaptive-or-risk-based-authentication).
 
 ## CAPTCHA and Its Modern Alternatives
 
