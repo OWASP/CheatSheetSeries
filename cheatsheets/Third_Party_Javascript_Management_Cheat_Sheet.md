@@ -222,7 +222,7 @@ Vendor updates can invalidate existing integrity hashes. Follow a controlled upd
 - Where licensing permits, self-host scripts, review vendor updates, and generate new integrity hashes only for approved versions.
 - In supporting browsers, use [Integrity-Policy-Report-Only](https://www.w3.org/TR/sri/#integrity-policy-section) with a configured reporting endpoint to identify policy violations before enabling enforcement.
 - **Experimental:** [Signature-based SRI](https://wicg.github.io/signature-based-sri/) verifies resource provenance using a trusted public key rather than pinning a specific content hash. Protect the corresponding private key and maintain an independent approval process. Signatures alone do not establish that the signed content is safe. Verify browser compatibility before deployment.
-- Mitigate [rollback attacks](https://wicg.github.io/signature-based-sri/#rollback-attacks) by using short signature validity periods. Expiration limits the replay window but does not eliminate rollback risk.
+- Mitigate [rollback attacks](https://wicg.github.io/signature-based-sri/#security-rollback) by using short signature validity periods. Expiration limits the replay window but does not eliminate rollback risk.
 
 ### Keeping JavaScript libraries updated
 
