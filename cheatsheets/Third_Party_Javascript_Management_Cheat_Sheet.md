@@ -217,11 +217,12 @@ It is important to know that in order for SRI to work, the vendor host needs [CO
 
 #### Approving Changes to Frequently Updated Vendor Scripts
 
-Vendor updates break SRI hashes, so teams often drop them for frequently updated scripts such as tag managers. Instead:
+Vendor updates can invalidate existing integrity hashes. Follow a controlled update process rather than removing [Subresource Integrity (SRI)](https://www.w3.org/TR/sri/) protection:
 
-- Self-host the script, review each vendor update, and pin a new hash only for approved versions.
-- Use `Integrity-Policy-Report-Only` to find scripts loaded without integrity metadata before enforcing `Integrity-Policy`.
-- **Experimental:** [Signature-based SRI](https://wicg.github.io/signature-based-sri/) is a WICG proposal with limited browser support. It verifies updates against a pinned public key instead of a hash. Use a key your organization controls, because a vendor-held key won't protect you if the vendor is compromised. Don't rely on it alone: browsers without support ignore key-only metadata and load the script unchecked, and old signed releases can be replayed until their signatures expire, so keep expiry periods short.
+- Where licensing permits, self-host scripts, review vendor updates, and generate new integrity hashes only for approved versions.
+- In supporting browsers, use [Integrity-Policy-Report-Only](https://www.w3.org/TR/sri/#integrity-policy-section) with a configured reporting endpoint to identify policy violations before enabling enforcement.
+- **Experimental:** [Signature-based SRI](https://wicg.github.io/signature-based-sri/) verifies resource provenance using a trusted public key rather than pinning a specific content hash. Protect the corresponding private key and maintain an independent approval process. Signatures alone do not establish that the signed content is safe. Verify browser compatibility before deployment.
+- Mitigate [rollback attacks](https://wicg.github.io/signature-based-sri/#rollback-attacks) by using short signature validity periods. Expiration limits the replay window but does not eliminate rollback risk.
 
 ### Keeping JavaScript libraries updated
 
