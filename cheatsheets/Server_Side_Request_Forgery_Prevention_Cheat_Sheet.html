@@ -5292,82 +5292,16 @@ The user leverages the web application as a proxy to the HR system.</p>
 <p>After ensuring the validity of the incoming domain name, the second layer of validation is applied:</p>
 <ol>
 <li>Build an allowlist with all the domain names of every identified and trusted applications.</li>
-<li>Verify that the domain name received is part of this allowlist (string strict comparison with case sensitive).</li>
+<li>Normalize both the received domain name and each allowlist entry to lowercase ASCII letters using a locale-independent operation, since <a href="https://www.rfc-editor.org/rfc/rfc4343.html#section-3">DNS case-insensitivity applies to ASCII</a>, and compare them for exact equality; do not use substring or suffix matching that could let an attacker-controlled domain match an approved domain.</li>
 </ol>
 <p>Domain allowlisting alone does not prevent DNS rebinding. Validate the resolved destination IP addresses against the application's permitted networks, then ensure the HTTP client connects only to validated addresses. A second, unchecked DNS lookup between validation and connection can bypass these checks; see <a href="https://docs.gitlab.com/development/secure_coding_guidelines/ruby/#url-blocker--validation-libraries">GitLab's URL blocker guidance</a>.</p>
-<p>Use an HTTP client mechanism that connects to the validated IP while preserving the original hostname for the HTTP <code>Host</code> header, TLS Server Name Indication (SNI), and certificate verification, as illustrated by <a href="https://everything.curl.dev/usingcurl/connections/name.html#provide-a-custom-ip-address-for-a-name">curl's custom address resolution</a>. Apply the destination policy to retries and fallback connections as well. The following DNS configuration and monitoring provide additional detection, not a substitute for connection-time enforcement:</p>
-<ol>
-<li>Ensure that the domains that are part of your organization are resolved by your internal DNS server first in the chains of DNS resolvers.</li>
-<li>Monitor the domains allowlist in order to detect when any of them resolves to a/an:
-   - Local IP address (V4 + V6).
-   - Internal IP of your organization (expected to be in private IP ranges) for the domain that are not part of your organization.</li>
-</ol>
-<p>The following Python3 script can be used, as a starting point, for the monitoring mentioned above:</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># Dependencies: pip install ipaddress dnspython</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">ipaddress</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">dns.resolver</span>
-
-<span class="c1"># Configure the allowlist to check</span>
-<span class="n">DOMAINS_ALLOWLIST</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"owasp.org"</span><span class="p">,</span> <span class="s2">"labslinux"</span><span class="p">]</span>
-
-<span class="c1"># Configure the DNS resolver to use for all DNS queries</span>
-<span class="n">DNS_RESOLVER</span> <span class="o">=</span> <span class="n">dns</span><span class="o">.</span><span class="n">resolver</span><span class="o">.</span><span class="n">Resolver</span><span class="p">()</span>
-<span class="n">DNS_RESOLVER</span><span class="o">.</span><span class="n">nameservers</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"1.1.1.1"</span><span class="p">]</span>
-
-<span class="k">def</span><span class="w"> </span><span class="nf">verify_dns_records</span><span class="p">(</span><span class="n">domain</span><span class="p">,</span> <span class="n">records</span><span class="p">,</span> <span class="nb">type</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Verify if one of the DNS records resolve to a non public IP address.</span>
-<span class="sd">    Return a boolean indicating if any error has been detected.</span>
-<span class="sd">    """</span>
-    <span class="n">error_detected</span> <span class="o">=</span> <span class="kc">False</span>
-    <span class="k">if</span> <span class="n">records</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">records</span><span class="p">:</span>
-            <span class="n">value</span> <span class="o">=</span> <span class="n">record</span><span class="o">.</span><span class="n">to_text</span><span class="p">()</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-            <span class="k">try</span><span class="p">:</span>
-                <span class="n">ip</span> <span class="o">=</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_address</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-                <span class="c1"># See https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv4Address.is_global</span>
-                <span class="k">if</span> <span class="ow">not</span> <span class="n">ip</span><span class="o">.</span><span class="n">is_global</span><span class="p">:</span>
-                    <span class="nb">print</span><span class="p">(</span><span class="s2">"[!] DNS record type '</span><span class="si">%s</span><span class="s2">' for domain name '</span><span class="si">%s</span><span class="s2">' resolve to</span>
-                    <span class="n">a</span> <span class="n">non</span> <span class="n">public</span> <span class="n">IP</span> <span class="n">address</span> <span class="s1">'</span><span class="si">%s</span><span class="s1">'</span><span class="err">!</span><span class="s2">" % (type, domain, value))</span>
-                    <span class="n">error_detected</span> <span class="o">=</span> <span class="kc">True</span>
-            <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-                <span class="n">error_detected</span> <span class="o">=</span> <span class="kc">True</span>
-                <span class="nb">print</span><span class="p">(</span><span class="s2">"[!] '</span><span class="si">%s</span><span class="s2">' is not valid IP address!"</span> <span class="o">%</span> <span class="n">value</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">error_detected</span>
-
-<span class="k">def</span><span class="w"> </span><span class="nf">check</span><span class="p">():</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Perform the check of the allowlist of domains.</span>
-<span class="sd">    Return a boolean indicating if any error has been detected.</span>
-<span class="sd">    """</span>
-    <span class="n">error_detected</span> <span class="o">=</span> <span class="kc">False</span>
-    <span class="k">for</span> <span class="n">domain</span> <span class="ow">in</span> <span class="n">DOMAINS_ALLOWLIST</span><span class="p">:</span>
-        <span class="c1"># Get the IPs of the current domain</span>
-        <span class="c1"># See https://en.wikipedia.org/wiki/List_of_DNS_record_types</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="c1"># A = IPv4 address record</span>
-            <span class="n">ip_v4_records</span> <span class="o">=</span> <span class="n">DNS_RESOLVER</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">domain</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">)</span>
-        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-            <span class="n">ip_v4_records</span> <span class="o">=</span> <span class="kc">None</span>
-            <span class="nb">print</span><span class="p">(</span><span class="s2">"[i] Cannot get A record for domain '</span><span class="si">%s</span><span class="s2">': </span><span class="si">%s</span><span class="se">\n</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="n">domain</span><span class="p">,</span><span class="n">e</span><span class="p">))</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="c1"># AAAA = IPv6 address record</span>
-            <span class="n">ip_v6_records</span> <span class="o">=</span> <span class="n">DNS_RESOLVER</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">domain</span><span class="p">,</span> <span class="s2">"AAAA"</span><span class="p">)</span>
-        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-            <span class="n">ip_v6_records</span> <span class="o">=</span> <span class="kc">None</span>
-            <span class="nb">print</span><span class="p">(</span><span class="s2">"[i] Cannot get AAAA record for domain '</span><span class="si">%s</span><span class="s2">': </span><span class="si">%s</span><span class="se">\n</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="n">domain</span><span class="p">,</span><span class="n">e</span><span class="p">))</span>
-        <span class="c1"># Verify the IPs obtained</span>
-        <span class="k">if</span> <span class="n">verify_dns_records</span><span class="p">(</span><span class="n">domain</span><span class="p">,</span> <span class="n">ip_v4_records</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">)</span>
-        <span class="ow">or</span> <span class="n">verify_dns_records</span><span class="p">(</span><span class="n">domain</span><span class="p">,</span> <span class="n">ip_v6_records</span><span class="p">,</span> <span class="s2">"AAAA"</span><span class="p">):</span>
-            <span class="n">error_detected</span> <span class="o">=</span> <span class="kc">True</span>
-    <span class="k">return</span> <span class="n">error_detected</span>
-
-<span class="k">if</span> <span class="vm">__name__</span><span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
-    <span class="k">if</span> <span class="n">check</span><span class="p">():</span>
-        <span class="n">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="n">exit</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-</code></pre></div>
+<p>Use an HTTP client mechanism that connects to the validated IP while preserving the original hostname for the HTTP <code>Host</code> header, TLS Server Name Indication (SNI), and certificate verification, as illustrated by <a href="https://everything.curl.dev/usingcurl/connections/name.html#provide-a-custom-ip-address-for-a-name">curl's custom address resolution</a>. Apply the destination policy to retries and fallback connections as well. As a supplement to (not a substitute for) connection-time enforcement and IP pinning, configure DNS resolution and periodic allowlist monitoring as follows:</p>
+<ul>
+<li><strong>Resolver configuration and <code>A</code>/<code>AAAA</code> queries:</strong> Ensure organization-owned domains resolve through your internal DNS server first in the resolver chain, and periodically resolve both <code>A</code> and <code>AAAA</code> records for every allowlisted domain using the same DNS resolver and configuration as the application.</li>
+<li><strong>Special-purpose and multicast address alerts:</strong> Alert when any allowlisted domain resolves to loopback, link-local, non-global, or other special-purpose addresses (<a href="https://www.iana.org/assignments/iana-ipv4-special-registry">IPv4</a>, <a href="https://www.iana.org/assignments/iana-ipv6-special-registry">IPv6</a>), and explicitly flag multicast addresses (<a href="https://www.iana.org/assignments/multicast-addresses">IPv4 multicast</a>, <a href="https://www.iana.org/assignments/ipv6-multicast-addresses">IPv6 multicast</a>), as some IP-classification helpers treat multicast as global.</li>
+<li><strong>Internal and private ranges:</strong> Flag private or internal IP addresses returned for external domains outside your organization, while allowing only explicitly expected internal ranges for organization-owned domains.</li>
+<li><strong>DNS response handling:</strong> Treat resolver failures such as timeouts and <code>SERVFAIL</code> (<a href="https://www.rfc-editor.org/rfc/rfc9520.html">RFC 9520</a>), as well as <code>NXDOMAIN</code> (<a href="https://www.rfc-editor.org/rfc/rfc9499.html#section-3">RFC 9499 §3</a>) or cases where neither record family returns a usable address, as findings requiring investigation. A valid <code>NODATA</code> response (<a href="https://www.rfc-editor.org/rfc/rfc9499.html#section-3">RFC 9499 §3</a>) for only <code>A</code> or only <code>AAAA</code> is not automatically an error when the other record family resolves to permitted addresses.</li>
+</ul>
 <h6 id="url">URL<a class="headerlink" href="#url" title="Permanent link">&para;</a></h6>
 <p>Do not accept complete URLs from the user because URL are difficult to validate and the parser can be abused depending on the technology used as showcased by the following <a href="../assets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet_Orange_Tsai_Talk.pdf">talk</a> of <a href="https://twitter.com/orange_8361">Orange Tsai</a>.</p>
 <p>If network related information is really needed then only accept a valid IP address or domain name.</p>
@@ -5407,7 +5341,7 @@ The user leverages the web application as a proxy to the HR system.</p>
 <li>The application will receive the IP address or domain name of the <em>TargetedApplication</em> and it will apply the first validation on the input data using the libraries/regex mentioned in this <a href="Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html#application-layer">section</a>.</li>
 <li>The second validation will be applied against the IP address or domain name of the <em>TargetedApplication</em> using the following block-list approach:
    - For IP address:<ul>
-<li>The application will verify that it is a public one (see the hint provided in the next paragraph with the python code sample).</li>
+<li>The application will verify that it is a public address, rejecting loopback, link-local, private, multicast, and other special-purpose addresses (<a href="https://www.iana.org/assignments/iana-ipv4-special-registry">IANA IPv4</a>, <a href="https://www.iana.org/assignments/iana-ipv6-special-registry">IANA IPv6</a>).</li>
 <li>For domain name:<ol>
 <li>The application will verify that it is a public one by trying to resolve the domain name against the DNS resolver that will only resolve internal domain name. Here, it must return a response indicating that it do not know the provided domain because the expected value received must be a public domain.</li>
 <li>Retrieve all the IP addresses behind the domain name (records <em>A</em> + <em>AAAA</em> for IPv4 + IPv6) and apply the same public-address verification described above. Bind the connection to a validated address as described under <a href="#domain-name">domain name validation</a>; checking DNS answers separately does not prevent DNS rebinding.</li>
