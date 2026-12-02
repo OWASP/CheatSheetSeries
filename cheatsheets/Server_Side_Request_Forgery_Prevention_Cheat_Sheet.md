@@ -162,85 +162,16 @@ $ ruby test.rb
 After ensuring the validity of the incoming domain name, the second layer of validation is applied:
 
 1. Build an allowlist with all the domain names of every identified and trusted applications.
-2. Verify that the domain name received is part of this allowlist (string strict comparison with case sensitive).
+2. Normalize both the received domain name and each allowlist entry to lowercase ASCII letters using a locale-independent operation, since [DNS case-insensitivity applies to ASCII](https://www.rfc-editor.org/rfc/rfc4343.html#section-3), and compare them for exact equality; do not use substring or suffix matching that could let an attacker-controlled domain match an approved domain.
 
 Domain allowlisting alone does not prevent DNS rebinding. Validate the resolved destination IP addresses against the application's permitted networks, then ensure the HTTP client connects only to validated addresses. A second, unchecked DNS lookup between validation and connection can bypass these checks; see [GitLab's URL blocker guidance](https://docs.gitlab.com/development/secure_coding_guidelines/ruby/#url-blocker--validation-libraries).
 
-Use an HTTP client mechanism that connects to the validated IP while preserving the original hostname for the HTTP `Host` header, TLS Server Name Indication (SNI), and certificate verification, as illustrated by [curl's custom address resolution](https://everything.curl.dev/usingcurl/connections/name.html#provide-a-custom-ip-address-for-a-name). Apply the destination policy to retries and fallback connections as well. The following DNS configuration and monitoring provide additional detection, not a substitute for connection-time enforcement:
+Use an HTTP client mechanism that connects to the validated IP while preserving the original hostname for the HTTP `Host` header, TLS Server Name Indication (SNI), and certificate verification, as illustrated by [curl's custom address resolution](https://everything.curl.dev/usingcurl/connections/name.html#provide-a-custom-ip-address-for-a-name). Apply the destination policy to retries and fallback connections as well. As a supplement to (not a substitute for) connection-time enforcement and IP pinning, configure DNS resolution and periodic allowlist monitoring as follows:
 
-1. Ensure that the domains that are part of your organization are resolved by your internal DNS server first in the chains of DNS resolvers.
-2. Monitor the domains allowlist in order to detect when any of them resolves to a/an:
-   - Local IP address (V4 + V6).
-   - Internal IP of your organization (expected to be in private IP ranges) for the domain that are not part of your organization.
-
-The following Python3 script can be used, as a starting point, for the monitoring mentioned above:
-
-```python
-# Dependencies: pip install ipaddress dnspython
-import ipaddress
-import dns.resolver
-
-# Configure the allowlist to check
-DOMAINS_ALLOWLIST = ["owasp.org", "labslinux"]
-
-# Configure the DNS resolver to use for all DNS queries
-DNS_RESOLVER = dns.resolver.Resolver()
-DNS_RESOLVER.nameservers = ["1.1.1.1"]
-
-def verify_dns_records(domain, records, type):
-    """
-    Verify if one of the DNS records resolve to a non public IP address.
-    Return a boolean indicating if any error has been detected.
-    """
-    error_detected = False
-    if records is not None:
-        for record in records:
-            value = record.to_text().strip()
-            try:
-                ip = ipaddress.ip_address(value)
-                # See https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv4Address.is_global
-                if not ip.is_global:
-                    print("[!] DNS record type '%s' for domain name '%s' resolve to
-                    a non public IP address '%s'!" % (type, domain, value))
-                    error_detected = True
-            except ValueError:
-                error_detected = True
-                print("[!] '%s' is not valid IP address!" % value)
-    return error_detected
-
-def check():
-    """
-    Perform the check of the allowlist of domains.
-    Return a boolean indicating if any error has been detected.
-    """
-    error_detected = False
-    for domain in DOMAINS_ALLOWLIST:
-        # Get the IPs of the current domain
-        # See https://en.wikipedia.org/wiki/List_of_DNS_record_types
-        try:
-            # A = IPv4 address record
-            ip_v4_records = DNS_RESOLVER.query(domain, "A")
-        except Exception as e:
-            ip_v4_records = None
-            print("[i] Cannot get A record for domain '%s': %s\n" % (domain,e))
-        try:
-            # AAAA = IPv6 address record
-            ip_v6_records = DNS_RESOLVER.query(domain, "AAAA")
-        except Exception as e:
-            ip_v6_records = None
-            print("[i] Cannot get AAAA record for domain '%s': %s\n" % (domain,e))
-        # Verify the IPs obtained
-        if verify_dns_records(domain, ip_v4_records, "A")
-        or verify_dns_records(domain, ip_v6_records, "AAAA"):
-            error_detected = True
-    return error_detected
-
-if __name__== "__main__":
-    if check():
-        exit(1)
-    else:
-        exit(0)
-```
+- **Resolver configuration and `A`/`AAAA` queries:** Ensure organization-owned domains resolve through your internal DNS server first in the resolver chain, and periodically resolve both `A` and `AAAA` records for every allowlisted domain using the same DNS resolver and configuration as the application.
+- **Special-purpose and multicast address alerts:** Alert when any allowlisted domain resolves to loopback, link-local, non-global, or other special-purpose addresses ([IPv4](https://www.iana.org/assignments/iana-ipv4-special-registry), [IPv6](https://www.iana.org/assignments/iana-ipv6-special-registry)), and explicitly flag multicast addresses ([IPv4 multicast](https://www.iana.org/assignments/multicast-addresses), [IPv6 multicast](https://www.iana.org/assignments/ipv6-multicast-addresses)), as some IP-classification helpers treat multicast as global.
+- **Internal and private ranges:** Flag private or internal IP addresses returned for external domains outside your organization, while allowing only explicitly expected internal ranges for organization-owned domains.
+- **DNS response handling:** Treat resolver failures such as timeouts and `SERVFAIL` ([RFC 9520](https://www.rfc-editor.org/rfc/rfc9520.html)), as well as `NXDOMAIN` ([RFC 9499 §3](https://www.rfc-editor.org/rfc/rfc9499.html#section-3)) or cases where neither record family returns a usable address, as findings requiring investigation. A valid `NODATA` response ([RFC 9499 §3](https://www.rfc-editor.org/rfc/rfc9499.html#section-3)) for only `A` or only `AAAA` is not automatically an error when the other record family resolves to permitted addresses.
 
 ###### URL
 
@@ -301,7 +232,7 @@ The first validation on the input data presented in the case [n°1](Server_Side_
 1. The application will receive the IP address or domain name of the *TargetedApplication* and it will apply the first validation on the input data using the libraries/regex mentioned in this [section](Server_Side_Request_Forgery_Prevention_Cheat_Sheet.md#application-layer).
 2. The second validation will be applied against the IP address or domain name of the *TargetedApplication* using the following block-list approach:
    - For IP address:
-     - The application will verify that it is a public one (see the hint provided in the next paragraph with the python code sample).
+     - The application will verify that it is a public address, rejecting loopback, link-local, private, multicast, and other special-purpose addresses ([IANA IPv4](https://www.iana.org/assignments/iana-ipv4-special-registry), [IANA IPv6](https://www.iana.org/assignments/iana-ipv6-special-registry)).
    - For domain name:
         1. The application will verify that it is a public one by trying to resolve the domain name against the DNS resolver that will only resolve internal domain name. Here, it must return a response indicating that it do not know the provided domain because the expected value received must be a public domain.
         2. Retrieve all the IP addresses behind the domain name (records *A* + *AAAA* for IPv4 + IPv6) and apply the same public-address verification described above. Bind the connection to a validated address as described under [domain name validation](#domain-name); checking DNS answers separately does not prevent DNS rebinding.
