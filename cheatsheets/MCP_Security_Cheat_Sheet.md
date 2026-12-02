@@ -143,6 +143,15 @@ If the threat model calls for integrity after TLS termination, choose a reviewed
 - Enforce authorization and validate subsequent tool calls in trusted application code, independently of the model's interpretation. Apply [least privilege](#1-principle-of-least-privilege) and [human approval for sensitive actions](#4-human-in-the-loop-for-sensitive-actions).
 - For web-scraping and retrieval tools, extract the required structured data instead of passing raw HTML. Text inside structured fields remains untrusted.
 
+### 13. Data Minimization & Host-Boundary Tokenization
+
+Server isolation and audit-log redaction do not protect sensitive records returned by authorized MCP servers (such as CRM, EHR, billing, or internal database connectors) when those payloads cross the trust boundary between the **MCP Host and an external LLM provider**. Passing unminimized `tool_result` payloads into external inference APIs expands third-party data exposure and increases the blast radius if an indirect prompt injection coerces downstream tool calls.
+
+- **Project and minimize tool outputs before context injection:** At the MCP Host or gateway layer, filter tool responses against an explicit field allowlist and strip unnecessary PII, PHI, financial identifiers, and internal metadata before injecting results into the model context.
+- **Apply reversible tokenization at the MCP Host boundary:** When sensitive entities (such as personal names, email addresses, national IDs, account numbers, or credentials) are required for cross-turn or multi-tool reasoning, substitute them in local host memory with typed, session-scoped surrogate tokens (e.g., `[PERSON_1]`, `[ACCOUNT_1]`) before sending prompts or tool outputs to an external LLM, and restore original values strictly at the host boundary.
+- **Keep token mappings in ephemeral, isolated memory:** Store surrogate-to-plaintext lookup tables exclusively in volatile, per-session and per-tenant host memory — never inside model context, prompt history, shared caches, or persistent logs — and zeroize mappings upon session termination.
+- **Enforce detokenization allowlists on downstream tool calls:** Never automatically resolve surrogate tokens back into cleartext inside arguments sent to untrusted, lower-privilege, or egress-capable MCP servers (such as external fetch, search, or messaging tools). Require explicit server/tool authorization and [human approval for sensitive actions](#4-human-in-the-loop-for-sensitive-actions) before resolving any surrogate for execution.
+
 ## Do's and Don'ts
 
 **Do**:
@@ -153,6 +162,8 @@ If the threat model calls for integrity after TLS termination, choose a reviewed
 - Require human approval for sensitive or destructive tool calls.
 - Apply risk-appropriate authorization to sensitive tool calls and enforce its scope at execution time.
 - Validate all inputs and outputs at the MCP server layer.
+- Project MCP tool outputs to minimum required fields at the host boundary before injecting them into LLM context.
+- Use session-scoped, host-side tokenization in volatile memory when reasoning over regulated data with external LLMs, and gate detokenization on downstream tool calls by target server trust level.
 - Use `mcp-scan` or equivalent tooling to detect poisoned tools.
 - Log and monitor all tool invocations centrally.
 - Verify MCP server sources and scan dependencies.
@@ -169,6 +180,7 @@ If the threat model calls for integrity after TLS termination, choose a reviewed
 - Assume a tool approved yesterday is the same tool today (rug pulls).
 - Ignore cross-server interactions — shadowing attacks are real.
 - Store secrets in source code, plaintext config files, or logs.
+- Forward unminimized sensitive MCP tool results verbatim across external LLM inference boundaries when field filtering or reversible surrogates preserve task utility.
 - Treat optional message signing as a core MCP requirement.
 - Accept server public keys from unverified first-contact responses (TOFU without pinning).
 
