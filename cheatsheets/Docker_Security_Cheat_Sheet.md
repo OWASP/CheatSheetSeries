@@ -399,22 +399,22 @@ Building on the principles in [Rule \#9](#rule-9-integrate-container-scanning-to
 
 ## Stronger isolation with VM-based containers
 
-Containers share the host kernel, so a kernel vulnerability or a container escape can expose the host and every other container on it. For workloads that need a stronger isolation boundary - for example untrusted or multi-tenant workloads, or code written and executed by AI agents - consider running containers inside a lightweight virtual machine, so that each workload gets its own guest kernel:
+Standard Linux containers share the host kernel, so a kernel vulnerability or container escape can expose the host and every other container on it. For workloads that need a strong isolation boundary, such as untrusted or multi-tenant code or code written and run by AI agents, run each container or pod in its own microVM so that it gets its own guest kernel:
 
-- [Kata Containers](https://katacontainers.io/) is an open source runtime that runs each container or pod inside a lightweight VM. It works with Docker and with Kubernetes through containerd and CRI-O.
-- [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/) run containers inside a microVM and are designed for isolating AI coding agents and other untrusted workloads.
+- [Kata Containers](https://katacontainers.io/) is an open source runtime that runs each container or pod in its own lightweight VM. It integrates with Kubernetes through containerd and CRI-O.
+- [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/architecture/) run a separate Docker daemon inside a microVM for each sandbox, aimed at isolating AI coding agents. Containers in the same sandbox share that VM's kernel.
 
 Keep the following considerations in mind:
 
-- A VM boundary limits the impact of a container escape: an attacker who breaks out of the container still has to cross the guest kernel and hypervisor boundary to reach the host.
+- A VM boundary limits the impact of a container escape: an attacker who compromises the guest kernel still has to break out of the hypervisor to reach the host.
+- When several containers share one VM, as in a single Docker Sandbox or a [Podman machine](https://docs.podman.io/en/latest/markdown/podman-machine.1.html), there is no VM boundary between them. Their isolation from each other still depends on container controls.
+- A VM does not protect what you share with it. A read-write host mount, an exposed credential, or allowed network access crosses the boundary by design, so keep these to the minimum and review files the workload changed before using them on the host (see [Docker Sandboxes isolation layers](https://docs.docker.com/ai/sandboxes/security/isolation/)).
 - VM isolation does not replace the other rules in this cheat sheet. Least privilege, read-only filesystems, image scanning, and secrets management still apply inside the VM.
-- The trade-offs are slower container startup, higher memory usage per workload, and some performance overhead, especially for I/O-heavy workloads. Depending on the host environment, nested virtualization support may also be required.
+- The trade-offs are slower startup, higher memory use per workload, and some performance overhead, especially for I/O-heavy workloads. Nested virtualization may also be required, depending on the host.
 
 ## References
 
 - [Docker Engine Security](https://docs.docker.com/engine/security/)
-- [Kata Containers](https://katacontainers.io/)
-- [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/)
 - [Docker Build Attestations](https://docs.docker.com/build/metadata/attestations/)
 - [Docker Build Secrets](https://docs.docker.com/build/building/secrets/)
 - [NIST SP 800-190: Application Container Security Guide](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-190.pdf)
