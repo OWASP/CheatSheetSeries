@@ -5109,6 +5109,14 @@
 <li>Set short retention windows (hours to days) for anti-bot signals — long enough to detect, short enough to limit surveillance risk.</li>
 <li>Avoid fingerprinting authenticated, low-risk traffic (a logged-in user reading their own profile does not need to be fingerprinted again).</li>
 </ul>
+<p><strong>Fingerprinting limitations:</strong></p>
+<p>Fingerprints are a risk signal, not an identifier. Combine them with other signals, and don't block on a fingerprint match or mismatch alone (see <a href="#response-strategy-dont-always-block">Response Strategy: Don't Always Block</a>).</p>
+<ul>
+<li><strong>Spoofing:</strong> Clients control most of the attributes a fingerprint is built from, so bots can imitate a legitimate browser.</li>
+<li><strong>Collisions:</strong> Different devices can produce the same fingerprint, so a match does not prove the requests came from the same device.</li>
+<li><strong>Drift:</strong> Browser updates, OS or hardware changes, and privacy settings change a fingerprint over time. Allow for partial matches, and expire stored fingerprints per the retention guidance above.</li>
+</ul>
+<p>For login risk scoring, see <a href="Authentication_Cheat_Sheet.html#adaptive-or-risk-based-authentication">Adaptive or Risk Based Authentication</a>.</p>
 <h2 id="captcha-and-its-modern-alternatives">CAPTCHA and Its Modern Alternatives<a class="headerlink" href="#captcha-and-its-modern-alternatives" title="Permanent link">&para;</a></h2>
 <p>Visible CAPTCHAs (image grids, distorted text) are accessibility-hostile, machine-solvable by ML, and outsourced to human solver farms for fractions of a cent per solve. Treat them as a <strong>last-resort step-up</strong>, not a primary defense.</p>
 <p>Prefer the following alternatives or layer them:</p>
