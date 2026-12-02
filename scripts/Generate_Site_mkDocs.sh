@@ -137,12 +137,7 @@ if [[ "$OSTYPE" == "darwin"* ]]; then
         " "$WORK/$GENERATED_SITE/cheatsheets/Injection_Prevention_in_Java_Cheat_Sheet.html"
     sed -i '' "1i\\
         ---\\
-        redirect_from: \"/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html\"\\
-        ---\\
-        " "$WORK/$GENERATED_SITE/cheatsheets/JSON_Web_Token_Cheat_Sheet.html"
-    sed -i '' "1i\\
-        ---\\
-        redirect_from: \"/cheatsheets/JSON_Web_Token_Cheat_Sheet_for_Java.html\"\\
+        redirect_from: [\"/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html\", \"/cheatsheets/JSON_Web_Token_Cheat_Sheet_for_Java.html\"]\\
         ---\\
         " "$WORK/$GENERATED_SITE/cheatsheets/JSON_Web_Token_Cheat_Sheet.html"
     sed -i '' "1i\\
@@ -169,7 +164,7 @@ else
     sed -i "1i---\nredirect_from: \"/cheatsheets/Authorization_Testing_Automation.html\"\n---\n" $WORK/$GENERATED_SITE/cheatsheets/Authorization_Testing_Automation_Cheat_Sheet.html
     sed -i "1i---\nredirect_from: \"/cheatsheets/Drone_security_sheet.html\"\n---\n" $WORK/$GENERATED_SITE/cheatsheets/Drone_Security_Cheat_Sheet.html
     sed -i "1i---\nredirect_from: \"/cheatsheets/Injection_Prevention_Cheat_Sheet_in_Java.html\"\n---\n" $WORK/$GENERATED_SITE/cheatsheets/Injection_Prevention_in_Java_Cheat_Sheet.html
-    sed -i "1i---\nredirect_from: \"/cheatsheets/JSON_Web_Token_Cheat_Sheet_for_Java.html\"\n---\n" $WORK/$GENERATED_SITE/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html
+    sed -i "1i---\nredirect_from: [\"/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html\", \"/cheatsheets/JSON_Web_Token_Cheat_Sheet_for_Java.html\"]\n---\n" $WORK/$GENERATED_SITE/cheatsheets/JSON_Web_Token_Cheat_Sheet.html
     sed -i "1i---\nredirect_from: \"/cheatsheets/Ruby_on_Rails_Cheatsheet.html\"\n---\n" $WORK/$GENERATED_SITE/cheatsheets/Ruby_on_Rails_Cheat_Sheet.html
     sed -i "1i---\nredirect_from: \"/cheatsheets/Nodejs_security_cheat_sheet.html\"\n---\n" $WORK/$GENERATED_SITE/cheatsheets/Nodejs_Security_Cheat_Sheet.html
     sed -i "1i---\nredirect_from: \"/cheatsheets/Application_Logging_Vocabulary_Cheat_Sheet.html\"\n---\n" $WORK/$GENERATED_SITE/cheatsheets/Logging_Vocabulary_Cheat_Sheet.html

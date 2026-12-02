@@ -11,17 +11,13 @@ const SITE_ALIASES = new Map([
   ["Authorization_Testing_Automation", "Authorization_Testing_Automation_Cheat_Sheet"],
   ["Drone_security_sheet", "Drone_Security_Cheat_Sheet"],
   ["Injection_Prevention_Cheat_Sheet_in_Java", "Injection_Prevention_in_Java_Cheat_Sheet"],
+  ["JSON_Web_Token_for_Java_Cheat_Sheet", "JSON_Web_Token_Cheat_Sheet"],
+  ["JSON_Web_Token_Cheat_Sheet_for_Java", "JSON_Web_Token_Cheat_Sheet"],
   ["Ruby_on_Rails_Cheatsheet", "Ruby_on_Rails_Cheat_Sheet"],
   ["Nodejs_security_cheat_sheet", "Nodejs_Security_Cheat_Sheet"],
   ["Application_Logging_Vocabulary_Cheat_Sheet", "Logging_Vocabulary_Cheat_Sheet"],
   ["AJAX_Security_Cheat_Sheet", "Web_Frontend_Security_Cheat_Sheet"],
 ].map(([alias, target]) => [`cheatsheets/${alias}.html`, `cheatsheets/${target}.md`]));
-// The JSON token redirects differ between platforms and the Linux target is
-// not a published source. Check these URLs externally rather than inventing a target.
-const EXTERNAL_SITE_ALIASES = new Set([
-  "cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html",
-  "cheatsheets/JSON_Web_Token_Cheat_Sheet_for_Java.html",
-]);
 // Mirrors scripts/Generate_Site_mkDocs.sh: site (docs_dir) path -> source path.
 const INDEX_PAGES = new Map([
   ["index.md", "Preface.md"],
@@ -283,9 +279,11 @@ function resolveLink(snapshot, docsPath, href) {
     };
   }
   let target = segments.join("/");
-  if (EXTERNAL_SITE_ALIASES.has(target)) return { scope: "external", absoluteUrl: url.href };
-  target = SITE_ALIASES.get(target) || target;
-  if (target === "" || target === "index.html") {
+  const alias = SITE_ALIASES.get(target);
+  if (alias) {
+    // A published redirect URL: check the page it redirects to.
+    target = alias;
+  } else if (target === "" || target === "index.html") {
     target = "index.md";
   } else if (target.endsWith(".html")) {
     const page = target.replace(/\.html$/, ".md");
@@ -356,7 +354,6 @@ function occurrencesOf(snapshot) {
 }
 
 module.exports = {
-  EXTERNAL_SITE_ALIASES,
   SITE_ALIASES,
   GENERATED_SITE_FILES,
   INDEX_PAGES,
