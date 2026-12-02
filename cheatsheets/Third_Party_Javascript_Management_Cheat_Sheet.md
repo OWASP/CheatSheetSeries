@@ -215,6 +215,15 @@ Both of these tools be used by sites to sandbox/clean DOM data.
 
 It is important to know that in order for SRI to work, the vendor host needs [CORS](https://www.w3.org/TR/cors/) enabled. Also it is good idea to monitor vendor JavaScript for changes in regular way. Because sometimes you can get **secure** but **not working** third-party code when the vendor decides to update it.
 
+#### Approving Changes to Frequently Updated Vendor Scripts
+
+Vendor updates can invalidate existing integrity hashes. Follow a controlled update process rather than removing [Subresource Integrity (SRI)](https://www.w3.org/TR/sri/) protection:
+
+- Where licensing permits, self-host scripts, review vendor updates, and generate new integrity hashes only for approved versions.
+- In supporting browsers, use [Integrity-Policy-Report-Only](https://www.w3.org/TR/sri/#integrity-policy-section) with a configured reporting endpoint to identify policy violations before enabling enforcement.
+- **Experimental:** [Signature-based SRI](https://wicg.github.io/signature-based-sri/) verifies resource provenance using a trusted public key rather than pinning a specific content hash. Protect the corresponding private key and maintain an independent approval process. Signatures alone do not establish that the signed content is safe. Verify browser compatibility before deployment.
+- Mitigate [rollback attacks](https://wicg.github.io/signature-based-sri/#security-rollback) by using short signature validity periods. Expiration limits the replay window but does not eliminate rollback risk.
+
 ### Keeping JavaScript libraries updated
 
 [OWASP Top 10:2025 A03 Software Supply Chain Failures](https://owasp.org/Top10/2025/A03_2025-Software_Supply_Chain_Failures/) describes the problem of using components with known vulnerabilities. This includes JavaScript libraries. JavaScript libraries must be kept up to date, as previous versions can have known vulnerabilities which can lead to the site typically being vulnerable to [Cross Site Scripting](https://owasp.org/www-community/attacks/xss/). There are several tools out there that can help identify such libraries. One such tool is the free open source tool [RetireJS](https://retirejs.github.io)
