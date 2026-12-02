@@ -1847,6 +1847,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#stronger-isolation-with-vm-based-containers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stronger isolation with VM-based containers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#references" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5061,6 +5072,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#stronger-isolation-with-vm-based-containers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stronger isolation with VM-based containers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#references" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5393,6 +5415,20 @@ docker<span class="w"> </span>service<span class="w"> </span>create<span class="
 <li>Rootless Containers: The fork-exec model facilitates Podman's ability to run containers without requiring root privileges. When a non-root user initiates a container start, Podman forks and execs under the user's permissions.</li>
 <li>SELinux Integration: Podman is built to work with SELinux, which provides an additional layer of security by enforcing mandatory access controls on containers and their interactions with the host system.</li>
 </ol>
+<h2 id="stronger-isolation-with-vm-based-containers">Stronger isolation with VM-based containers<a class="headerlink" href="#stronger-isolation-with-vm-based-containers" title="Permanent link">&para;</a></h2>
+<p>Standard Linux containers share the host kernel, so a kernel vulnerability or container escape can expose the host and every other container on it. For workloads that need a strong isolation boundary, such as untrusted or multi-tenant code or code written and run by AI agents, run each container or pod in its own microVM so that it gets its own guest kernel:</p>
+<ul>
+<li><a href="https://katacontainers.io/">Kata Containers</a> is an open source runtime that runs each container or pod in its own lightweight VM. It integrates with Kubernetes through containerd and CRI-O.</li>
+<li><a href="https://docs.docker.com/ai/sandboxes/architecture/">Docker Sandboxes</a> run a separate Docker daemon inside a microVM for each sandbox, aimed at isolating AI coding agents. Containers in the same sandbox share that VM's kernel.</li>
+</ul>
+<p>Keep the following considerations in mind:</p>
+<ul>
+<li>A VM boundary limits the impact of a container escape: an attacker who compromises the guest kernel still has to break out of the hypervisor to reach the host.</li>
+<li>When several containers share one VM, as in a single Docker Sandbox or a <a href="https://docs.podman.io/en/latest/markdown/podman-machine.1.html">Podman machine</a>, there is no VM boundary between them. Their isolation from each other still depends on container controls.</li>
+<li>A VM does not protect what you share with it. A read-write host mount, an exposed credential, or allowed network access crosses the boundary by design, so keep these to the minimum and review files the workload changed before using them on the host (see <a href="https://docs.docker.com/ai/sandboxes/security/isolation/">Docker Sandboxes isolation layers</a>).</li>
+<li>VM isolation does not replace the other rules in this cheat sheet. Least privilege, read-only filesystems, image scanning, and secrets management still apply inside the VM.</li>
+<li>The trade-offs are slower startup, higher memory use per workload, and some performance overhead, especially for I/O-heavy workloads. Nested virtualization may also be required, depending on the host.</li>
+</ul>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="https://docs.docker.com/engine/security/">Docker Engine Security</a></li>
