@@ -397,6 +397,21 @@ Building on the principles in [Rule \#9](#rule-9-integrate-container-scanning-to
 2. Rootless Containers: The fork-exec model facilitates Podman's ability to run containers without requiring root privileges. When a non-root user initiates a container start, Podman forks and execs under the user's permissions.
 3. SELinux Integration: Podman is built to work with SELinux, which provides an additional layer of security by enforcing mandatory access controls on containers and their interactions with the host system.
 
+## Stronger isolation with VM-based containers
+
+Standard Linux containers share the host kernel, so a kernel vulnerability or container escape can expose the host and every other container on it. For workloads that need a strong isolation boundary, such as untrusted or multi-tenant code or code written and run by AI agents, run each container or pod in its own microVM so that it gets its own guest kernel:
+
+- [Kata Containers](https://katacontainers.io/) is an open source runtime that runs each container or pod in its own lightweight VM. It integrates with Kubernetes through containerd and CRI-O.
+- [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/architecture/) run a separate Docker daemon inside a microVM for each sandbox, aimed at isolating AI coding agents. Containers in the same sandbox share that VM's kernel.
+
+Keep the following considerations in mind:
+
+- A VM boundary limits the impact of a container escape: an attacker who compromises the guest kernel still has to break out of the hypervisor to reach the host.
+- When several containers share one VM, as in a single Docker Sandbox or a [Podman machine](https://docs.podman.io/en/latest/markdown/podman-machine.1.html), there is no VM boundary between them. Their isolation from each other still depends on container controls.
+- A VM does not protect what you share with it. A read-write host mount, an exposed credential, or allowed network access crosses the boundary by design, so keep these to the minimum and review files the workload changed before using them on the host (see [Docker Sandboxes isolation layers](https://docs.docker.com/ai/sandboxes/security/isolation/)).
+- VM isolation does not replace the other rules in this cheat sheet. Least privilege, read-only filesystems, image scanning, and secrets management still apply inside the VM.
+- The trade-offs are slower startup, higher memory use per workload, and some performance overhead, especially for I/O-heavy workloads. Nested virtualization may also be required, depending on the host.
+
 ## References
 
 - [Docker Engine Security](https://docs.docker.com/engine/security/)
