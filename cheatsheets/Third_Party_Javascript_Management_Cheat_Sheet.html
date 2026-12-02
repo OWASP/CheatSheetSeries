@@ -4030,6 +4030,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Subresource Integrity">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#approving-changes-to-frequently-updated-vendor-scripts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approving Changes to Frequently Updated Vendor Scripts
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -5021,6 +5038,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Subresource Integrity">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#approving-changes-to-frequently-updated-vendor-scripts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approving Changes to Frequently Updated Vendor Scripts
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -5271,6 +5305,14 @@
 <span class="o">&lt;</span><span class="err">/script&gt;</span>
 </code></pre></div>
 <p>It is important to know that in order for SRI to work, the vendor host needs <a href="https://www.w3.org/TR/cors/">CORS</a> enabled. Also it is good idea to monitor vendor JavaScript for changes in regular way. Because sometimes you can get <strong>secure</strong> but <strong>not working</strong> third-party code when the vendor decides to update it.</p>
+<h4 id="approving-changes-to-frequently-updated-vendor-scripts">Approving Changes to Frequently Updated Vendor Scripts<a class="headerlink" href="#approving-changes-to-frequently-updated-vendor-scripts" title="Permanent link">&para;</a></h4>
+<p>Vendor updates can invalidate existing integrity hashes. Follow a controlled update process rather than removing <a href="https://www.w3.org/TR/sri/">Subresource Integrity (SRI)</a> protection:</p>
+<ul>
+<li>Where licensing permits, self-host scripts, review vendor updates, and generate new integrity hashes only for approved versions.</li>
+<li>In supporting browsers, use <a href="https://www.w3.org/TR/sri/#integrity-policy-section">Integrity-Policy-Report-Only</a> with a configured reporting endpoint to identify policy violations before enabling enforcement.</li>
+<li><strong>Experimental:</strong> <a href="https://wicg.github.io/signature-based-sri/">Signature-based SRI</a> verifies resource provenance using a trusted public key rather than pinning a specific content hash. Protect the corresponding private key and maintain an independent approval process. Signatures alone do not establish that the signed content is safe. Verify browser compatibility before deployment.</li>
+<li>Mitigate <a href="https://wicg.github.io/signature-based-sri/#security-rollback">rollback attacks</a> by using short signature validity periods. Expiration limits the replay window but does not eliminate rollback risk.</li>
+</ul>
 <h3 id="keeping-javascript-libraries-updated">Keeping JavaScript libraries updated<a class="headerlink" href="#keeping-javascript-libraries-updated" title="Permanent link">&para;</a></h3>
 <p><a href="https://owasp.org/Top10/2025/A03_2025-Software_Supply_Chain_Failures/">OWASP Top 10:2025 A03 Software Supply Chain Failures</a> describes the problem of using components with known vulnerabilities. This includes JavaScript libraries. JavaScript libraries must be kept up to date, as previous versions can have known vulnerabilities which can lead to the site typically being vulnerable to <a href="https://owasp.org/www-community/attacks/xss/">Cross Site Scripting</a>. There are several tools out there that can help identify such libraries. One such tool is the free open source tool <a href="https://retirejs.github.io">RetireJS</a></p>
 <h3 id="sandboxing-with-iframe">Sandboxing with iframe<a class="headerlink" href="#sandboxing-with-iframe" title="Permanent link">&para;</a></h3>
