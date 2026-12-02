@@ -5423,6 +5423,8 @@
 <li>Access tokens</li>
 <li>Sensitive personal data and some forms of personally identifiable information (PII) e.g. health, government identifiers, vulnerable people</li>
 <li>Authentication passwords</li>
+<li><a href="https://opentelemetry.io/docs/specs/semconv/url/#sensitive-information">URL userinfo (username and password) and sensitive query parameter values</a>. Strip userinfo and redact sensitive query values before browser telemetry libraries export network spans or logs</li>
+<li>Sensitive form fields, including framework-controlled <code>input</code> and <code>textarea</code> elements. <a href="https://rrweb.com/docs/guide#privacy">Mask their values or exclude the fields</a> when recording session replays</li>
 <li>Database connection strings</li>
 <li>Encryption keys and other primary secrets</li>
 <li>Bank account or payment card holder data</li>
@@ -5469,6 +5471,7 @@
 <li>Ensure the logging is working correctly and as specified</li>
 <li>Check that events are being classified consistently and the field names, types and lengths are correctly defined to an agreed standard</li>
 <li>Ensure logging is implemented and enabled during application security, fuzz, penetration, and performance testing</li>
+<li>During security testing, inspect exported browser telemetry and <a href="https://petsymposium.org/popets/2020/popets-2020-0070.php">session replay payloads</a> directly rather than relying only on SDK defaults, and verify that test values placed in sensitive URL components and form fields are absent</li>
 <li>Test the mechanisms are not susceptible to injection attacks</li>
 <li>Ensure there are no unwanted side-effects when logging occurs</li>
 <li>Check the effect on the logging mechanisms when external network connectivity is lost (if this is usually required)</li>
