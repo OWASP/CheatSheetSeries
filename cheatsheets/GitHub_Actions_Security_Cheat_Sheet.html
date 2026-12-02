@@ -2039,6 +2039,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#use-workflow-dependency-lockfiles-to-pin-action-dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Use workflow dependency lockfiles to pin action dependencies
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#use-automated-dependency-update-tools" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5134,6 +5145,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#use-workflow-dependency-lockfiles-to-pin-action-dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Use workflow dependency lockfiles to pin action dependencies
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#use-automated-dependency-update-tools" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5430,6 +5452,14 @@ Check that the code is stable and safe to use, and that the action does not requ
 <h4 id="always-pin-all-action-and-reusable-workflow-versions-with-a-commit-hash-and-check-for-impostor-commits">Always pin all action and reusable workflow versions with a commit hash and check for impostor commits<a class="headerlink" href="#always-pin-all-action-and-reusable-workflow-versions-with-a-commit-hash-and-check-for-impostor-commits" title="Permanent link">&para;</a></h4>
 <p>Check that the used commit belongs to the specified organization/repository. This will prevent dependency confusion attacks, as currently GitHub resolves the commit SHA,
 finds a matching object and executes it regardless of which fork it originated from. This check can be automated with the Zizmor <code>impostor-commit</code> <a href="https://docs.zizmor.sh/audits/#impostor-commit">rule</a>.</p>
+<h4 id="use-workflow-dependency-lockfiles-to-pin-action-dependencies">Use workflow dependency lockfiles to pin action dependencies<a class="headerlink" href="#use-workflow-dependency-lockfiles-to-pin-action-dependencies" title="Permanent link">&para;</a></h4>
+<p>As an alternative to writing commit SHAs into workflow files, use <a href="https://docs.github.com/actions/concepts/security/workflow-dependency-lockfiles">workflow dependency lockfiles</a>. The <a href="https://github.com/github/gh-actions-lock"><code>gh actions-lock</code></a> extension generates <code>.github/workflows/actions.lock</code>, which records the exact commit each action reference resolves to, including transitive dependencies (actions used by your actions). Workflows keep readable tag references, but each run uses the locked commit even if the tag moves.</p>
+<ul>
+<li>At runtime, GitHub rejects a locked commit that exists only in a fork or is no longer reachable from its recorded tag or branch. This also blocks impostor commits for locked actions.</li>
+<li>Lockfiles do <strong>not</strong> pin reusable workflow calls (<code>jobs.&lt;job_id&gt;.uses</code>). Keep pinning those to a full commit SHA.</li>
+<li>A lockfile controls only which action code runs. It does not cover inputs, secrets, or the runner image, and it does not tell you whether a dependency is safe. Review an action before you lock it.</li>
+<li>Enforce adoption with the <strong>Require lockfile</strong> policy at the enterprise, organization, or repository level, and fail CI when the lockfile is out of date. Dependabot updates lockfile entries in its version-update pull requests (<a href="https://github.blog/changelog/2026-10-28-github-actions-workflow-lockfiles-are-generally-available/">GitHub changelog</a>).</li>
+</ul>
 <h4 id="use-automated-dependency-update-tools">Use automated dependency update tools<a class="headerlink" href="#use-automated-dependency-update-tools" title="Permanent link">&para;</a></h4>
 <ul>
 <li>Use tools such as Dependabot or Renovate to keep third-party GitHub Actions up to date.</li>
