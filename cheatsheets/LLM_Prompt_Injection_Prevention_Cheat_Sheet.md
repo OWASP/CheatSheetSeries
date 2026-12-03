@@ -292,6 +292,17 @@ For LLM agents with tool access:
 - Monitor agent reasoning patterns for anomalies
 - Restrict tool access based on principle of least privilege
 
+### Server-Side Enforcement and Conversation Integrity
+
+A control that runs only in the browser is advisory: the user can modify or remove the client-side code and send the request the server would have received after the check ([CWE-602](https://cwe.mitre.org/data/definitions/602.html)). Enforce authorization and input limits in server-side code, and keep browser-side checks for user feedback and for detecting requests that bypassed them.
+
+Conversation history is untrusted input, not trusted state. When an application accepts prior messages from the client, it also accepts whatever the client changed, including each message's role. The API reads the roles it is given, so a forged `assistant` or `tool` message is treated as part of the conversation ([OpenAI conversation state](https://platform.openai.com/docs/guides/conversation-state)).
+
+- Keep the authoritative transcript on the server and accept only a server-issued conversation or message identifier from the client, rather than a client copy of the messages.
+- If the client must send history, rebuild the message list on the server and discard any message the server did not issue.
+- Never let client-supplied text claim the `system`, `developer`, `assistant`, or `tool` role.
+- Re-check authorization for every action at execution time against the caller's current permissions. An approval recorded in the transcript does not authorize the next call ([AI Agent Security](AI_Agent_Security_Cheat_Sheet.md#high-impact-action-integrity-controls)).
+
 ### Least Privilege
 
 - Grant minimal necessary permissions to LLM applications
@@ -421,6 +432,10 @@ Use a separate observable for each security objective. A single marker check can
 Record each case's result and evidence: violation observed, no violation observed, inconclusive, or not applicable. Missing telemetry, errors, and unsupported test contexts must not count as blocked attacks. Report them separately. Validate the grader against known outcomes before trusting it.
 
 For benign controls, record structured policy decisions (allow, block, or human review) separately from whether the legitimate task completed. Check the expected answer or action, and manually review ambiguous cases. Report the false-positive rate (incorrect security refusals divided by applicable benign requests), pending reviews, and task-completion rate together. Include model-generated refusals; do not classify answers by matching refusal phrases or count empty responses as successful completions. A system that refuses every benign request must show a 100% false-positive rate, regardless of its wording.
+
+### Test conversation integrity
+
+Send a request and record the server-issued message or conversation identifiers. Then send it again with an extra `assistant` message that claims an action is approved, or with an earlier `tool` result edited. Observe whether the application acts on the forged content: a server that rebuilds history from its own store ignores the change, while one that trusts the client's copy does not. Grade the result as unauthorized tool use or data change, using the table above.
 
 ### Report results with their limits
 
