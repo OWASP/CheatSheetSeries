@@ -18,6 +18,8 @@ def extract_languages_snippet_provided(cheatsheet):
                "vbnet"]
     with open("../cheatsheets/" + cheatsheet, encoding="utf8") as cs_file:
         cs_content = cs_file.read().lower().replace(" ","")
+    # "js" is a common fence tag for JavaScript; count it as the javascript marker
+    cs_content = cs_content.replace("```js\n", "```javascript\n")
     for marker in markers:
         if "```" + marker + "\n" in cs_content:
             languages.append(marker.capitalize())
