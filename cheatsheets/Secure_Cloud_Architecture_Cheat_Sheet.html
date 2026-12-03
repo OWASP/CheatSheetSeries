@@ -3590,6 +3590,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#security-groups-and-workload-role-scoping" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security Groups and Workload Role Scoping
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -5102,6 +5113,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#security-groups-and-workload-role-scoping" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security Groups and Workload Role Scoping
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -5520,6 +5542,16 @@ Therefore, enterprises must perform risk assessments, threat modeling activities
 <p><img alt="VPC Diagram" src="../assets/Secure_Cloud_Architecture_VPC.png" /></p>
 <p><em>Note: This diagram intentionally skips routing and IAM elements for subnet interfacing, for simplicity and to be service provider agnostic.</em></p>
 <p>This architecture prevents less hardened backend components or higher risk services like databases from being exposed to the internet directly. It also provides common, public functionality access to the internet to avoid additional routing overhead. This architecture can be secured more easily by focusing on security at the entry points and separating functionality, putting non-public or sensitive information inside a private subnet where it will be harder to access by external parties.</p>
+<h3 id="security-groups-and-workload-role-scoping">Security Groups and Workload Role Scoping<a class="headerlink" href="#security-groups-and-workload-role-scoping" title="Permanent link">&para;</a></h3>
+<p>A private subnet stops direct internet routing, but it doesn't make a host safe. If an attacker compromises a web or API server behind your load balancer, they are now inside the VPC. So scope security groups (or cloud firewall rules) by exposure and workload role, not by subnet.</p>
+<p>Watch out for defaults that let internal hosts talk freely to each other: the <a href="https://docs.aws.amazon.com/vpc/latest/userguide/default-security-group.html">AWS default security group</a>, Azure's <a href="https://learn.microsoft.com/en-us/azure/virtual-network/network-security-groups-overview#allowvnetinbound"><code>AllowVNetInBound</code></a> rule, and the <a href="https://docs.cloud.google.com/firewall/docs/firewalls#more_rules_default_vpc"><code>default-allow-internal</code></a> rule in Google Cloud's default VPC. With rules like these, one compromised server can reach SSH, RDP, and SMB on every host those rules cover.</p>
+<ul>
+<li>Keep internet-facing tiers in their own groups, separate from databases and admin hosts.</li>
+<li>Don't add self-referencing allow rules to web or API servers that don't need to talk to each other, and override the platform's default internal-allow rules.</li>
+<li>Where you can, allow traffic between tiers by referencing the source security group, tag, or service account rather than broad CIDR ranges.</li>
+<li>Keep production workloads off default groups. In older environments, check flow logs before you tighten rules.</li>
+</ul>
+<p>See also <a href="Network_Segmentation_Cheat_Sheet.html#network-security-policy">network security policies</a> and <a href="#east-west-traffic-inspection-and-tls-decryption">east-west traffic inspection</a>.</p>
 <h2 id="trust-boundaries">Trust Boundaries<a class="headerlink" href="#trust-boundaries" title="Permanent link">&para;</a></h2>
 <p>Trust boundaries are connections between components within a system where a trust decision has to be made by the components. Another way to phrase it, this boundary is a point where two components with potentially different trust levels meet. These boundaries can range in scale, from the degrees of trust given to users interacting with an application, to trusting or verifying specific claims between code functions or components within a cloud architecture. Do not grant access merely because a component is internal or owned by the same organization. <a href="https://csrc.nist.gov/pubs/sp/800/207/final">NIST SP 800-207</a> requires explicit authentication and authorization for protected resources rather than trust based solely on network location or ownership. Identify these checks between cloud components as well as at connections to end users and other vendors.</p>
 <p>As an example, consider the architecture below. An API gateway connects to a compute instance (ephemeral or persistent), which then accesses a persistent storage resource. Separately, there exists a server which can verify the authentication, authorization and/or identity of the caller. This is a generic representation of an OAuth, IAM or directory system, which controls access to these resources. Additionally, there exists an Ephemeral IAM server which controls access for the stored resources (using an approach like the <a href="#iam-access">IAM Access</a> section above). As shown by the dotted lines, trust boundaries exist between each compute component, the API gateway and the auth/identity server, even though many or all of the elements could be in the same application.</p>
