@@ -101,18 +101,14 @@ When secrets are part of your CI/CD tooling (such as GitHub secrets, GitLab repo
 
 Pipelines can retrieve credentials dynamically from a dedicated secrets manager (see [Cloud Providers](Secrets_Management_Cheat_Sheet.md#4-cloud-providers) in the Secrets Management Cheat Sheet). When integrating pipelines with external secrets managers:
 
-- **Avoid static bootstrap credentials**: Authenticate pipeline runners using short-lived OpenID Connect (OIDC) tokens and workload identity federation (see the [Workload Identity Federation Cheat Sheet](Workload_Identity_Federation_Cheat_Sheet.md)), exchanging the pipeline's signed ID token for short-lived credentials from the target secrets store or cloud provider. This eliminates static cloud access keys from the CI/CD platform.
+- **Avoid static bootstrap credentials**: Where both the CI/CD platform and the secrets store support it, authenticate pipeline runners using short-lived OpenID Connect (OIDC) tokens and workload identity federation (see the [Workload Identity Federation Cheat Sheet](Workload_Identity_Federation_Cheat_Sheet.md)), exchanging the pipeline's signed ID token for short-lived credentials from the target secrets store or cloud provider. This eliminates static cloud access keys from the CI/CD platform.
 - **Separate federation from secret access**: Token exchange establishes the workload's identity but does not automatically grant access to secrets. Separate the permission to exchange an OIDC token or impersonate an identity from distinct, least-privilege permissions required to access specific secrets for the active build or deployment stage. Scope CI/CD service accounts strictly to the required secrets or deployment targets, as described in [Least Privilege](#least-privilege).
-- **Enforce job-scoped temporality**: Issue ephemeral, dynamic credentials with short time-to-live (TTL) leases. Stopping a runner or completing a build does not itself revoke issued credentials; credentials expire according to configured lease TTLs or must be explicitly revoked when no longer needed.
+- **Enforce job-scoped temporality**: Issue ephemeral, dynamic credentials with short time-to-live (TTL) leases instead of long-lived deployment credentials, which reduces their exposure window and makes misuse easier to spot. Stopping a runner or completing a build does not itself revoke issued credentials; credentials expire according to their configured [lease TTLs](https://developer.hashicorp.com/vault/docs/concepts/lease) or must be explicitly revoked when no longer needed.
 - **Preserve caller attribution**: Ensure requests from the CI/CD pipeline to the secrets manager can be attributed to the specific user, job trigger, or commit that initiated the pipeline run, such as by passing the triggering user, workflow identity, or job creator in token claims or certificates. Verify these attribution mappings periodically.
 
 ##### Not touched by CI/CD at all
 
 The recommended approach avoids passing application runtime secrets through the CI/CD pipeline entirely. The pipeline deploys the application with a platform identity (such as a Kubernetes service account or cloud IAM role), and the deployed service retrieves its own secrets directly from the secrets manager at runtime. This decouples build infrastructure from production application secrets.
-
-#### Rotation vs Dynamic Creation
-
-Pipelines can trigger automated rotation or request dynamic, ephemeral credentials for deployment operations. When using dynamic secrets, bind credential lifecycles to the provider's [lease expiry or explicit revocation](https://developer.hashicorp.com/vault/docs/concepts/lease), as described in [Storing it in a secrets management system](#storing-it-in-a-secrets-management-system). Dynamic credentials significantly reduce the exposure window of deployment credentials and simplify misuse detection.
 
 #### Pipeline Created Secrets
 
