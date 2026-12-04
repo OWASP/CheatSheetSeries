@@ -140,7 +140,7 @@ When secrets are part of your CI/CD tooling (such as GitHub secrets, GitLab repo
 
 #### 3.2.2 Storing it in a secrets management system
 
-Pipelines can retrieve credentials dynamically from a dedicated secrets manager (see [Cloud Providers](#4-cloud-providers)). When integrating pipelines with external secrets managers:
+Pipelines can retrieve credentials dynamically from a dedicated secrets manager (see [Choosing a Secret Management Service](Cloud_Secrets_Management_Cheat_Sheet.md#choosing-a-secret-management-service)). When integrating pipelines with external secrets managers:
 
 - **Avoid static bootstrap credentials**: Authenticate pipeline runners using short-lived OpenID Connect (OIDC) tokens and workload identity federation (see the [Workload Identity Federation Cheat Sheet](Workload_Identity_Federation_Cheat_Sheet.md)), eliminating static cloud access keys from the CI/CD platform.
 - **Separate federation from secret access**: Token exchange establishes the workload's identity but does not automatically grant access to secrets. Separate the permission to exchange an OIDC token or impersonate an identity from distinct, least-privilege permissions required to access specific secrets for the active build or deployment stage.
