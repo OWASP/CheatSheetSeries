@@ -134,7 +134,13 @@ Include the `django.middleware.clickjacking.XFrameOptionsMiddleware` module in t
 
 ## Content Security Policy
 
-Django 6.0 and later provide built-in Content Security Policy (CSP) support. Enable `django.middleware.csp.ContentSecurityPolicyMiddleware` and configure `SECURE_CSP` to enforce a policy, or `SECURE_CSP_REPORT_ONLY` to monitor violations without blocking content. Follow [Django's CSP configuration guide](https://docs.djangoproject.com/en/6.0/howto/csp/). Earlier versions require a third-party library such as `django-csp` or configuration of HTTP response headers.
+Django 6.0 and later provide built-in Content Security Policy (CSP) support. Enable `django.middleware.csp.ContentSecurityPolicyMiddleware` and configure `SECURE_CSP` to enforce a policy, or `SECURE_CSP_REPORT_ONLY` to monitor violations without blocking content. Follow [Django's CSP configuration guide](https://docs.djangoproject.com/en/6.1/howto/csp/). Earlier versions require a third-party library such as `django-csp` or configuration of HTTP response headers.
+
+If the policy uses [nonces](Content_Security_Policy_Cheat_Sheet.md#nonce-based) (`CSP.NONCE`):
+
+- Add the `django.template.context_processors.csp` context processor, because [templates can only reach the nonce through it](https://docs.djangoproject.com/en/6.1/ref/csp/#nonce-usage). Django 6.1 and later [warn when it is missing](https://docs.djangoproject.com/en/6.1/releases/6.1/#csp) with the `security.W027` system check.
+- Put `nonce="{{ csp_nonce }}"` on inline `<script>` and `<style>` elements. In Django 6.1 and later, use the `{% csp_nonce_attr %}` tag for external `<script>` and `<link>` elements and for form media; the admin and other built-in templates [add the nonce themselves](https://docs.djangoproject.com/en/6.1/releases/6.1/#csp) once the context processor is configured.
+- Do not serve pages that carry a nonce from a full-page or CDN cache: [a cached response reuses its nonce across users](https://docs.djangoproject.com/en/6.1/ref/csp/#nonce-generation-and-caching), which defeats the nonce even though the page still appears to work.
 
 For more details:
 
