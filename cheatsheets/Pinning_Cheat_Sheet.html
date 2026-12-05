@@ -5092,6 +5092,7 @@
 <li>If the site rotates its certificate on a regular basis, then your application would need to be updated regularly. If you do not control when this certificate is put into service, then pinning will lead to an outage.</li>
 </ul>
 <h4 id="public-key">Public Key<a class="headerlink" href="#public-key" title="Permanent link">&para;</a></h4>
+<p>If a pinned leaf or CA public key uses P-256, ship a backup pin for the actual replacement key before switching chains. Moving to <a href="https://www.rfc-editor.org/rfc/rfc9881.html">ML-DSA</a> or <a href="https://www.rfc-editor.org/rfc/rfc10073.html">composite ML-DSA</a> also changes the SubjectPublicKeyInfo (SPKI) pin. Test the new chain and pin on deployed clients. After cutover, remove the retired P-256 pin and any corresponding app-specific trust anchor. Verify that clients reject the retired chain.</p>
 <p>Public key pinning is more flexible but a little trickier due to the extra steps necessary to extract the public key from a certificate. As with a certificate, the program checks the extracted public key with its embedded copy of the public key. Given that most certificates today are only good for 90 days, using public key pinning can also make the timeline for updating pinsets longer, as you can pin a key where the certificate has not even been issued yet.</p>
 <p><strong>Benefits:</strong></p>
 <ul>

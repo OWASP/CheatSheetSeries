@@ -5451,9 +5451,9 @@
 <span class="p">}</span>
 <span class="nx">s</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">grpc</span><span class="p">.</span><span class="nx">NewServer</span><span class="p">(</span><span class="nx">grpc</span><span class="p">.</span><span class="nx">Creds</span><span class="p">(</span><span class="nx">creds</span><span class="p">))</span>
 </code></pre></div>
-<p>Configure TLS 1.2 or higher with strong cipher suites, and disable weak protocols and ciphers.</p>
+<p>Configure TLS 1.2 or higher with strong cipher suites, and disable weak protocols and ciphers. Prefer <a href="Transport_Layer_Security_Cheat_Sheet.html#set-the-appropriate-diffie-hellman-groups">TLS 1.3 with <code>X25519MLKEM768</code></a>.</p>
 <h3 id="implement-mutual-tls-mtls-for-service-to-service-communication">Implement Mutual TLS (mTLS) for Service-to-Service Communication<a class="headerlink" href="#implement-mutual-tls-mtls-for-service-to-service-communication" title="Permanent link">&para;</a></h3>
-<p>mTLS provides mutual authentication where both client and server verify each other's certificates, enabling zero-trust communication.</p>
+<p>Configure the server to require and verify client certificates. The client configuration below presents its certificate and verifies the server.</p>
 <div class="highlight"><pre><span></span><code><span class="c1">// Go - mTLS client configuration</span>
 <span class="nx">cert</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">tls</span><span class="p">.</span><span class="nx">LoadX509KeyPair</span><span class="p">(</span><span class="nx">clientCertFile</span><span class="p">,</span><span class="w"> </span><span class="nx">clientKeyFile</span><span class="p">)</span>
 <span class="nx">caCert</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">ioutil</span><span class="p">.</span><span class="nx">ReadFile</span><span class="p">(</span><span class="nx">caCertFile</span><span class="p">)</span>

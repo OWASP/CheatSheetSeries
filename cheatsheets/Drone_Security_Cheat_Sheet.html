@@ -4950,7 +4950,7 @@ redirect_from: "/cheatsheets/Drone_security_sheet.html"
 <p><strong>Secure Boot</strong> – Secure Boot ensures that the drone starts only with trusted software:</p>
 <ul>
 <li>Every piece of firmware is signed with a cryptographic key. Only signed software is allowed to run.</li>
-<li>A first-stage bootloader is immutable (in ROM or eFuse-locked code). It verifies signature on the second bootloader.</li>
+<li>A first-stage bootloader is immutable (in ROM or eFuse-locked code). It verifies the signature on the second bootloader. On new hardware, select a first-stage verifier and update format that support a <a href="Post_Quantum_Cryptography_Cheat_Sheet.html">post-quantum signature</a> such as ML-DSA, SLH-DSA or stateful LMS/XMSS. Plan hardware replacement for fielded devices whose immutable verifier requires P-256.</li>
 <li>Each component verifies the next component (e.g., second stage bootloader -&gt; kernel -&gt; application).</li>
 </ul>
 </li>
@@ -5052,7 +5052,7 @@ redirect_from: "/cheatsheets/Drone_security_sheet.html"
 </ol>
 <ul>
 <li>
-<p>You must enforce <strong>Strict Pairing Modes</strong> that is LE (Low Energy) Secure Connections over Bluetooth 4.2+. This uses the Elliptic curve Diffie-Hellman cryptosystem to generate keys. Essentially, its state of the art.</p>
+<p>Require Bluetooth Low Energy (LE) Secure Connections pairing on Bluetooth 4.2 or later. It uses <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-121r2-upd1.pdf">ECDH on P-256 (NIST SP 800-121, Section 3.2)</a>, which this series <a href="Post_Quantum_Cryptography_Cheat_Sheet.html#stage-2-prioritize-migration-work">treats as broken</a>. Protect sensitive traffic with authenticated application-layer encryption using independent keys, such as device-specific keys provisioned securely at manufacture.</p>
 </li>
 <li>
 <p>Pairing methods such as <a href="https://devzone.nordicsemi.com/f/nordic-q-a/17165/ble-just-works-pairing"><em>Just works</em></a> are vulnerable to MITM attacks! Do not use them if you're setting up your own Bluetooth adapters.</p>

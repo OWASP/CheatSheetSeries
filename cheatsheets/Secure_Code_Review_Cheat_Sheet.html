@@ -5796,7 +5796,7 @@
 </ul>
 <h3 id="cryptography">Cryptography<a class="headerlink" href="#cryptography" title="Permanent link">&para;</a></h3>
 <ul class="task-list">
-<li class="task-list-item"><input type="checkbox" disabled/> <strong>Strong algorithms</strong>: Modern algorithms (AES-256, RSA-2048+, ECDSA P-256+)</li>
+<li class="task-list-item"><input type="checkbox" disabled/> <strong>Algorithm selection</strong>: Check for authenticated AES encryption, SHA-256 or stronger for integrity hashes (see <a href="Password_Storage_Cheat_Sheet.html">Password Storage</a> for passwords), ML-KEM for key establishment, and ML-DSA or SLH-DSA for new long-lived signatures. Require a documented migration plan for classical RSA or ECC (P-384 or P-521). See the <a href="Post_Quantum_Cryptography_Cheat_Sheet.html">PQC migration guidance</a>.</li>
 <li class="task-list-item"><input type="checkbox" disabled/> <strong>Key management</strong>: Proper key generation, storage, and rotation (for more information, see <a href="Key_Management_Cheat_Sheet.html">Key Management Cheat Sheet</a>)</li>
 <li class="task-list-item"><input type="checkbox" disabled/> <strong>Certificate validation</strong>: Proper validation including hostname verification</li>
 <li class="task-list-item"><input type="checkbox" disabled/> <strong>Random generation</strong>: Cryptographically secure random number generation</li>

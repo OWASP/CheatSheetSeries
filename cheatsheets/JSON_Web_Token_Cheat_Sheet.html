@@ -5256,7 +5256,7 @@ redirect_from: ["/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html", "/cheat
 <li>The audience of the token only need public information to validate the token authenticity which removes the risk of secret leakage by the audience.</li>
 <li>Because the public key does not need to be secret, it can easily be distributed (eg. by publishing it at a public HTTPS URI).</li>
 <li>This makes key rotation simpler as well.</li>
-<li>Traditional digital signature schemes might be <a href="https://datatracker.ietf.org/doc/html/rfc9958#name-asymmetric-cryptography">broken by post quantum computers</a> in the future. They would need to be replaced with post-quantum digital signature schemes which <a href="https://datatracker.ietf.org/doc/html/rfc9958#name-impact-on-constrained-devic">heavier</a> are traditional signature schemes.</li>
+<li>Plan for <a href="#public-key-signatures">signature algorithm changes</a> across issuers and verifiers.</li>
 </ul>
 <p>When using a MAC:</p>
 <ul>
@@ -5284,19 +5284,25 @@ redirect_from: ["/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html", "/cheat
 <td>EdDSA</td>
 <td>EdDSA, Ed448, Ed25519</td>
 <td>Traditional</td>
-<td>Recommended, limited support</td>
+<td>Not recommended. Deprecated by this series; see the <a href="Post_Quantum_Cryptography_Cheat_Sheet.html#stage-2-prioritize-migration-work">PQC migration guidance</a>.</td>
 </tr>
 <tr>
 <td>ECDSA</td>
-<td>ES256, ES384, ES512</td>
+<td>ES256</td>
 <td>Traditional</td>
-<td>Recommended</td>
+<td>Not recommended. P-256 is treated as broken; replace now.</td>
+</tr>
+<tr>
+<td>ECDSA</td>
+<td>ES384, ES512</td>
+<td>Traditional</td>
+<td>Prefer ES384 where classical interoperability is required.</td>
 </tr>
 <tr>
 <td>RSASSA-PSS</td>
 <td>PS256, PS384, PS512</td>
 <td>Traditional</td>
-<td>Recommended</td>
+<td>Classical fallback</td>
 </tr>
 <tr>
 <td>RSASSA-PKCS1-v1_5</td>
@@ -5305,30 +5311,18 @@ redirect_from: ["/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html", "/cheat
 <td>Not recommended</td>
 </tr>
 <tr>
-<td>Hybrid ML-DSA / EdDSA</td>
-<td>ML-DSA-44-Ed25519, etc.</td>
-<td>PQ/T hybrid</td>
-<td><a href="https://ietf-wg-jose.github.io/draft-ietf-jose-pq-composite-sigs/draft-ietf-jose-pq-composite-sigs.html">Draft</a></td>
-</tr>
-<tr>
-<td>Hybrid ML-DSA / ECDSA</td>
-<td>ML-DSA-44-ES256, etc.</td>
-<td>PQ/T hybrid</td>
-<td><a href="https://ietf-wg-jose.github.io/draft-ietf-jose-pq-composite-sigs/draft-ietf-jose-pq-composite-sigs.html">Draft</a></td>
-</tr>
-<tr>
 <td>ML-DSA</td>
 <td>ML-DSA-44, ML-DSA-65, ML-DSA-87</td>
 <td>Post-quantum</td>
-<td>Very limited support at best</td>
+<td>Standardized for JOSE and COSE in <a href="https://www.rfc-editor.org/rfc/rfc9964.html">RFC 9964</a>. Check support at every verifier.</td>
 </tr>
 </tbody>
 </table>
 <p>Explanations:</p>
 <ul>
-<li>Support for EdDSA in JWT implementations is currently limited.</li>
-<li>Generating ECDSA signatures may be dangerous on embedded systems where the quality of the randomness may be problematic. In this case, you the implementation must use deterministic ECDA as defined in <a href="https://datatracker.ietf.org/doc/html/rfc6979">RFC 6979</a>.</li>
-<li>Post-quantum signatures (<a href="https://datatracker.ietf.org/doc/html/rfc9964">ML-DSA</a>) or <a href="https://ietf-wg-jose.github.io/draft-ietf-jose-pq-composite-sigs/draft-ietf-jose-pq-composite-sigs.html">hybrid post quantum signatures</a> are designed to be resistant against quantum computers. However, they produce very large signatures, resulting in very large JWTs. Their usage is probably not justified at the moment unless you need signatures with a long validity.</li>
+<li>Retire ES256 even for short-lived tokens. Under <a href="https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf">NIST IR 8547, Table 2</a>, classical RSA and ECDSA signatures are deprecated after 2030 and disallowed after 2035.</li>
+<li>Generating ECDSA signatures may be dangerous on embedded systems where the quality of the randomness may be problematic. In this case, the implementation must use deterministic ECDSA as defined in <a href="https://datatracker.ietf.org/doc/html/rfc6979">RFC 6979</a>.</li>
+<li>Publish each issuer key with its own <code>kid</code> and intended <code>alg</code> in the JSON Web Key Set (JWKS). Allowlist algorithms per issuer and key. Deploy replacement verification first, switch issuance, then remove ES256 from every verifier on a near-term deadline. Reissue affected tokens if they need to remain usable past cutover. For ML-DSA, test the larger tokens against transport and storage limits.</li>
 </ul>
 <p>Key management:</p>
 <ul>
@@ -5582,7 +5576,7 @@ redirect_from: ["/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html", "/cheat
 <p>Some JWT implementations would accept to use a public key intended for public-key digital signature as if it was a secret key used for MAC verification. In this context, an attacker could forge a MAC-based JWT by using the public key of the real issuer as if it was a secret key.</p>
 <p>This threat is also called “key confusion” or “algorithm confusion”.</p>
 <p>Example of legitimate token issuance:</p>
-<div class="highlight"><pre><span></span><code><span class="n">token</span> <span class="o">=</span> <span class="n">jwt</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="n">claims</span><span class="p">,</span> <span class="n">private_key_bytes</span><span class="p">,</span> <span class="n">algorithm</span><span class="o">=</span><span class="s2">"ES256"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="n">token</span> <span class="o">=</span> <span class="n">jwt</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="n">claims</span><span class="p">,</span> <span class="n">private_key_bytes</span><span class="p">,</span> <span class="n">algorithm</span><span class="o">=</span><span class="s2">"ES384"</span><span class="p">)</span>
 </code></pre></div>
 <p>Example of attacker forging a token based on key type confusion:</p>
 <div class="highlight"><pre><span></span><code><span class="n">token</span> <span class="o">=</span> <span class="n">jwt</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="n">claims</span><span class="p">,</span> <span class="n">public_key_bytes</span><span class="p">,</span> <span class="n">algorithm</span><span class="o">=</span><span class="s2">"HS256"</span><span class="p">)</span>
@@ -5599,19 +5593,13 @@ redirect_from: ["/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html", "/cheat
 <li>if possible, hardcode the accepted algorithms and do not mix public-key digital signatures algorithms and MAC algorithms.</li>
 </ul>
 <p>Example of validation not vulnerable because MAC algorithms are not accepted:</p>
-<div class="highlight"><pre><span></span><code><span class="n">decoded</span> <span class="o">=</span> <span class="n">jwt</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">token</span><span class="p">,</span> <span class="n">public_key_bytes</span><span class="p">,</span> <span class="n">algorithms</span><span class="o">=</span><span class="p">[</span><span class="s2">"ES256"</span><span class="p">])</span>
+<div class="highlight"><pre><span></span><code><span class="n">decoded</span> <span class="o">=</span> <span class="n">jwt</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">token</span><span class="p">,</span> <span class="n">public_key_bytes</span><span class="p">,</span> <span class="n">algorithms</span><span class="o">=</span><span class="p">[</span><span class="s2">"ES384"</span><span class="p">])</span>
 </code></pre></div>
-<p>Illustrative signature verification using <a href="https://jose.authlib.org/en/guide/jwk/#import-keys">joserfc's typed key import</a> and a trusted EC public key. <a href="https://jose.authlib.org/en/guide/jwt/#validate-claims">Claim validation</a> is still required before accepting the token. Replace the example key with your issuer's trusted public key; <code>encoded</code> is the received token string.</p>
+<p>Illustrative signature verification using <a href="https://jose.authlib.org/en/guide/jwk/#import-keys">joserfc's typed key import</a> and a trusted EC public key. <a href="https://jose.authlib.org/en/guide/jwt/#validate-claims">Claim validation</a> is still required before accepting the token. Load the P-384 public key from your issuer's trusted configuration; <code>encoded</code> is the received token string.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">joserfc</span><span class="w"> </span><span class="kn">import</span> <span class="n">jwt</span><span class="p">,</span> <span class="n">jwk</span>
 
-<span class="n">public_jwk</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s2">"kty"</span><span class="p">:</span> <span class="s2">"EC"</span><span class="p">,</span>
-    <span class="s2">"crv"</span><span class="p">:</span> <span class="s2">"P-256"</span><span class="p">,</span>
-    <span class="s2">"x"</span><span class="p">:</span> <span class="s2">"f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU"</span><span class="p">,</span>
-    <span class="s2">"y"</span><span class="p">:</span> <span class="s2">"x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0"</span><span class="p">,</span>
-<span class="p">}</span>
-<span class="n">public_key</span> <span class="o">=</span> <span class="n">jwk</span><span class="o">.</span><span class="n">import_key</span><span class="p">(</span><span class="n">public_jwk</span><span class="p">)</span>
-<span class="n">decoded</span> <span class="o">=</span> <span class="n">jwt</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">encoded</span><span class="p">,</span> <span class="n">public_key</span><span class="p">,</span> <span class="n">algorithms</span><span class="o">=</span><span class="p">[</span><span class="s2">"ES256"</span><span class="p">])</span>
+<span class="n">public_key</span> <span class="o">=</span> <span class="n">jwk</span><span class="o">.</span><span class="n">import_key</span><span class="p">(</span><span class="n">trusted_issuer_p384_jwk</span><span class="p">)</span>
+<span class="n">decoded</span> <span class="o">=</span> <span class="n">jwt</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">encoded</span><span class="p">,</span> <span class="n">public_key</span><span class="p">,</span> <span class="n">algorithms</span><span class="o">=</span><span class="p">[</span><span class="s2">"ES384"</span><span class="p">])</span>
 </code></pre></div>
 <p>References:</p>
 <ul>
@@ -5663,7 +5651,7 @@ redirect_from: ["/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html", "/cheat
 <span class="n">decoded_payload</span> <span class="o">=</span> <span class="n">jwt</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span>
     <span class="n">token</span><span class="p">,</span>
     <span class="n">signing_key</span><span class="p">,</span>
-    <span class="n">algorithms</span><span class="o">=</span><span class="p">[</span><span class="s2">"ES256"</span><span class="p">],</span>
+    <span class="n">algorithms</span><span class="o">=</span><span class="p">[</span><span class="s2">"ES384"</span><span class="p">],</span>
     <span class="n">issuer</span><span class="o">=</span><span class="n">ISSUER</span><span class="p">,</span>
     <span class="n">audience</span><span class="o">=</span><span class="n">AUDIENCE</span><span class="p">,</span>
     <span class="n">options</span><span class="o">=</span><span class="p">{</span><span class="s2">"require"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"exp"</span><span class="p">,</span> <span class="s2">"iss"</span><span class="p">,</span> <span class="s2">"aud"</span><span class="p">]},</span>
@@ -5693,7 +5681,7 @@ redirect_from: ["/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html", "/cheat
 <span class="n">decoded</span> <span class="o">=</span> <span class="n">jwt</span><span class="o">.</span><span class="n">decode_complete</span><span class="p">(</span>
     <span class="n">token</span><span class="p">,</span>
     <span class="n">public_key</span><span class="p">,</span>
-    <span class="n">algorithms</span><span class="o">=</span><span class="p">[</span><span class="s2">"ES256"</span><span class="p">],</span>
+    <span class="n">algorithms</span><span class="o">=</span><span class="p">[</span><span class="s2">"ES384"</span><span class="p">],</span>
     <span class="n">audience</span><span class="o">=</span><span class="s2">"https://api.example.com"</span><span class="p">,</span>
     <span class="n">issuer</span><span class="o">=</span><span class="s2">"https://auth.example.com"</span><span class="p">,</span>
     <span class="n">options</span><span class="o">=</span><span class="p">{</span><span class="s2">"require"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"exp"</span><span class="p">,</span> <span class="s2">"iss"</span><span class="p">,</span> <span class="s2">"aud"</span><span class="p">]},</span>
@@ -5775,7 +5763,7 @@ redirect_from: ["/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html", "/cheat
 <h3 id="using-jwe">Using JWE<a class="headerlink" href="#using-jwe" title="Permanent link">&para;</a></h3>
 <p>When claims must be kept confidential, use <a href="https://datatracker.ietf.org/doc/html/rfc7516">JSON Web Encryption (JWE)</a>. JWE uses two algorithms:</p>
 <ul>
-<li><strong><code>alg</code>:</strong> the key management algorithm, which <a href="https://datatracker.ietf.org/doc/html/rfc7518#section-4.1">encrypts or agrees upon</a> the Content Encryption Key (CEK) for the intended recipient (for example <code>RSA-OAEP-256</code> or <code>ECDH-ES+A256KW</code>).</li>
+<li><strong><code>alg</code>:</strong> the key management algorithm, which <a href="https://datatracker.ietf.org/doc/html/rfc7518#section-4.1">encrypts or agrees upon</a> the Content Encryption Key (CEK) for the intended recipient (for example <code>RSA-OAEP-256</code> or <code>ECDH-ES+A256KW</code>). Both examples use quantum-vulnerable key management. For classical ECDH interoperability, allow only P-384 or P-521 and verify that the ephemeral public key uses the recipient key's curve. Keep <a href="Post_Quantum_Cryptography_Cheat_Sheet.html#stage-2-prioritize-migration-work">long-lived sensitive claims</a> server-side.</li>
 <li><strong><code>enc</code>:</strong> the content encryption algorithm, which encrypts the payload using authenticated encryption (for example <code>A256GCM</code>).</li>
 </ul>
 <p>JWE provides confidentiality and ciphertext integrity, <strong>not</strong> issuer authentication. With a public-key <code>alg</code>, anyone holding the recipient's public key can produce a token that decrypts successfully, so never make authorization decisions on claims from an unsigned JWE.</p>

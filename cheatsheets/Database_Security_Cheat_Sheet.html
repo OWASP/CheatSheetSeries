@@ -4914,7 +4914,7 @@ For guidance on non-relational systems (e.g., MongoDB, Redis, Cassandra, DynamoD
 <ul>
 <li>Configure the database to only allow encrypted connections.</li>
 <li>Install a trusted digital certificate on the server.</li>
-<li>The client application should connect using TLSv1.2+ with modern ciphers (e.g, AES-GCM or ChaCha20).</li>
+<li>The client application should connect using TLSv1.2+ with modern ciphers (e.g, AES-GCM or ChaCha20). Prefer <a href="Transport_Layer_Security_Cheat_Sheet.html#set-the-appropriate-diffie-hellman-groups">TLS 1.3 with <code>X25519MLKEM768</code></a>.</li>
 <li>The client application should verify that the digital certificate is correct.</li>
 </ul>
 <p>The <a href="Transport_Layer_Security_Cheat_Sheet.html">Transport Layer Security Cheat Sheet</a> contains further guidance on securely configuring TLS.</p>

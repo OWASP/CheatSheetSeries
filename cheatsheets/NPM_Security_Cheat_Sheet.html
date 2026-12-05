@@ -5386,7 +5386,7 @@ npm<span class="w"> </span>install<span class="w"> </span>@cyclonedx/cyclonedx-n
 npx<span class="w"> </span>@cyclonedx/cyclonedx-npm<span class="w"> </span>--validate<span class="w"> </span>&gt;<span class="w"> </span>sbom.json<span class="w"> </span><span class="c1"># Use the flag `--omit dev` to exclude dev dependencies from SBOM if needed</span>
 </code></pre></div>
 <ul>
-<li>Sign artifacts and build provenance (for example, use Sigstore / cosign or similar signing tools) so consumers can verify integrity before installing.</li>
+<li>Follow the <a href="Software_Supply_Chain_Security_Cheat_Sheet.html#enforce-code-signing">code signing guidance</a> to sign artifacts and build provenance (for example, use Sigstore / cosign or similar signing tools) so consumers can verify integrity before installing.</li>
 </ul>
 <p>Illustrative <a href="https://github.com/sigstore/sigstore-js/tree/main/packages/client#verifybundle-payload-options">Sigstore 5 verification example</a>, assuming a <a href="https://docs.sigstore.dev/quickstart/verification-cheat-sheet/#verifying-a-signature-created-by-a-workflow">GitHub Actions signing workflow</a>. Replace the placeholder repository and workflow with your trusted release policy. Verify both the expected issuer and certificate identity; identity patterns are regular expressions, so anchor them and escape literal dots. Never derive this policy from the untrusted bundle.</p>
 <div class="highlight"><pre><span></span><code><span class="c1">// sign-and-verify.mjs</span>

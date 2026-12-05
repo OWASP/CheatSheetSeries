@@ -5485,7 +5485,7 @@
 <h2 id="introduction">Introduction<a class="headerlink" href="#introduction" title="Permanent link">&para;</a></h2>
 <p>The <strong>S</strong>ecurity <strong>A</strong>ssertion <strong>M</strong>arkup <strong>L</strong>anguage (<a href="https://en.wikipedia.org/wiki/Security_Assertion_Markup_Language">SAML</a>) is an open standard for exchanging authorization and authentication information. The <em>Web Browser SAML/SSO Profile with Redirect/POST bindings</em> is one of the most common SSO implementations. This cheatsheet will focus primarily on that profile.</p>
 <h2 id="validate-message-confidentiality-and-integrity">Validate Message Confidentiality and Integrity<a class="headerlink" href="#validate-message-confidentiality-and-integrity" title="Permanent link">&para;</a></h2>
-<p><a href="Transport_Layer_Security_Cheat_Sheet.html">TLS 1.2</a> is the most common solution to guarantee message confidentiality and integrity at the transport layer. Refer to <a href="https://docs.oasis-open.org/security/saml/v2.0/saml-sec-consider-2.0-os.pdf">SAML Security (section 4.2.1)</a> for additional information. This step will help counter the following attacks:</p>
+<p>Use TLS (1.2 minimum, <a href="Transport_Layer_Security_Cheat_Sheet.html#set-the-appropriate-diffie-hellman-groups">TLS 1.3 with <code>X25519MLKEM768</code></a> preferred) to protect message confidentiality and integrity at the transport layer. Refer to <a href="https://docs.oasis-open.org/security/saml/v2.0/saml-sec-consider-2.0-os.pdf">SAML Security (section 4.2.1)</a> for additional information. This step will help counter the following attacks:</p>
 <ul>
 <li>Eavesdropping 7.1.1.1</li>
 <li>Theft of User Authentication Information 7.1.1.2</li>
@@ -5612,16 +5612,16 @@
 <h5 id="sp-signing">SP Signing<a class="headerlink" href="#sp-signing" title="Permanent link">&para;</a></h5>
 <p>It is a best practice, though not required, that SPs and IdPs not allow IdP Initiated SSO. This means that the caller starts their SAML flow at the SP, which produces a signed SAML request intended for the IdP.</p>
 <h5 id="sp-encryption">SP Encryption<a class="headerlink" href="#sp-encryption" title="Permanent link">&para;</a></h5>
-<p>It is a best practice to avoid placing sensitive data in the IdP’s SAML response, but sometimes it is unavoidable. This could be usernames or other PII. When information disclosure is a consideration, an SP will have a SAML encryption certificate. The IdP will use this and the embedded public key, in order to encrypt the SAML response. The SP must use a separate certificate and key pair for SAML signing and encryption.</p>
+<p>Omit sensitive attributes from front-channel assertions whenever possible. The IdP uses the SP's encryption certificate to protect an assertion, but an observer can retain classically encrypted assertions for later decryption. If the SP needs attributes that must stay confidential for years, release them over an authenticated back channel protected by <a href="Transport_Layer_Security_Cheat_Sheet.html#set-the-appropriate-diffie-hellman-groups">TLS 1.3 with hybrid key exchange</a>. Use separate SP keys and certificates for signing and encryption.</p>
 <h4 id="certificate-contents">Certificate Contents<a class="headerlink" href="#certificate-contents" title="Permanent link">&para;</a></h4>
 <p>In the context of SAML signing and encryption, X.509 certificates are most often treated simply as a wrapper to hold a public key that is used to verify a signature, or to wrap a symmetric key for SAML encryption. Nonetheless, a certificate can contain attributes that can be used to further enhance security.</p>
 <p>OWASP recommends that IdPs and SPs move to adopt the EKU, KU, and key lifetimes mentioned below. These legitimately enhance security and allow the verifying party to further protect themselves. They also help show compliance with PKI norms.</p>
 <h5 id="keys-and-signing-algorithms">Keys and Signing Algorithms<a class="headerlink" href="#keys-and-signing-algorithms" title="Permanent link">&para;</a></h5>
-<p>The key pair size and type and signing algorithm choice has strong bearing on security and interoperability.  Not all IdP and SP software packages or libraries support all combinations of options. As one IdP often has many SPs associated with it, the only option is to pick the least secure option that is still considered secure. The most supported and currently secure combination is using RSA 2048 bit keys and SHA-256 hashing/signing. This is referring to the certificate’s signing algorithm and not the SAML XML signing.</p>
-<p>As post-quantum algorithms become more prevalent, and ultimately required, this becomes even more complex. Those writing SAML SP and IdP software should begin looking at options to support more key and signing algorithms.</p>
+<p>Inventory certificate subject keys, issuer signature algorithms, XML Signature methods and XML Encryption methods separately for the IdP and each SP. A post-quantum certificate format alone does not upgrade assertion signing or encryption.</p>
+<p>Rotate signing keys through authenticated metadata. After testing the replacement with each partner, remove the retired P-256 key from verifier trust. Track support in your SAML library for interoperable post-quantum XML algorithms. Identifiers for ML-DSA, SLH-DSA, and ML-KEM in XML security are <a href="https://datatracker.ietf.org/doc/draft-eastlake-rfc9231bis-xmlsec-uris/">proposed in an individual Internet-Draft</a> and are not yet standardized.</p>
 <h6 id="keys">Keys<a class="headerlink" href="#keys" title="Permanent link">&para;</a></h6>
-<p>ECC Keys can be much smaller while providing more security than RSA keys and the math involved is faster to perform. These are preferred when all parties can use them. ECC keys can be as low as 256 bit and still be secure. RSA keys are more interoperable. The minimum RSA key size should be 2048 bit.
-At least one major vendor <a href="https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/how-to-connect-fed-saml-idp">Microsoft Entra</a> doesn’t support ECC keys.</p>
+<p>Retire P-256 signing keys and replace any P-256 keys used for <a href="https://www.w3.org/TR/xmlenc-core1/#sec-ECDH-ES">XML Encryption key agreement</a>. For classical signing, use P-384 or P-521 where both parties support it, or RSA with at least 2048 bits and SHA-256 or stronger. Under <a href="https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf">NIST IR 8547, Tables 2 and 4</a>, RSA and ECC public-key algorithms are deprecated after 2030 and disallowed after 2035. Follow the <a href="Post_Quantum_Cryptography_Cheat_Sheet.html#stage-2-prioritize-migration-work">PQC migration guidance</a>.</p>
+<p>For example, the <a href="https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/how-to-connect-fed-saml-idp#signature-block-requirements">Microsoft Entra federation profile</a> specifies RSA for assertion signatures.</p>
 <h6 id="signing-algorithms">Signing Algorithms<a class="headerlink" href="#signing-algorithms" title="Permanent link">&para;</a></h6>
 <p>When public key cryptography is used for signing data, the data is first hashed with a chosen algorithm and then the hash is signed using the private key.</p>
 <p>No IdP should use SHA-1 as the certificate signing hash. SHA-256 is the minimum bar. That said, if possible moving to larger hash algorithms like SHA-384 or SHA-512 means you are better future-proofing your service. In this context we are talking about the certificate’s signing algorithm and not the one used to sign the SAML response XML.</p>
@@ -5657,7 +5657,7 @@ At least one major vendor <a href="https://learn.microsoft.com/en-us/entra/ident
 <p>Generate a Private Key:
 openssl genrsa -out private.key 2048
 or
-openssl ecparam -genkey -name prime256v1 -out private.pem</p>
+openssl ecparam -genkey -name secp384r1 -out private.key</p>
 </li>
 <li>
 <p>Create a Configuration File (e.g., cert.cnf):</p>
@@ -5680,7 +5680,7 @@ keyUsage = digitalSignature
 extendedKeyUsage = 1.3.6.1.5.5.7.3.36</p>
 <ol start="3">
 <li>Generate the Self-Signed Certificate:
-openssl req -x509 -new -nodes -key private.key -sha256 -days 365 -out certificate.crt -config cert.cnf -extensions v3_ca</li>
+openssl req -x509 -new -nodes -key private.key -sha384 -days 365 -out certificate.crt -config cert.cnf -extensions v3_ca</li>
 </ol>
 <h4 id="certificate-metadata-urls">Certificate Metadata URLs<a class="headerlink" href="#certificate-metadata-urls" title="Permanent link">&para;</a></h4>
 <p>Many IdPs publish a metadata URL that contains basic configuration information including the SAML signing certificate. Many SPs can consume the data from the IdP, updating the Signing certificate information in near real-time. Using these options is ideal. This model matches exactly the intent of the <a href="https://owasp.org/www-community/controls/Certificate_and_Public_Key_Pinning">Certificate and Public Key Pinning</a> when pinning must be used.</p>
@@ -5710,7 +5710,7 @@ openssl req -x509 -new -nodes -key private.key -sha256 -days 365 -out certificat
 <li>Validate <code>&lt;saml:Audience&gt;</code> matches the SP's EntityID</li>
 <li>Validate NotBefore and NotOnOrAfter</li>
 <li>Validate Recipient attribute, <code>InResponseTo</code>, and <code>&lt;saml:SubjectConfirmationData&gt;</code> (<code>Recipient</code>, <code>NotOnOrAfter</code>, <code>InResponseTo</code>)</li>
-<li>Explicitly verify the signature algorithm is at least RSA-SHA-256 (or stronger). Reject SHA-1-based algorithms (<code>http://www.w3.org/2000/09/xmldsig#rsa-sha1</code>, <code>...#hmac-sha1</code>) and <code>&lt;ds:DigestMethod Algorithm="...sha1"&gt;</code>. NIST SP 800-131A Rev. 2 disallows SHA-1 in digital signatures.</li>
+<li>Verify each signature against the trusted key and allowed XML Signature methods configured for that partner. Reject retired keys, including P-256. Reject SHA-1-based algorithms (<code>http://www.w3.org/2000/09/xmldsig#rsa-sha1</code>, <code>...#hmac-sha1</code>) and <code>&lt;ds:DigestMethod Algorithm="...sha1"&gt;</code>. NIST SP 800-131A Rev. 2 disallows SHA-1 in digital signatures.</li>
 <li>Verify that the XML signature's <code>&lt;ds:Reference URI&gt;</code> resolves to the signed Assertion or Response, and that the exact assertion used for authentication is protected by that validated signature. <a href="https://docs.oasis-open.org/security/saml/v2.0/saml-core-2.0-os.pdf">SAML Core sections 5.3 and 5.4</a> define signature inheritance and references; <a href="https://docs.oasis-open.org/security/saml/v2.0/errata05/os/saml-v2.0-errata05-os.html#__RefHeading__10669_188893729">approved errata E93</a> permits Response signatures in the browser SSO profile. Reject assertions outside the validated signed content and follow the <a href="#validate-signatures">signature-wrapping defenses</a>.</li>
 <li>Define criteria for SAML logout</li>
 <li>Exchange assertions only over secure transports like TLS</li>

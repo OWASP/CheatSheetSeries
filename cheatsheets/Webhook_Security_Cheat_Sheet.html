@@ -5156,7 +5156,7 @@
 <h3 id="transport-security">Transport Security<a class="headerlink" href="#transport-security" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Require HTTPS on every webhook endpoint and reject plain HTTP. A signature proves authenticity but does not encrypt the payload, so anyone on the network path can read an unencrypted delivery (<a href="https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md#enforcing-https">Standard Webhooks: Enforcing HTTPS</a>).</li>
-<li>Enforce TLS 1.2 or higher with a certificate from a trusted CA. Large publishers already refuse anything weaker: <a href="https://docs.stripe.com/webhooks#receive-events-with-an-https-server">Stripe</a> validates the subscriber's certificate and only negotiates TLS 1.2 and 1.3.</li>
+<li>Enforce TLS 1.2 or higher with a certificate from a trusted CA, and prefer <a href="Transport_Layer_Security_Cheat_Sheet.html#set-the-appropriate-diffie-hellman-groups">TLS 1.3 with <code>X25519MLKEM768</code></a>. Large publishers already refuse anything weaker: <a href="https://docs.stripe.com/webhooks#receive-events-with-an-https-server">Stripe</a> validates the subscriber's certificate and only negotiates TLS 1.2 and 1.3.</li>
 <li>As a publisher, verify the subscriber's certificate on every delivery. GitHub, which lets users turn this check off, <a href="https://docs.github.com/en/webhooks/using-webhooks/best-practices-for-using-webhooks#use-https-and-ssl-verification">recommends leaving SSL verification enabled</a>.</li>
 <li>Protocol version and cipher suite configuration is covered in the <a href="Transport_Layer_Security_Cheat_Sheet.html">Transport Layer Security Cheat Sheet</a>.</li>
 </ul>
@@ -5296,7 +5296,7 @@
 </thead>
 <tbody>
 <tr>
-<td>TLS 1.2 or higher with a trusted CA certificate</td>
+<td>Trusted CA certificate, <a href="Transport_Layer_Security_Cheat_Sheet.html#set-the-appropriate-diffie-hellman-groups">TLS 1.3 with <code>X25519MLKEM768</code></a> preferred (TLS 1.2 minimum)</td>
 <td>Yes</td>
 <td>Yes</td>
 </tr>

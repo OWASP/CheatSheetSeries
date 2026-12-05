@@ -7040,6 +7040,7 @@
 <h3 id="universal-second-factor">Universal Second Factor<a class="headerlink" href="#universal-second-factor" title="Permanent link">&para;</a></h3>
 <p>Hardware U2F tokens</p>
 <p>Universal Second Factor (U2F) is a standard for USB/NFC hardware tokens that  implement challenge-response based authentication, rather than requiring the user to manually enter the code. This would typically be done by the user pressing a button on the token, or tapping it against their NFC reader. The most common U2F token is the <a href="https://www.yubico.com/products/yubikey-hardware/">YubiKey</a>.</p>
+<p><a href="https://fidoalliance.org/specs/mds/fido-metadata-statement-v3.1-ps-20250521.html#dom-metadatastatement-authenticationalgorithms">U2F (CTAP1) supports only ECDSA on P-256</a>, which this series treats as broken. <a href="Passkey_Security_Cheat_Sheet.html#secure-passkey-registration">Register a replacement credential</a> and check its algorithm: FIDO2 can still select ES256. Test login with the approved replacement before revoking the old credential server-side. Where replacement is blocked, give the exception an owner and expiry.</p>
 <h4 id="pros_4">Pros<a class="headerlink" href="#pros_4" title="Permanent link">&para;</a></h4>
 <ul>
 <li>U2F tokens are resistant to phishing since the private key never leaves the token.</li>

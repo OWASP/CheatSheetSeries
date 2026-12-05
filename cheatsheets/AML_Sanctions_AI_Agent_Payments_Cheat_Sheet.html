@@ -5672,7 +5672,7 @@
 <p>Before an agent is permitted to access sanctions screening services or initiate a payment, its identity must be cryptographically verified. Self-declared identity headers (e.g. <code>X-Agent-ID</code>, <code>X-Agent-Role</code>) without cryptographic proof MUST be rejected. For protected MCP endpoints, follow the <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization">MCP authorization profile</a> and validate authorization on every request.</p>
 <h3 id="do">Do<a class="headerlink" href="#do" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Require agents to present a cryptographic identity credential (e.g. signed passport, ECDSA key pair, or verifiable credential) before accessing screening endpoints.</li>
+<li>Require a cryptographic identity credential, such as a signed passport or verifiable credential, before granting access to screening endpoints. For a signing key pair, verify proof of possession of the private key using the public key bound to the agent.</li>
 <li>Bind the agent's identity to the screening request so the audit trail proves which specific agent performed the check.</li>
 <li>Verify the agent's trust level before granting access. Not all agents should have the same level of access to sanctions data. Use graduated trust levels (e.g. L0 to L4) with increasing access rights.</li>
 <li>Record the agent's public key fingerprint or passport ID in every screening request log entry.</li>
@@ -5785,7 +5785,7 @@
 </ul>
 <h3 id="do_6">Do<a class="headerlink" href="#do_6" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Encrypt all screening requests in transit (TLS 1.2 minimum) regardless of architecture.</li>
+<li>Encrypt all screening requests in transit (TLS 1.2 minimum) regardless of architecture. Prefer <a href="Transport_Layer_Security_Cheat_Sheet.html#set-the-appropriate-diffie-hellman-groups">TLS 1.3 with <code>X25519MLKEM768</code></a>.</li>
 <li>If the threat model requires verification across untrusted intermediaries, use a reviewed message-signing profile supported by both endpoints; define trusted keys, signed fields, replay handling, and verification failures.</li>
 <li>Verify the screening provider's response signatures when the agreed profile requires them.</li>
 </ul>

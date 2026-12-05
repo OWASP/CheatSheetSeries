@@ -5239,33 +5239,15 @@
 <li>EXPORT ciphers (<code>TLS_*_EXPORT_*</code>);</li>
 <li>RSA key transport (<code>TLS_RSA_*</code>) and static Diffie-Hellman key agreement (<code>TLS_DH_*</code>, <code>TLS_ECDH_*</code>), which <a href="https://www.rfc-editor.org/rfc/rfc9325.html#section-4.1">do not provide forward secrecy</a>.</li>
 </ul>
-<p>For TLS 1.2, prefer <a href="https://www.rfc-editor.org/rfc/rfc9325.html#section-4.2">ECDHE cipher suites with authenticated encryption</a>. Ephemeral Diffie-Hellman provides forward secrecy; finite-field DHE suites (<code>TLS_DHE_*</code>) are nevertheless discouraged in TLS 1.2 because of construction and parameter-negotiation weaknesses, as explained in <a href="https://www.rfc-editor.org/rfc/rfc9325.html#section-4.1">RFC 9325 Section 4.1</a>.</p>
+<p>For TLS 1.2, prefer <a href="https://www.rfc-editor.org/rfc/rfc9325.html#section-4.2">ECDHE cipher suites with authenticated encryption</a>. Ephemeral Diffie-Hellman provides forward secrecy; finite-field DHE suites (<code>TLS_DHE_*</code>) are nevertheless discouraged in TLS 1.2 because of construction and parameter-negotiation weaknesses, as explained in <a href="https://www.rfc-editor.org/rfc/rfc9325.html#section-4.1">RFC 9325 Section 4.1</a>. The hybrid groups in <a href="https://www.rfc-editor.org/rfc/rfc10024.html">RFC 10024</a> require TLS 1.3.</p>
 <p>The Mozilla Foundation provides an <a href="https://ssl-config.mozilla.org/">easy-to-use secure configuration generator</a> for web, database and mail servers. This tool allows site administrators to select the software they are using and receive a configuration file that is optimized to balance security and compatibility for a wide variety of browser versions and server software.</p>
 <h3 id="set-the-appropriate-diffie-hellman-groups">Set the appropriate Diffie-Hellman groups<a class="headerlink" href="#set-the-appropriate-diffie-hellman-groups" title="Permanent link">&para;</a></h3>
-<p>The practice of earlier than TLS 1.3 protocol versions of Diffie-Hellman parameter generation for use by the ephemeral Diffie-Hellman key exchange (signified by the "DHE" or "EDH" strings in the cipher suite name) had practical issues. For example, the client had no say in the selection of server parameters, meaning it could only unconditionally accept or drop, and the random parameter generation often resulted to denial of service attacks (CVE-2022-40735, CVE-2002-20001).</p>
-<p>The <code>supported_groups</code> extension is used to negotiate which Diffie-Hellman group are supported:</p>
-<ul>
-<li>the available Finite Field Diffie-Hellman groups are <code>ffdhe2048</code>, <code>ffdhe3072</code>, <code>ffdhe4096</code>, <code>ffdhe6144</code>, <code>ffdhe8192</code> as specified in <a href="https://www.rfc-editor.org/rfc/rfc7919">RFC7919</a>;</li>
-<li>Elliptic Curve Diffie-Hellman groups include <code>x25519</code>, <code>prime256v1</code>, <code>x448</code>, <code>secp384r1</code>;</li>
-<li>for post-quantum cryptography, the hybrid <a href="https://www.rfc-editor.org/rfc/rfc10024.html"><code>X25519MLKEM768</code></a> is currently used.</li>
-</ul>
-<p><code>X25519MLKEM768</code> and the other ML-KEM groups require <a href="https://docs.openssl.org/3.5/man3/SSL_CTX_set1_curves/#history">OpenSSL 3.5 or later</a>. Earlier versions, including OpenSSL 3.0, do not recognize the name. If it appears in the NGINX or Apache configurations below, the server refuses to start; an <code>openssl.cnf</code> <code>Groups</code> line is instead ignored without an error, so none of the groups it lists are applied. Check which OpenSSL version the server uses first (for example with <code>openssl version</code> or <code>nginx -V</code>), and omit <code>X25519MLKEM768</code> from the list on older versions.</p>
-<p>For OpenSSL, the list of enabled groups can be configured in <code>openssl.cnf</code>. For example</p>
-<div class="highlight"><pre><span></span><code>openssl_conf = openssl_init
-[openssl_init]
-ssl_conf = ssl_module
-[ssl_module]
-system_default = tls_system_default
-[tls_system_default]
-Groups = X25519MLKEM768:x25519:prime256v1:x448:ffdhe2048:ffdhe3072
+<p>Offer <code>X25519MLKEM768</code> first and allow <code>secp384r1</code> (P-384) where classical fallback is acceptable. Retire standalone P-256, X25519 and X448 as described in the <a href="Post_Quantum_Cryptography_Cheat_Sheet.html#stage-2-prioritize-migration-work">PQC migration guidance</a>. Clients supporting neither offered group cannot connect. Measure negotiated groups and handshake failures during rollout. Give any <a href="#only-support-strong-protocols">isolated legacy endpoint</a> an owner and retirement date.</p>
+<p>On an OpenSSL 3.5 or later server, use <a href="https://docs.openssl.org/3.5/man3/SSL_CTX_set1_curves/#description">separate preference groups</a> in the active TLS configuration section of <code>openssl.cnf</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="na">Groups</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">X25519MLKEM768/secp384r1</span>
 </code></pre></div>
-<p>An Apache configuration would look like</p>
-<div class="highlight"><pre><span></span><code>SSLOpenSSLConfCmd Curves X25519MLKEM768:X25519:prime256v1:secp384r1
-</code></pre></div>
-<p>The same group on NGINX would look like the following</p>
-<div class="highlight"><pre><span></span><code>ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;
-</code></pre></div>
-<p>For TLS 1.2 or earlier versions it is recommended not to set Diffie-Hellman parameters.</p>
+<p>The slash makes the server request a hybrid share if the client advertises hybrid support but sends only a P-384 share. With a colon the server can accept that classical share. For servers using OpenSSL, see <a href="https://nginx.org/en/docs/http/ngx_http_ssl_module.html#ssl_conf_command">NGINX configuration commands</a> or <a href="https://httpd.apache.org/docs/2.4/mod/mod_ssl.html#sslopensslconfcmd">Apache mod_ssl</a>. Check the OpenSSL version the server uses and test both hybrid-capable and P-384-only clients. Upgrade for hybrid exchange, or configure only P-384 if classical exchange is acceptable.</p>
+<p>Where post-quantum confidentiality is required, enforce TLS 1.3 with only hybrid groups and verify that classical-only clients fail. Disable early data (0-RTT). Disable session resumption or invalidate pre-cutover tickets and require a fresh hybrid key share on every resumed handshake. Test resumed connections explicitly: <a href="https://www.rfc-editor.org/rfc/rfc9846.html#section-4.3.9">PSK-only resumption</a> skips fresh key exchange.</p>
 <h3 id="disable-compression">Disable Compression<a class="headerlink" href="#disable-compression" title="Permanent link">&para;</a></h3>
 <p>TLS compression should be disabled in order to protect against a vulnerability (nicknamed <a href="https://threatpost.com/crime-attack-uses-compression-ratio-tls-requests-side-channel-hijack-secure-sessions-091312/77006/">CRIME</a>) which could potentially allow sensitive information such as session cookies to be recovered by an attacker.</p>
 <p>TLS compression is not available in TLS v1.3 for this reason.</p>
@@ -5305,7 +5287,8 @@ Groups = X25519MLKEM768:x25519:prime256v1:x448:ffdhe2048:ffdhe3072
 </ul>
 <h2 id="certificates">Certificates<a class="headerlink" href="#certificates" title="Permanent link">&para;</a></h2>
 <h3 id="use-strong-keys-and-protect-them">Use Strong Keys and Protect Them<a class="headerlink" href="#use-strong-keys-and-protect-them" title="Permanent link">&para;</a></h3>
-<p>The private key used to generate the cipher key must be sufficiently strong for the anticipated lifetime of the private key and corresponding certificate. The current best practice is to select a key size of at least 2048 bits when using RSA keys. Additional information on key lifetimes and comparable key strengths can be found in <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57pt1r5.pdf">NIST SP 800-57</a>.</p>
+<p>Replace P-256 server and mutual TLS client keys. For classical endpoint certificates, use ECDSA P-384 or RSA with at least 2048 bits. Inspect certificate authority (CA) keys throughout the chain. <a href="https://blog.google/security/keeping-https-connections-safe-in-chrome/">Chrome plans to distrust chains containing a P-256 CA key on March 15, 2027</a>, even if the leaf key uses another algorithm. Obtain a replacement chain before that date.</p>
+<p>Hybrid key exchange protects session keys. Certificate authentication still depends on the peer's handshake signature and the validated chain. Under <a href="https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf">NIST IR 8547, Table 2</a>, RSA and ECDSA signatures are deprecated after 2030 and disallowed after 2035. In a private PKI, plan for <a href="https://www.rfc-editor.org/rfc/rfc9881.html">ML-DSA certificates</a> as peers gain support. For public sites, follow your CA and browsers' authentication rollout, including Chrome's planned Merkle Tree Certificates.</p>
 <p>The private key should also be protected from unauthorized access using filesystem permissions and other technical and administrative controls.</p>
 <h3 id="use-strong-cryptographic-hashing-algorithms">Use Strong Cryptographic Hashing Algorithms<a class="headerlink" href="#use-strong-cryptographic-hashing-algorithms" title="Permanent link">&para;</a></h3>
 <p>Certificates should use SHA-256 for the hashing algorithm, rather than the older MD5 and SHA-1 algorithms. These have a number of cryptographic weaknesses, and are not trusted by modern browsers.</p>
@@ -5389,6 +5372,7 @@ Groups = X25519MLKEM768:x25519:prime256v1:x448:ffdhe2048:ffdhe3072
 <p>However, public key pinning can still provide security benefits for mobile applications, thick clients and server-to-server communication. This is discussed in further detail in the <a href="Pinning_Cheat_Sheet.html">Pinning Cheat Sheet</a>.</p>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <ul>
+<li><a href="https://www.rfc-editor.org/rfc/rfc10024.html">RFC 10024: Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for TLS 1.3</a></li>
 <li><a href="https://docs.tlsref.org/server-side-tls.html">TLS Reference: Server-Side TLS</a></li>
 <li><a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-52r2.pdf">SP 800-52 Rev. 2 Guidelines for the Selection, Configuration, and Use of Transport Layer Security (TLS) Implementations</a></li>
 </ul>

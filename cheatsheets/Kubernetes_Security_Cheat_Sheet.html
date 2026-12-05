@@ -6978,7 +6978,7 @@ blacklist sctp
 <li>Use trusted base images: Start with minimal, verified base images from reputable sources to reduce vulnerabilities.</li>
 <li>Implement image scanning: Regularly scan container images for vulnerabilities using tools like Clair, Trivy, or Aqua Security.</li>
 <li>Secure CI/CD pipelines: Ensure that build processes are secure, with proper access controls and monitoring.</li>
-<li>Sign and verify images: Use image signing tools like Notary or Cosign to ensure the integrity of container images.</li>
+<li>Sign and verify images: Follow the <a href="Software_Supply_Chain_Security_Cheat_Sheet.html#enforce-code-signing">code signing guidance</a> and use image signing tools like Notary or Cosign to ensure the integrity of container images.</li>
 <li>Use private registries: Store container images in private registries with access controls to prevent unauthorized access.</li>
 <li>Monitor for vulnerabilities: Continuously monitor for new vulnerabilities in dependencies and base images.</li>
 <li>Implement runtime security: Use tools to monitor container behavior at runtime and detect anomalies.</li>
