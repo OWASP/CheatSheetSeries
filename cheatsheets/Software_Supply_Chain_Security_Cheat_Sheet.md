@@ -123,6 +123,8 @@ Compromised build tools can enable a wide range of exploits and thus represent a
 
 From the perspective of software consumers, only accepting components which have been digitally signed and validating the signature before utilizing the software is an important step in ensuring the component is authentic and has not been tampered with. For those performing code signing, it is imperative that the code signing infrastructure is thoroughly hardened. Failure to do so can result in compromise of the code signing system and lead to further exploits, including those targeting consumers of the software.
 
+Keep trusted keys and allowed algorithms updatable. Deploy and test verification before switching signers. Require the new policy for new releases. For older artifacts, re-sign a known-good copy or allow its digest until a set expiry using an independently authenticated release inventory. See the [PQC migration guidance](Post_Quantum_Cryptography_Cheat_Sheet.md).
+
 #### Use Private Artifact Repository
 
 Using a private artifact repository increases the control an organization has over the various artifacts that are used within the SSC. Artifacts should be reviewed before being allowed in the private repository and organizations must ensure that usage of these repositories cannot be bypassed. Although usage of private repositories can introduce extra maintenance or reduce agility, they can also be an important component of SSCS, especially for sensitive or critical applications.
