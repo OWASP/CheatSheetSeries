@@ -21,7 +21,13 @@ Map each transport connection separately, including connections from a gateway t
 
 ## Stage 2: Prioritize migration work
 
-Prioritize data that must stay confidential for years and systems that will be difficult to update later, following the [NCSC migration planning guidance](https://www.ncsc.gov.uk/guidance/pqc-migration-timelines). Assign an owner and target date to each migration item.
+**Retire P-256 now.** This series treats P-256 (`secp256r1`, `prime256v1`) as broken for elliptic-curve Diffie-Hellman (ECDH) key exchange and Elliptic Curve Digital Signature Algorithm (ECDSA) signatures. Replace P-256 certificate authority (CA) and endpoint keys, and retire ES256 even for short-lived tokens. [Bruce Schneier](https://www.schneier.com/blog/archives/2026/12/nsa-urging-transition-to-post-quantum-cryptography.html) reports hearing from a source that P-256 is weaker than expected. The practical impact is unknown. [Filippo Valsorda](https://words.filippo.io/nsa-advisory/) infers a classical weakness that might also affect Curve25519.
+
+[NSA advisory PP-26-4956 (AHA copy)](https://www.aha.org/system/files/media/file/2026/12/national-security-agency-cybersecurity-advisory-immediate-actions-to-push-toward-post-quantum-december-2026.pdf) addresses national security systems, the Department of War and the Defense Industrial Base. Its inventory prioritizes algorithms outside its approved suites, including DSA, ECDH or ECDSA on curves other than P-384 or P-521, EdDSA, deprecated Diffie-Hellman groups and pairing-based cryptography. Its Commercial National Security Algorithm Suite (CNSA) appendix specifies P-384 for classical ECC and ML-KEM-1024 for post-quantum key establishment.
+
+This series deprecates standalone X25519, X448 and EdDSA (including Ed25519 and Ed448). Use P-384 as the classical fallback, or P-521 where supported. NSA points to [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html) for hybrid TLS. This series accepts all three RFC 10024 groups for key establishment because the shared secret remains protected while either component holds.
+
+Under [NIST IR 8547, Tables 2 and 4](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf), NIST standards and guidance deprecate quantum-vulnerable signatures and key establishment after 2030 and disallow them after 2035. Earlier deadlines may apply to your deployment. [NIST says](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security) it will publish a more aggressive timeline. Assign an owner and target date to each migration.
 
 - **Long-lived confidentiality:** prioritize exposed connections and stored data whose keys depend on RSA or elliptic curve cryptography. Updating encryption later cannot protect copies an adversary has already collected.
 - **Long-lived trust:** plan early for software and firmware verification, trust anchors, and signed records that must remain trustworthy for years. Include the time needed to update every verifier.
@@ -37,12 +43,14 @@ Upgrade maintained libraries and platform services to implementations of standar
 
 | Use case | Developer action |
 | --- | --- |
-| Key establishment | Use a supported integration of the Module-Lattice-Based Key-Encapsulation Mechanism, [ML-KEM (FIPS 203)](https://csrc.nist.gov/pubs/fips/203/final). It establishes a shared secret for symmetric cryptography; it does not directly encrypt application data or authenticate the peer. |
-| Transport | Pilot a supported classical + PQC hybrid exchange, such as [X25519MLKEM768](https://www.rfc-editor.org/rfc/rfc10024.html), following the [Transport Layer Security (TLS) Cheat Sheet](Transport_Layer_Security_Cheat_Sheet.md#set-the-appropriate-diffie-hellman-groups). Keep certificate and hostname validation enabled. |
-| Signatures | Plan a separate migration using a supported signature format and verifier, such as an integration of the Module-Lattice-Based Digital Signature Algorithm, [ML-DSA (FIPS 204)](https://csrc.nist.gov/pubs/fips/204/final). Coordinate signer and verifier upgrades; follow the [JSON Web Token (JWT) guidance](JSON_Web_Token_Cheat_Sheet.md#public-key-signatures) for tokens. |
+| Key establishment | Use a supported integration of [ML-KEM (FIPS 203)](https://csrc.nist.gov/pubs/fips/203/final). [NIST IR 8547, Section 4.1.2](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf) recommends ML-KEM-768 by default. It establishes a shared secret for symmetric encryption. Authenticate the peer separately. |
+| Transport | Enable hybrid exchange where you control both peers. Pilot with external peers whose support is uncertain. Offer [`X25519MLKEM768` for TLS 1.3](Transport_Layer_Security_Cheat_Sheet.md#set-the-appropriate-diffie-hellman-groups) first ([RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html), enabled by default in [Go 1.24](https://go.dev/doc/go1.24)). Keep certificate and hostname validation enabled. [OpenSSH](https://www.openssh.org/pq.html) defaults to `mlkem768x25519-sha256` from 10.0 and warns about classical-only exchange from 10.1. |
+| Signatures | Choose a format and verifier that support [ML-DSA](https://csrc.nist.gov/pubs/fips/204/final) or [SLH-DSA](https://csrc.nist.gov/pubs/fips/205/final). For firmware, [LMS/XMSS](https://csrc.nist.gov/pubs/sp/800/208/final) is also an option when the signer can protect one-time signing state against reuse. Upgrade verifiers before signers, including [JWT verifiers](JSON_Web_Token_Cheat_Sheet.md#public-key-signatures). |
 | Stored data | Use your provider's supported migration process for public-key protection of data keys, including existing wrapped keys. Follow the [key rotation and existing-data guidance](Key_Management_Cheat_Sheet.md#cryptoperiods-and-rotation) and retain recovery access during migration. |
 
 A hybrid construction combines classical and post-quantum algorithms. Use the protocol's implementation rather than constructing your own combination. [RFC 9794, Section 5](https://www.rfc-editor.org/rfc/rfc9794.html#section-5) distinguishes hybrid confidentiality from authentication: a hybrid TLS key exchange does not make classical certificate signatures quantum-resistant.
+
+For X.509, distinguish [ML-DSA signatures](https://www.rfc-editor.org/rfc/rfc9881.html) and [composite ML-DSA signatures](https://www.rfc-editor.org/rfc/rfc10073.html) from [ML-KEM key establishment](https://www.rfc-editor.org/rfc/rfc9935.html). For OpenPGP, [RFC 9980](https://www.rfc-editor.org/rfc/rfc9980.html) combines ML-KEM with ECDH for encryption and ML-DSA with EdDSA for signatures. It also defines standalone SLH-DSA signatures. Retired curves can remain components of these standardized schemes when the implementation enforces the full combination. Where a composite certificate profile offers a choice, prefer a P-384, P-521 or RSA-3072 or larger component.
 
 For certificate-based authentication, check the public-key and signature algorithms in the end-entity (leaf) and intermediate certificates, the configured [trust anchor's public-key algorithm](https://www.rfc-editor.org/rfc/rfc5280.html#section-6.1.1), and the runtime's certificate-validation support. [A hybrid leaf certificate alone does not guarantee hybrid authentication of the sender's identity](https://www.rfc-editor.org/rfc/rfc9794.html#section-6).
 
@@ -70,7 +78,7 @@ Deploy to a small group of services or clients, then expand using the tests and 
 
 - Record negotiated algorithms and verification outcomes without logging secrets. Alert on unexpected classical-only use and verification failures.
 - Treat a rollback to classical-only protection as a security exception with an owner and expiry date. Where PQC is required, pause the affected operation instead of silently weakening the policy.
-- Track library security updates and applicable standards. Remove temporary fallback only after required peers and recovery workflows have migrated. Preserve required access to older data and signed records under an explicit legacy policy. Once PQC verification is required, restrict classical-only exceptions to identified legacy artifacts; do not use them to accept new artifacts.
+- Track library security updates and applicable standards. Remove temporary fallback only after required peers and recovery workflows have migrated. Preserve required access to older data and signed records under an explicit legacy policy. For artifact exceptions, follow the [code signing guidance](Software_Supply_Chain_Security_Cheat_Sheet.md#enforce-code-signing).
 
 **Complete when:** required paths demonstrably use the intended protection, and remaining exceptions have owners and retirement dates. Keep the inventory current as dependencies change.
 
@@ -78,4 +86,4 @@ Deploy to a small group of services or clients, then expand using the tests and 
 
 - [NCSC: Timelines for migration to post-quantum cryptography](https://www.ncsc.gov.uk/guidance/pqc-migration-timelines)
 - [NIST CSWP 39-upd1: Considerations for Achieving Crypto Agility](https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.39-upd1.pdf)
-- [RFC 9794: Terminology for Post-Quantum Traditional Hybrid Schemes](https://www.rfc-editor.org/rfc/rfc9794.html)
+- [NIST IR 8547: Transition to Post-Quantum Cryptography Standards](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf)
