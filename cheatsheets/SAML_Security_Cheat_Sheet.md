@@ -153,11 +153,11 @@ OWASP recommends that IdPs and SPs move to adopt the EKU, KU, and key lifetimes 
 
 Inventory certificate subject keys, issuer signature algorithms, XML Signature methods and XML Encryption methods separately for the IdP and each SP. A post-quantum certificate format alone does not upgrade assertion signing or encryption.
 
-Rotate signing keys through authenticated metadata and test rollover with each partner. Track support in your SAML library for interoperable post-quantum XML algorithms. Identifiers for ML-DSA, SLH-DSA, and ML-KEM in XML security are [proposed in an individual Internet-Draft](https://datatracker.ietf.org/doc/draft-eastlake-rfc9231bis-xmlsec-uris/) and are not yet standardized.
+Rotate signing keys through authenticated metadata. After testing the replacement with each partner, remove the retired P-256 key from verifier trust. Track support in your SAML library for interoperable post-quantum XML algorithms. Identifiers for ML-DSA, SLH-DSA, and ML-KEM in XML security are [proposed in an individual Internet-Draft](https://datatracker.ietf.org/doc/draft-eastlake-rfc9231bis-xmlsec-uris/) and are not yet standardized.
 
 ###### Keys
 
-Retire P-256 signing keys. For classical signing, use P-384 or P-521 where both parties support it, or RSA with at least 2048 bits and SHA-256 or stronger. Under [NIST IR 8547, Tables 2 and 4](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf), RSA and ECC public-key algorithms are deprecated after 2030 and disallowed after 2035. Follow the [PQC migration guidance](Post_Quantum_Cryptography_Cheat_Sheet.md#stage-2-prioritize-migration-work).
+Retire P-256 signing keys and replace any P-256 keys used for [XML Encryption key agreement](https://www.w3.org/TR/xmlenc-core1/#sec-ECDH-ES). For classical signing, use P-384 or P-521 where both parties support it, or RSA with at least 2048 bits and SHA-256 or stronger. Under [NIST IR 8547, Tables 2 and 4](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf), RSA and ECC public-key algorithms are deprecated after 2030 and disallowed after 2035. Follow the [PQC migration guidance](Post_Quantum_Cryptography_Cheat_Sheet.md#stage-2-prioritize-migration-work).
 
 For example, the [Microsoft Entra federation profile](https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/how-to-connect-fed-saml-idp#signature-block-requirements) specifies RSA for assertion signatures.
 
@@ -283,7 +283,7 @@ SAML Signing keys are a top security asset and [target of attackers](https://www
 - Validate `<saml:Audience>` matches the SP's EntityID
 - Validate NotBefore and NotOnOrAfter
 - Validate Recipient attribute, `InResponseTo`, and `<saml:SubjectConfirmationData>` (`Recipient`, `NotOnOrAfter`, `InResponseTo`)
-- Explicitly verify the signature algorithm is at least RSA-SHA-256 (or stronger). Reject SHA-1-based algorithms (`http://www.w3.org/2000/09/xmldsig#rsa-sha1`, `...#hmac-sha1`) and `<ds:DigestMethod Algorithm="...sha1">`. NIST SP 800-131A Rev. 2 disallows SHA-1 in digital signatures.
+- Verify each signature against the trusted key and allowed XML Signature methods configured for that partner. Reject retired keys, including P-256. Reject SHA-1-based algorithms (`http://www.w3.org/2000/09/xmldsig#rsa-sha1`, `...#hmac-sha1`) and `<ds:DigestMethod Algorithm="...sha1">`. NIST SP 800-131A Rev. 2 disallows SHA-1 in digital signatures.
 - Verify that the XML signature's `<ds:Reference URI>` resolves to the signed Assertion or Response, and that the exact assertion used for authentication is protected by that validated signature. [SAML Core sections 5.3 and 5.4](https://docs.oasis-open.org/security/saml/v2.0/saml-core-2.0-os.pdf) define signature inheritance and references; [approved errata E93](https://docs.oasis-open.org/security/saml/v2.0/errata05/os/saml-v2.0-errata05-os.html#__RefHeading__10669_188893729) permits Response signatures in the browser SSO profile. Reject assertions outside the validated signed content and follow the [signature-wrapping defenses](#validate-signatures).
 - Define criteria for SAML logout
 - Exchange assertions only over secure transports like TLS
