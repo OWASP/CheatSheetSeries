@@ -85,9 +85,9 @@ Generate a stable, opaque user handle that contains no username, email address, 
 
 Include the account's existing credential IDs in `excludeCredentials` when possible. This improves the user experience by discouraging duplicate registration, but the server must still enforce credential uniqueness.
 
-Configure the RP's `pubKeyCredParams` in preference order. Offer ML-DSA first when the client, authenticator and verifier support it ([COSE identifiers](https://www.iana.org/assignments/cose/cose.xhtml) -48, -49 and -50 for ML-DSA-44, -65 and -87). Prefer ES384 (-35) for classical credentials. Authenticators make a best effort to honor the order.
+Keep the RP's registration algorithm list (`pubKeyCredParams`) configurable and order it by preference. Offer ML-DSA first when the client, authenticator and verifier support it ([COSE identifiers](https://www.iana.org/assignments/cose/cose.xhtml) -48, -49 and -50 for ML-DSA-44, -65 and -87). Prefer ES384 (-35) for classical credentials. The client and authenticator make a best effort to honor this order.
 
-For broad compatibility, [WebAuthn recommends including](https://www.w3.org/TR/webauthn-3/#dom-publickeycredentialcreationoptions-pubkeycredparams) RS256 (-257), ES256 (-7) and EdDSA (-8). This series [treats ES256 as broken and deprecates EdDSA](Post_Quantum_Cryptography_Cheat_Sheet.md#stage-2-prioritize-migration-work). Offer those two only under a compatibility exception with an end date, after RS256. Managed fleets with tested alternatives can omit them. Registration settings affect only new credentials. Test a replacement login before revoking the old credential server-side.
+For broad compatibility, [WebAuthn recommends including](https://www.w3.org/TR/webauthn-3/#dom-publickeycredentialcreationoptions-pubkeycredparams) RS256 (-257), ES256 (-7) and EdDSA (-8). This series [treats ES256 as broken and deprecates EdDSA](Post_Quantum_Cryptography_Cheat_Sheet.md#stage-2-prioritize-migration-work). Offer those two only under a compatibility exception with an end date, after RS256. Managed fleets with tested alternatives can omit them. Registration settings affect only new credentials. Provide a tested recovery or re-enrollment path before enforcing the deadline. Once a replacement login succeeds, revoke the old credential server-side.
 
 ### Verify the Registration Response
 
