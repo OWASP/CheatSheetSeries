@@ -85,6 +85,10 @@ Generate a stable, opaque user handle that contains no username, email address, 
 
 Include the account's existing credential IDs in `excludeCredentials` when possible. This improves the user experience by discouraging duplicate registration, but the server must still enforce credential uniqueness.
 
+Keep the RP's registration algorithm list (`pubKeyCredParams`) configurable and order it by preference. Offer ML-DSA first when the client, authenticator and verifier support it ([COSE identifiers](https://www.iana.org/assignments/cose/cose.xhtml) -48, -49 and -50 for ML-DSA-44, -65 and -87). Prefer ES384 (-35) for classical credentials. The client and authenticator make a best effort to honor this order.
+
+For broad compatibility, [WebAuthn recommends including](https://www.w3.org/TR/webauthn-3/#dom-publickeycredentialcreationoptions-pubkeycredparams) RS256 (-257), ES256 (-7) and EdDSA (-8). This series [treats ES256 as broken and deprecates EdDSA](Post_Quantum_Cryptography_Cheat_Sheet.md#stage-2-prioritize-migration-work). Offer those two only under a compatibility exception with an end date, after RS256. Managed fleets with tested alternatives can omit them. Registration settings affect only new credentials. Provide a tested recovery or re-enrollment path before enforcing the deadline. Once a replacement login succeeds, revoke the old credential server-side.
+
 ### Verify the Registration Response
 
 The following diagram summarizes the key checks and which party performs them.
@@ -143,7 +147,7 @@ Follow the WebAuthn [assertion verification procedure](https://www.w3.org/TR/web
 - The origin is an exact member of the RP's allowlist.
 - The RP ID hash matches the expected RP ID.
 - The credential ID exists and belongs to the account selected by the verified ceremony context.
-- The assertion signature is valid under the stored public key.
+- The credential is active, its stored algorithm is still allowed under the RP's retirement policy, and its signature verifies with the stored public key.
 - The UP flag is set and the UV flag is set when required by policy.
 - The returned user handle, when present, matches the credential's account.
 - Extension outputs and cross-origin indicators comply with RP policy.
