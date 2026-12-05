@@ -125,6 +125,8 @@ From the perspective of software consumers, only accepting components which have
 
 Keep trusted keys and allowed algorithms updatable. Deploy and test verification before switching signers. Require the new policy for new releases. For older artifacts, re-sign a known-good copy or allow its digest until a set expiry using an independently authenticated release inventory. See the [PQC migration guidance](Post_Quantum_Cryptography_Cheat_Sheet.md).
 
+Migration covers the whole verification chain, not only the signing key. Inventory the cryptographic dependencies that verification relies on, such as certificate issuance, transparency logs, timestamping, and trust-root distribution, where applicable, and identify which ones require migration by external providers. Verify that these dependencies satisfy the series' migration policy before considering migration complete. Keep signature and provenance verification enabled during the transition.
+
 #### Use Private Artifact Repository
 
 Using a private artifact repository increases the control an organization has over the various artifacts that are used within the SSC. Artifacts should be reviewed before being allowed in the private repository and organizations must ensure that usage of these repositories cannot be bypassed. Although usage of private repositories can introduce extra maintenance or reduce agility, they can also be an important component of SSCS, especially for sensitive or critical applications.
