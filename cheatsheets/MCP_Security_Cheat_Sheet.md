@@ -143,6 +143,15 @@ If the threat model calls for integrity after TLS termination, choose a reviewed
 - Enforce authorization and validate subsequent tool calls in trusted application code, independently of the model's interpretation. Apply [least privilege](#1-principle-of-least-privilege) and [human approval for sensitive actions](#4-human-in-the-loop-for-sensitive-actions).
 - For web-scraping and retrieval tools, extract the required structured data instead of passing raw HTML. Text inside structured fields remains untrusted.
 
+### 13. Data Minimization & Host-Boundary Tokenization
+
+Authorized MCP servers (such as CRM, EHR, billing, or internal database connectors) often return structured `tool_result` payloads that the **MCP Host** forwards to an external LLM and may later pass into another server's `tools/call` arguments. Forwarding unminimized records across that boundary increases [OWASP LLM02 (Sensitive Information Disclosure)](https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/) exposure and widens the blast radius of indirect prompt injection across MCP servers.
+
+- **Filter `tool_result` fields before context injection:** At the MCP Host, project tool responses to an explicit field allowlist and omit unnecessary PII, PHI, credentials, or internal metadata before inserting them into model context.
+- **Consider reversible host-side surrogates when identifiers are needed:** Where cross-turn or cross-tool reasoning requires direct identifiers (names, account IDs, emails), replace them at the MCP Host with session-scoped surrogates (e.g., `[PERSON_1]`, `[ACCOUNT_1]`), following [NIST SP 800-188](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-188.pdf) pseudonymization concepts, and restore values locally. Keep any surrogate mapping out of model context, prompt history, and shared logs, and discard it when the session ends.
+- **Gate detokenization on downstream `tools/call`:** Do not automatically resolve surrogates back into cleartext inside arguments sent to untrusted, lower-privilege, or egress-capable MCP servers (such as fetch, search, or messaging tools). Require explicit tool authorization and [human approval for sensitive actions](#4-human-in-the-loop-for-sensitive-actions).
+- **Account for limitations:** Substituting direct identifiers does not prevent re-identification via remaining quasi-identifiers or surrounding context ([NIST SP 800-188](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-188.pdf)), nor does it protect against a compromised MCP Host or replace upstream server access controls.
+
 ## Do's and Don'ts
 
 **Do**:
@@ -153,6 +162,8 @@ If the threat model calls for integrity after TLS termination, choose a reviewed
 - Require human approval for sensitive or destructive tool calls.
 - Apply risk-appropriate authorization to sensitive tool calls and enforce its scope at execution time.
 - Validate all inputs and outputs at the MCP server layer.
+- Project MCP tool outputs to minimum required fields at the host boundary before injecting them into LLM context.
+- Where direct identifiers are needed across turns, prefer session-scoped host-side surrogates kept out of model context and logs, and gate detokenization on downstream MCP tool calls by server trust level.
 - Use `mcp-scan` or equivalent tooling to detect poisoned tools.
 - Log and monitor all tool invocations centrally.
 - Verify MCP server sources and scan dependencies.
@@ -169,6 +180,7 @@ If the threat model calls for integrity after TLS termination, choose a reviewed
 - Assume a tool approved yesterday is the same tool today (rug pulls).
 - Ignore cross-server interactions — shadowing attacks are real.
 - Store secrets in source code, plaintext config files, or logs.
+- Forward unminimized sensitive MCP tool results verbatim across external LLM inference boundaries when field filtering or reversible surrogates preserve task utility.
 - Treat optional message signing as a core MCP requirement.
 - Accept server public keys from unverified first-contact responses (TOFU without pinning).
 
