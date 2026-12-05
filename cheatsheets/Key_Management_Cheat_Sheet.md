@@ -91,7 +91,7 @@ In addition, the MAC can provide a recipient with assurance that the originator 
 
 [Digital signatures](https://en.wikipedia.org/wiki/Digital_signature) are used to provide authentication, integrity and [non-repudiation](https://en.wikipedia.org/wiki/Non-repudiation). Digital signatures are used in conjunction with hash functions and are computed on data of any length (up to a limit that is determined by the hash function).
 
-`FIPS186` specifies algorithms that are approved for the computation of digital signatures.
+FIPS 186 specifies classical digital signatures. For post-quantum signing, use [FIPS 204 (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final) or [FIPS 205 (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final). [SP 800-208](https://csrc.nist.gov/pubs/sp/800/208/final) specifies stateful LMS/XMSS signatures for deployments that can prevent signing-state reuse.
 
 #### Key Encryption Keys
 
@@ -99,11 +99,11 @@ Symmetric key-wrapping keys are used to encrypt other keys using symmetric-key a
 
 ### Key Strength
 
-Review `NIST SP 800-57` (Recommendation for Key Management) for recommended guidelines on key strength for specific algorithm implementations. Also, consider these best practices:
+Use SP 800-57 for classical key strength. [NIST IR 8547, Section 4.1.1](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf) replaces its earlier 112-bit projection for public-key algorithms. Under NIST guidance, the quantum-vulnerable signatures and key establishment methods in Tables 2 and 4 are deprecated after 2030 and disallowed after 2035.
 
-1. Establish what the application's minimum computational resistance to attack should be. Understanding the minimum computational resistance to attack should take into consideration the sophistication of your adversaries, how long data needs to be protected, where data is stored and if it is exposed. Identifying the computational resistance to attack will inform engineers as to the minimum length of the cryptographic key required to protect data over the life of that data. Consult `NIST SP 800-131a` for additional guidance on determining the appropriate key lengths for the algorithm of choice.
+1. Match key strength to the sensitivity and lifetime of the data and the capabilities of your adversaries. Consult SP 800-131A for algorithm-specific key lengths.
 2. When encrypting keys for storage or distribution, always encrypt a cryptographic key with another key of equal or greater cryptographic strength.
-3. When moving to [Elliptic Curve-based algorithms](https://en.wikipedia.org/wiki/Elliptic-curve_cryptography), choose a key length that meets or exceeds the comparative strength of other algorithms in use within your system. Refer to `NIST SP 800-57 Table 2`.
+3. Migrate key establishment to [ML-KEM](https://csrc.nist.gov/pubs/fips/203/final) and signatures to ML-DSA through supported protocols. If classical ECC is still required, use P-384 or P-521. See the [PQC migration guidance](Post_Quantum_Cryptography_Cheat_Sheet.md#stage-2-prioritize-migration-work).
 4. Formulate a strategy for the overall organization's cryptographic strategy to guide developers working on different applications and ensure that each application's cryptographic capability meets minimum requirements and best practices.
 
 ### Memory Management Considerations
