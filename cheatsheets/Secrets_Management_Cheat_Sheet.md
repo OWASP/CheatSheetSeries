@@ -43,7 +43,7 @@ Sidecars and local agents (such as Vault Agent or Kubernetes secrets sidecars) a
 
 ### 2.5 Handling Secrets in Memory
 
-Protecting secrets in memory minimizes the exposure window during which plaintext credentials reside in process memory. In-memory protections reduce exposure through unauthorized memory inspection, crash dumps, and unencrypted paging or swap files. However, they do not protect against attackers with root, kernel, or hypervisor access, and operating-system process isolation alone does not protect against microarchitectural side-channel attacks from colocated workloads. Hardware-isolated enclaves (see [Confidential Computing and Enclaves](#413-confidential-computing-and-enclaves)) should be considered only when appropriate to the application's threat model, and their trust boundaries, implementation complexity, and residual side-channel risks must be evaluated.
+Protecting secrets in memory minimizes the exposure window during which plaintext credentials reside in process memory. In-memory protections reduce exposure through unauthorized memory inspection, crash dumps, and unencrypted paging or swap files. However, they do not protect against attackers with root, kernel, or hypervisor access, and operating-system process isolation alone does not protect against microarchitectural side-channel attacks from colocated workloads. Hardware-isolated enclaves (see [Confidential Computing and Enclaves](Cloud_Secrets_Management_Cheat_Sheet.md#confidential-computing-and-enclaves)) should be considered only when appropriate to the application's threat model, and their trust boundaries, implementation complexity, and residual side-channel risks must be evaluated.
 
 Implementation approaches depend on the runtime environment:
 
@@ -140,7 +140,7 @@ When secrets are part of your CI/CD tooling (such as GitHub secrets, GitLab repo
 
 #### 3.2.2 Storing it in a secrets management system
 
-Pipelines can retrieve credentials dynamically from a dedicated secrets manager (see [Cloud Providers](#4-cloud-providers)). When integrating pipelines with external secrets managers:
+Pipelines can retrieve credentials dynamically from a dedicated secrets manager (see [Choosing a Secret Management Service](Cloud_Secrets_Management_Cheat_Sheet.md#choosing-a-secret-management-service)). When integrating pipelines with external secrets managers:
 
 - **Avoid static bootstrap credentials**: Authenticate pipeline runners using short-lived OpenID Connect (OIDC) tokens and workload identity federation (see the [Workload Identity Federation Cheat Sheet](Workload_Identity_Federation_Cheat_Sheet.md)), eliminating static cloud access keys from the CI/CD platform.
 - **Separate federation from secret access**: Token exchange establishes the workload's identity but does not automatically grant access to secrets. Separate the permission to exchange an OIDC token or impersonate an identity from distinct, least-privilege permissions required to access specific secrets for the active build or deployment stage.
@@ -171,85 +171,7 @@ When pipelines generate secrets during deployment, they can register them direct
 
 ## 4 Cloud Providers
 
-For cloud providers, there are at least four essential topics to touch upon:
-
-- Designated secret storage/management solutions. Which service(s) do you use?
-- Envelope & client-side encryption
-- Identity and access management: decreasing the blast radius
-- API quotas or service limits
-
-### 4.1 Choosing a Secret Management Service
-
-When selecting a secret management solution in cloud environments, prioritize designated secret management services over general-purpose configuration stores. Key capabilities to evaluate and require:
-
-- **Granular access control**: Support for fine-grained, least-privilege IAM policies scoped to individual secrets or secret versions rather than account-wide access.
-- **Automated rotation support**: Native lifecycle hooks or integration with automated functions to rotate credentials periodically and on demand, enabling phased or dual-credential rotation patterns to minimize service disruption. Prefer native provider rotation when suitable. When custom rotation functions are required, ensure the function's privileged execution role can only be assumed by that rotation function.
-- **Strong encryption at rest and in transit**: Enforced TLS for all API communication and robust encryption at rest, including support for customer-managed keys (CMK) when policy requires organizational control over root keys.
-- **Centralized audit logging**: Comprehensive logging of secret creation, read, modification, and access attempts integrated with organizational audit trails and alerting.
-- **Version tracking and recovery capabilities**: Support for secret versioning to safely deploy and rotate credentials, alongside rollback and recovery options to prevent accidental data loss.
-
-#### 4.1.1 Native Cloud Provider Services
-
-Major cloud providers offer native managed secrets services designed to integrate directly with their platform identity and access management (IAM) and centralized audit logging infrastructure. When operating primarily within a single cloud provider, using these native services helps reduce operational complexity compared to running self-managed vault instances. However, native services vary in their feature sets, encryption models, and automation support. Teams should evaluate each provider offering against their security and operational requirements, distinguishing dedicated secrets managers from general configuration stores that may lack built-in rotation or default encryption:
-
-- **Amazon Web Services (AWS)**: [AWS Secrets Manager](https://docs.aws.amazon.com/secretsmanager/latest/userguide/intro.html) provides dedicated secrets storage, fine-grained IAM scoping, and automated rotation (see [AWS Secrets Manager best practices](https://docs.aws.amazon.com/secretsmanager/latest/userguide/best-practices.html)), contrasted with [AWS Systems Manager Parameter Store](https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-parameter-store.html) for general configuration.
-- **Google Cloud Platform (GCP)**: [Google Cloud Secret Manager](https://cloud.google.com/secret-manager/docs) provides centralized secrets management with IAM-based access control and versioning (see [Google Cloud Secret Manager best practices](https://cloud.google.com/secret-manager/docs/best-practices)).
-- **Microsoft Azure**: [Azure Key Vault](https://learn.microsoft.com/en-us/azure/key-vault/general/overview) provides centralized secrets, keys, and certificate storage with Azure RBAC integration (see [Azure Key Vault best practices](https://learn.microsoft.com/en-us/azure/key-vault/general/best-practices)).
-
-#### 4.1.2 Hardware Security Modules (HSMs)
-
-A [Hardware Security Module (HSM)](https://docs.aws.amazon.com/cloudhsm/latest/userguide/introduction.html) is a hardened, tamper-resistant physical device designed to securely generate, store, and manage cryptographic keys and perform cryptographic operations. HSMs protect cryptographic keys rather than managing application credential lifecycles, access leasing, or automated secret rotation; they complement, rather than replace, secrets management services. Cryptographic-module validation (such as FIPS 140 validation) and dedicated single-tenant custody are distinct requirements. For example, AWS KMS uses FIPS 140-validated HSMs in its [standard key stores](https://docs.aws.amazon.com/kms/latest/developerguide/key-store-overview.html). AWS KMS [custom key stores](https://docs.aws.amazon.com/kms/latest/developerguide/key-store-overview.html) support requirements for dedicated HSM control, but introduce additional operational complexity. A dedicated HSM is only warranted when explicit regulatory, contractual, or security policies mandate single-tenant hardware custody or direct cryptographic domain control, as dedicated HSM appliances introduce substantial management, clustering, and disaster-recovery overhead compared to standard key stores.
-
-#### 4.1.3 Confidential Computing and Enclaves
-
-Confidential computing and enclave technologies provide hardware-isolated execution environments to protect secrets in memory during processing. Isolation boundaries and threat models vary by platform architecture: while certain hardware-enforced memory-encryption models isolate workloads from host administrators and adjacent tenants, other enclave models rely on the platform hypervisor for partitioning and isolation. Never release secrets or decryption keys to an isolated environment until cryptographic attestation has been verified. The relying party or key management system must, in accordance with approved appraisal policies, cryptographically verify evidence of the approved workload's identity and configuration and ensure that the evidence is fresh. Nonce-based freshness verification can help prevent replay attacks. For architectural patterns separating attesters, verifiers, and relying parties, see [RFC 9334, Section 2.3: Confidential Data Protection](https://datatracker.ietf.org/doc/html/rfc9334#section-2.3).
-
-#### 4.1.4 Other clouds, Multi-cloud, and Cloud agnostic
-
-Managing secrets across multiple cloud providers introduces distinct operational and security challenges: disparate APIs, varying access control models, inconsistent rotation mechanisms, and fragmented audit logging across providers.
-
-To address these challenges and avoid vendor lock-in, consider using a cloud-agnostic secrets management solution that can operate across all your cloud environments (and on-premises). A centralized, cloud-agnostic solution allows you to:
-
-- Standardize security policies and access controls across different platforms using least-privilege principles.
-- Automate key and secret rotation consistently across environments rather than maintaining separate per-provider workflows.
-- Centralize audit logging and monitoring to detect secret extraction or abnormal access patterns across all clouds.
-
-There are open-source and commercial solutions available. Some examples are:
-
-- [CyberArk Conjur](https://www.conjur.org/)
-- [HashiCorp Vault](https://www.vaultproject.io/)
-- [Pulumi ESC](https://www.pulumi.com/esc/)
-
-### 4.2 Envelope & client-side encryption
-
-This section will describe how a secret is encrypted and how you can manage the keys for that encryption in the cloud.
-
-#### 4.2.1 Client-side encryption versus server-side encryption
-
-Server-side encryption of secrets ensures that the cloud provider takes care of the encryption of the secret in storage. The secret is then safeguarded against compromise while at rest. Encryption at rest often does not require additional work other than selecting the key to encrypt it with (See section 4.2.2). However, when you submit the secret to another service, it will no longer be encrypted. It is decrypted before sharing with the intended service or human user.
-
-Encrypt secrets at the producer so only the intended consumer can decrypt them. Where both endpoints support post-quantum OpenPGP, use the composite ML-KEM encryption keys in [RFC 9980](https://www.rfc-editor.org/rfc/rfc9980.html). If either endpoint requires classical OpenPGP, assume recorded ciphertext can be retained for later decryption and deliver long-lived secrets through a post-quantum protected channel.
-
-#### 4.2.2 Bring Your Own Key versus Cloud Provider Key
-
-When you encrypt a secret at rest, the question is: which key do you want to use? The less trust you have in the cloud provider, the more you will want to manage yourself.
-
-Often, you can either encrypt a secret with a key managed at the secrets management service or use a key management solution from the cloud provider to encrypt the secret. The key offered through the key management solution of the cloud provider can be either managed by the cloud provider or by yourself. Industry standards call the latter "bring your own key" (BYOK). You can either directly import or generate this key at the key management solution or using cloud HSM supported by the cloud provider.
-You can then either use your key or the customer main key from the provider to encrypt the data key of the secrets management solution. The data key, in turn, encrypts the secret. By managing the CMK, you have control over the data key at the secrets management solution.
-
-While importing your own key material can generally be done with all providers ([AWS](https://docs.aws.amazon.com/kms/latest/developerguide/importing-keys.html), [Azure](https://docs.microsoft.com/en-us/azure/key-vault/keys/byok-specification), [GCP](https://cloud.google.com/kms/docs/key-import)), unless you know what you are doing and your threat model and policy require this, this is not a recommended solution due to its complexity and difficulty of use.
-
-### 4.3 Identity and Access Management (IAM)
-
-IAM applies to both on-premises and cloud setups: to effectively manage secrets, you need to set up suitable access policies and roles. Setting this up goes beyond policies regarding secrets; it should include hardening the full IAM setup, as it could otherwise allow for privilege escalation attacks. Ensure you never allow open "pass role" privileges or unrestricted IAM creation privileges, as these can use or create credentials that have access to the secrets. Next, make sure you tightly control what can impersonate a service account: are your machines' roles accessible by an attacker exploiting your server? Can service roles from the data-pipeline tooling access the secrets easily? Ensure you include IAM for every cloud component in your threat model (e.g., ask yourself: how can you do elevation of privileges with this component?). See [this blog entry](https://xebia.com/ten-pitfalls-you-should-look-out-for-in-aws-iam/) for multiple do's and don'ts with examples.
-
-Leverage the temporality of the IAM principals effectively: e.g., ensure that only specific roles and service accounts that require it can access the secrets. Monitor these accounts so that you can tell who or what used them to access the secrets.
-
-Next, make sure that you scope access to your secrets: one should not be simply allowed to access all secrets. In GCP and AWS, you can create fine-grained access policies to ensure that a principal cannot access all secrets at once. For Azure Key Vault, use the recommended [Azure RBAC permission model](https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide) with least-privilege roles. Azure RBAC supports role assignments at the scope of individual keys, secrets, and certificates for limited sharing scenarios, but Microsoft recommends [separate vaults per application and environment](https://learn.microsoft.com/en-us/azure/key-vault/general/secure-key-vault) as the primary security boundary.
-
-### 4.4 API limits
-
-Cloud services can generally provide a limited amount of API calls over a given period. You could potentially (D)DoS yourself when you run into these limits. Most of these limits apply per account, project, or subscription, so spread workloads to limit your blast radius accordingly. Additionally, some services may support data key caching, preventing load on the key management service API (see, for example, [AWS data key caching](https://docs.aws.amazon.com/encryption-sdk/latest/developer-guide/data-key-caching.html)). Some services can leverage built-in data key caching. [S3 is one such example](https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html).
+Guidance on secrets in the cloud lives in the [Cloud Secrets Management Cheat Sheet](Cloud_Secrets_Management_Cheat_Sheet.md). In short: prefer a dedicated secrets manager over a general configuration store; decide between server-side and client-side encryption, and only bring your own key when your threat model requires it; scope IAM access to individual secrets and harden the wider IAM setup against privilege escalation; and plan for provider API limits.
 
 ## 5 Containers & Orchestrators
 
@@ -461,6 +383,7 @@ Consider using a standardized logging format and vocabulary such as the [Logging
 ## 10 Related Cheat Sheets & further reading
 
 - [CI/CD Security Cheat Sheet](CI_CD_Security_Cheat_Sheet.md)
+- [Cloud Secrets Management Cheat Sheet](Cloud_Secrets_Management_Cheat_Sheet.md)
 - [Key Management Cheat Sheet](Key_Management_Cheat_Sheet.md)
 - [Logging Cheat Sheet](Logging_Cheat_Sheet.md)
 - [Password Storage Cheat Sheet](Password_Storage_Cheat_Sheet.md)
