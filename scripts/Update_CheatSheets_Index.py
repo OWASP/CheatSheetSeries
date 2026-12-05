@@ -19,7 +19,8 @@ def extract_languages_snippet_provided(cheatsheet):
     with open("../cheatsheets/" + cheatsheet, encoding="utf8") as cs_file:
         cs_content = cs_file.read().lower().replace(" ","")
     for marker in markers:
-        if "```" + marker + "\n" in cs_content:
+        # Code fences open with three backticks or three tildes
+        if any(fence + marker + "\n" in cs_content for fence in ("```", "~~~")):
             languages.append(marker.capitalize())
     return languages
 
