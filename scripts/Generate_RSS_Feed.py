@@ -51,7 +51,7 @@ feed_generator.lastBuildDate(current_date)
 cutoff = pull_requests[-1]["updated_at"] if len(pull_requests) >= 100 else ""
 # Take only merged PR, oldest merge first: each entry is added at the top of the feed
 merged_pull_requests = sorted((pull_request for pull_request in pull_requests
-                               if pull_request["merged_at"] is not None and pull_request["merged_at"] >= cutoff),
+                               if pull_request["merged_at"] is not None and pull_request["merged_at"] > cutoff),
                               key=lambda pull_request: pull_request["merged_at"])
 for pull_request in merged_pull_requests:
     # Convert merge date from 2019-08-25T06:36:35Z To Sun, 19 May 2002 15:21:36 GMT
