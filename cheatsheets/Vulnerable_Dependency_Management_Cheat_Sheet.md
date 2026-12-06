@@ -18,8 +18,8 @@ It's a good approach because it allows the development team to focus on the real
 
 This aspect is referenced in the following projects:
 
-- [OWASP TOP 10 2017](https://owasp.org/www-project-top-ten/OWASP_Top_Ten_2017/) under the point _[A9 - Using Components with Known Vulnerabilities](https://owasp.org/www-project-top-ten/OWASP_Top_Ten_2017/Top_10-2017_A9-Using_Components_with_Known_Vulnerabilities.html)_.
-- [OWASP Application Security Verification Standard Project](https://owasp.org/www-project-application-security-verification-standard/) under the section _V14.2 Dependency_.
+- [OWASP Top 10:2025](https://owasp.org/Top10/2025/) under the point _[A03:2025 - Software Supply Chain Failures](https://owasp.org/Top10/2025/A03_2025-Software_Supply_Chain_Failures/)_.
+- [OWASP Application Security Verification Standard Project](https://owasp.org/www-project-application-security-verification-standard/) (version 5.0) under the section _V15.2 Security Architecture and Dependencies_.
 
 Based on this context, it's important for a project to ensure that all the third-party dependencies implemented are clean of any security issue, and if they happen to contain any security issues, the development team needs to be aware of it and apply the required mitigation measures to secure the affected application.
 
@@ -57,6 +57,17 @@ Here a CVE is not always created then the vulnerability is not always in the CVE
 ## Remark about the security issue handling decision
 
 When a security issue is detected, it's possible to decide to accept the risk represented by the security issue. However, this decision must be taken by the [Chief Risk Officer](https://en.wikipedia.org/wiki/Chief_risk_officer) (fallback possible to [Chief Information Security Officer](https://en.wikipedia.org/wiki/Chief_information_security_officer)) of the company based on technical feedback from the development team that have analyzed the issue (see the _[Cases](#cases)_ section) as well as the CVEs [CVSS](https://www.first.org/cvss/user-guide) score indicators.
+
+### Prioritizing which issues to handle first
+
+A CVSS score describes how severe a vulnerability is, not how likely it is to be exploited in the application at hand. When many vulnerable dependencies are detected at once, [prioritize remediation](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-40r4.pdf) using these signals together with the severity:
+
+- **Evidence of active exploitation:** a vulnerability listed in the [CISA Known Exploited Vulnerabilities catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) is being exploited in the wild and should be handled first.
+- **Probability of exploitation:** the [Exploit Prediction Scoring System (EPSS)](https://www.first.org/epss/) estimates how likely a vulnerability is to be exploited in the near future. Use it to order issues of similar severity, not as a reason to ignore a vulnerability.
+- **Reachability and exposure:** check whether the application actually calls the vulnerable code, and whether the affected component is reachable from untrusted input. A vulnerable function that is never called is lower priority than one exposed to the internet, but the analysis must be documented and revisited when the code changes.
+- **Supplier statements:** a [Vulnerability Exploitability eXchange (VEX)](https://www.cisa.gov/resources-tools/resources/minimum-requirements-vulnerability-exploitability-exchange-vex) document can state that a product is not affected by a vulnerability. Verify the stated justification before relying on it, as described in the [Dependency Graph and SBOM Cheat Sheet](Dependency_Graph_SBOM_Cheat_Sheet.md).
+
+These signals change the order in which issues are handled. They do not remove the need to handle every issue, or to record a risk acceptance decision as described above.
 
 ## Cases
 
@@ -293,13 +304,13 @@ It's important to ensure, during the selection process of a vulnerable dependenc
     - [Grype](https://github.com/anchore/grype)
         - Full support across mainstream language ecosystems with SBOM-driven scanning
         - Targets: container images, filesystems, and SBOMs produced by [Syft](https://github.com/anchore/syft)
+    - [Renovate](https://github.com/renovatebot/renovate) opens pull requests to update outdated and vulnerable dependencies.
+        - [Full support](https://docs.renovatebot.com/modules/manager/) for many languages and package managers.
 - Commercial
     - [Snyk](https://snyk.io/) (open source and free option available):
         - [Full support](https://snyk.io/docs/) for many languages and package manager.
     - [JFrog XRay](https://jfrog.com/xray/):
         - [Full support](https://jfrog.com/integration/) for many languages and package manager.
-    - [Renovate](https://renovatebot.com) (allow to detect old dependencies):
-        - [Full support](https://renovatebot.com/docs/) for many languages and package manager.
 
 ### Remediation and maintained backports
 
