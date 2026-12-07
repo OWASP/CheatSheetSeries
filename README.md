@@ -97,3 +97,7 @@ A special thank you to the following people for their help provided during the m
 - [Jakub Maćkowski](https://github.com/mackowski): For valuable help in updating the OWASP Wiki links for all the migrated cheat sheets.
 
 Open Worldwide Application Security Project and OWASP are registered trademarks of the OWASP Foundation, Inc.
+
+## Related MCP server
+
+- [OSV Supply Chain Vulnerabilities MCP](https://mcpstamp.com/free-servers/osv-supply-chain-vulnerabilities-mcp/) queries open-source package advisories across npm, PyPI, Go, Cargo, and Maven with no API key.
