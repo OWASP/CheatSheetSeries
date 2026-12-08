@@ -87,6 +87,8 @@ Include the account's existing credential IDs in `excludeCredentials` when possi
 
 Keep the RP's registration algorithm list (`pubKeyCredParams`) configurable and order it by preference. Offer ML-DSA first when the client, authenticator and verifier support it ([COSE identifiers](https://www.iana.org/assignments/cose/cose.xhtml) -48, -49 and -50 for ML-DSA-44, -65 and -87). Prefer ES384 (-35) for classical credentials. The client and authenticator make a best effort to honor this order.
 
+If the RP accepts RS256 (-257) credentials, require an RSA modulus of at least 2048 bits, consistent with [NIST FIPS 186-5, Section 5.1](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.186-5.pdf) and [RFC 8812, Section 2](https://www.rfc-editor.org/rfc/rfc8812.html#section-2).
+
 Do not offer P-256 or EdDSA where users have a tested replacement. See [Retire P-256 and EdDSA Credentials](#retire-p-256-and-eddsa-credentials).
 
 ### Retire P-256 and EdDSA Credentials
