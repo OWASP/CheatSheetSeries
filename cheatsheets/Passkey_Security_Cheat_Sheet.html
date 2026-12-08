@@ -3076,6 +3076,56 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#retire-p-256-and-eddsa-credentials" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Retire P-256 and EdDSA Credentials
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Retire P-256 and EdDSA Credentials">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#migration-schedule" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Migration Schedule
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#registration-and-recovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Registration and Recovery
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#algorithm-identifiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Algorithm Identifiers
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#verify-the-registration-response" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4963,6 +5013,56 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#retire-p-256-and-eddsa-credentials" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Retire P-256 and EdDSA Credentials
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Retire P-256 and EdDSA Credentials">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#migration-schedule" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Migration Schedule
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#registration-and-recovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Registration and Recovery
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#algorithm-identifiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Algorithm Identifiers
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#verify-the-registration-response" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5247,7 +5347,25 @@
 <p>Generate a stable, opaque user handle that contains no username, email address, or other personally identifying information, following the WebAuthn <a href="https://www.w3.org/TR/webauthn-3/#sctn-user-handle-privacy">user-handle privacy guidance</a>. A user handle must identify one account within the RP and must not be reassigned to another account.</p>
 <p>Include the account's existing credential IDs in <code>excludeCredentials</code> when possible. This improves the user experience by discouraging duplicate registration, but the server must still enforce credential uniqueness.</p>
 <p>Keep the RP's registration algorithm list (<code>pubKeyCredParams</code>) configurable and order it by preference. Offer ML-DSA first when the client, authenticator and verifier support it (<a href="https://www.iana.org/assignments/cose/cose.xhtml">COSE identifiers</a> -48, -49 and -50 for ML-DSA-44, -65 and -87). Prefer ES384 (-35) for classical credentials. The client and authenticator make a best effort to honor this order.</p>
-<p>For broad compatibility, <a href="https://www.w3.org/TR/webauthn-3/#dom-publickeycredentialcreationoptions-pubkeycredparams">WebAuthn recommends including</a> RS256 (-257), ES256 (-7) and EdDSA (-8). This series <a href="Post_Quantum_Cryptography_Cheat_Sheet.html#stage-2-prioritize-migration-work">treats ES256 as broken and deprecates EdDSA</a>. Offer those two only under a compatibility exception with an end date, after RS256. Managed fleets with tested alternatives can omit them. Registration settings affect only new credentials. Provide a tested recovery or re-enrollment path before enforcing the deadline. Once a replacement login succeeds, revoke the old credential server-side.</p>
+<p>Do not offer P-256 or EdDSA where users have a tested replacement. See <a href="#retire-p-256-and-eddsa-credentials">Retire P-256 and EdDSA Credentials</a>.</p>
+<h3 id="retire-p-256-and-eddsa-credentials">Retire P-256 and EdDSA Credentials<a class="headerlink" href="#retire-p-256-and-eddsa-credentials" title="Permanent link">&para;</a></h3>
+<p>This series <a href="Post_Quantum_Cryptography_Cheat_Sheet.html#stage-2-prioritize-migration-work">treats P-256 as broken and deprecates EdDSA</a>. The dates below are project policy. The <a href="https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security">NIST statement of December 3, 2026</a> and <a href="https://www.aha.org/system/files/media/file/2026/12/national-security-agency-cybersecurity-advisory-immediate-actions-to-push-toward-post-quantum-december-2026.pdf">NSA advisory PP-26-4956</a> for national security systems are the rationale for accelerating migration.</p>
+<h4 id="migration-schedule">Migration Schedule<a class="headerlink" href="#migration-schedule" title="Permanent link">&para;</a></h4>
+<ul>
+<li><strong>Effective immediately:</strong> Record the signing algorithm for each registered credential, for example with <a href="https://www.w3.org/TR/webauthn-3/#dom-authenticatorattestationresponse-getpublickeyalgorithm"><code>getPublicKeyAlgorithm()</code></a>. Track how many accounts have only passkeys that use a retiring algorithm. Stop offering P-256 and EdDSA for new registrations wherever users have a tested replacement. Prefer ML-DSA where the authenticator and relying party both support it (<a href="https://1password.com/blog/post-quantum-passkeys">1Password's ML-DSA passkey launch</a> describes current platform limits). P-384 is an interim classical option on compatible devices (<a href="https://developers.yubico.com/WebAuthn/WebAuthn_Developer_Guide/Algorithms.html">Yubico lists ES384 support by firmware version</a>).</li>
+<li><strong>By June 30, 2027:</strong> Passkey providers should ship a supported alternative. Relying parties should remove P-256 and EdDSA from their default registration offer. Complete migration for administrators whose authenticators the organization manages.</li>
+<li><strong>By December 31, 2027:</strong> Stop accepting P-256 and EdDSA sign-ins in managed deployments. Use the same retirement date for public-facing services, with narrowly scoped exceptions. Each exception needs a named owner, documented risk acceptance, and an expiration date.</li>
+</ul>
+<h4 id="registration-and-recovery">Registration and Recovery<a class="headerlink" href="#registration-and-recovery" title="Permanent link">&para;</a></h4>
+<p>Changing the site's registration settings affects only new credentials, because the algorithm is <a href="https://www.w3.org/TR/webauthn-3/#dom-publickeycredentialparameters-alg">fixed when the credential is created</a>. Each existing passkey needs a replacement registered with the site. During migration, prompt the user to register a replacement, verify a fresh sign-in with that specific credential, then revoke the old one. Test <a href="#account-recovery-and-bootstrap">recovery</a> for users who miss the deadline, including dormant accounts, following <a href="https://pages.nist.gov/800-63-4/sp800-63b.html#recovery">NIST SP 800-63B-4 account recovery</a>.</p>
+<p>Base enrollment policy on whether users can obtain a compatible authenticator. A newly launched public site still serves people with existing hardware. <a href="https://docs.seedkeeper.io/docs/developers/device-capabilities">Seedkeeper documents</a> that its PRO authenticator supports only ES256, and WebAuthn registration fails when the authenticator supports none of the <a href="https://www.w3.org/TR/webauthn-3/#dom-publickeycredentialcreationoptions-pubkeycredparams">algorithms the site offers</a>.</p>
+<h4 id="algorithm-identifiers">Algorithm Identifiers<a class="headerlink" href="#algorithm-identifiers" title="Permanent link">&para;</a></h4>
+<p>WebAuthn <a href="https://www.w3.org/TR/webauthn-3/#dom-publickeycredentialcreationoptions-pubkeycredparams">treats each pair below as the same algorithm</a>, so apply the policy to both identifiers:</p>
+<ul>
+<li>P-256 with SHA-256: ES256 (<code>-7</code>) and ESP256 (<code>-9</code>).</li>
+<li>Ed25519, which this series also deprecates: EdDSA (<code>-8</code>, which WebAuthn restricts to Ed25519) and Ed25519 (<code>-19</code>). Ed25519 is a separate curve. Also reject Ed448 (<code>-53</code>) if your library supports it.</li>
+</ul>
+<p>Bring the deadline forward if applicable guidance changes or practical signature forgery is demonstrated for an affected algorithm. If forgery is demonstrated, require independent proof of account ownership before enrolling a replacement.</p>
 <h3 id="verify-the-registration-response">Verify the Registration Response<a class="headerlink" href="#verify-the-registration-response" title="Permanent link">&para;</a></h3>
 <p>The following diagram summarizes the key checks and which party performs them.</p>
 <p><img alt="Registration ceremony sequence diagram" src="../assets/Passkey_Security_Cheat_Sheet_Registration_Ceremony.png" /></p>
