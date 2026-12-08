@@ -120,6 +120,19 @@ Watch out for defaults that let internal hosts talk freely to each other: the [A
 
 See also [network security policies](Network_Segmentation_Cheat_Sheet.md#network-security-policy) and [east-west traffic inspection](#east-west-traffic-inspection-and-tls-decryption).
 
+### Cloud IAM and Fail-Closed Boundaries
+
+Positive allow-lists alone fail open as soon as someone attaches a broad managed policy during incident response or rapid setup. Design cloud Identity and Access Management (IAM) so permissions default to deny and fail closed even when a wide allow policy is added later.
+
+Watch out for built-in roles like `RO`, `RW`, `Contributor`, `*FullAccess`, or [Google Cloud basic roles](https://cloud.google.com/iam/docs/understanding-roles) (`Owner`, `Editor`, `Viewer`). They bundle routine app access with resource creation, deletion, key administration, or secret reads.
+
+- Put explicit deny guardrails—such as [AWS IAM permissions boundaries](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html), [Azure deny assignments](https://learn.microsoft.com/en-us/azure/role-based-access-control/deny-assignments), or [Google Cloud IAM deny policies](https://cloud.google.com/iam/docs/deny-overview)—over deleting data stores, backups, audit logs, or encryption keys and editing IAM policies, since [explicit deny overrides allow](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html).
+- Assign [least-privilege, task-scoped roles](https://learn.microsoft.com/en-us/azure/role-based-access-control/best-practices) in production instead of built-in `RO` or `RW` roles, and keep read-only troubleshooting roles from reading secrets or raw credentials.
+- Keep resource creation (`Create*`) in Infrastructure as Code (IaC) pipelines, and gate destructive (`Delete*`, `Purge*`) or IAM changes behind break-glass roles with multi-factor authentication (MFA) and approval.
+- Prefer explicit allow-lists over [`NotAction` exclusions](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_notaction.html), and verify that [policy conditions](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_condition_operators.html) fail closed when a context key is missing.
+
+See also the [Authorization Cheat Sheet](Authorization_Cheat_Sheet.md), [Workload Identity Federation Cheat Sheet](Workload_Identity_Federation_Cheat_Sheet.md), and [Infrastructure as Code Security Cheat Sheet](Infrastructure_as_Code_Security_Cheat_Sheet.md).
+
 ## Trust Boundaries
 
 Trust boundaries are connections between components within a system where a trust decision has to be made by the components. Another way to phrase it, this boundary is a point where two components with potentially different trust levels meet. These boundaries can range in scale, from the degrees of trust given to users interacting with an application, to trusting or verifying specific claims between code functions or components within a cloud architecture. Do not grant access merely because a component is internal or owned by the same organization. [NIST SP 800-207](https://csrc.nist.gov/pubs/sp/800/207/final) requires explicit authentication and authorization for protected resources rather than trust based solely on network location or ownership. Identify these checks between cloud components as well as at connections to end users and other vendors.
