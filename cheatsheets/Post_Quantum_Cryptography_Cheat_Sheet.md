@@ -81,7 +81,8 @@ Post-quantum signatures can be combined with a traditional signature in a [hybri
 
 - ECDSA P-384 with ML-DSA-65;
 - ECDSA P-384 with ML-DSA-87;
-- RSA-PSS with ML-DSA-65.
+- RSA-PSS with ML-DSA-65;
+- Ed448 with ML-DSA-87.
 
 ## Affected Applications and Protocols
 
