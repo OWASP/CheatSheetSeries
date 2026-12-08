@@ -87,7 +87,7 @@ Post-quantum signatures can be combined with a traditional signature in a [hybri
 
 Examples of affected protocols, applications and technologies:
 
-- TLS and QUIC, for example HTTPS (key establishment and authentication);
+- TLS (including and Encrypted Client Hello) and QUIC, for example HTTPS (key establishment and authentication);
 - SSH, where [OpenSSH](https://www.openssh.org/pq.html) already defaults to hybrid key exchange (key establishment and authentication);
 - VPNs, IPsec, IKE (key establishment and authentication);
 - PKI (certificate signatures);
