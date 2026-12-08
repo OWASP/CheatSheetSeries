@@ -167,6 +167,8 @@ Pipelines can trigger automated rotation or request dynamic, ephemeral credentia
 
 When pipelines generate secrets during deployment, they can register them directly with a secrets manager or commit asymmetrically encrypted secrets to Git (the GitOps pattern). For example, with [Sealed Secrets](https://github.com/bitnami-labs/sealed-secrets#sealed-secrets-for-kubernetes), the `kubeseal` CLI encrypts a Kubernetes Secret into a `SealedSecret` custom resource using the cluster's public key. The encrypted resource is committed to Git, and an in-cluster Sealed Secrets controller uses its private key to decrypt the resource and create the standard Kubernetes Secret. In a GitOps workflow, encrypt secrets using environment-specific keys so only the designated environment's controller can decrypt them. Any pipeline-generated secrets must use cryptographically secure random generation and appropriate key lengths.
 
+[Sealed Secrets wraps its AES-256-GCM session key with RSA-OAEP](https://github.com/bitnami/sealed-secrets/blob/main/docs/developer/crypto.md). Treat ciphertext in Git history as long-lived: anyone with a clone can retain it for later decryption. Restrict repository read access and rotate the underlying secrets, including credentials still valid from older commits.
+
 ## 4 Cloud Providers
 
 For cloud providers, there are at least four essential topics to touch upon:
@@ -226,7 +228,7 @@ This section will describe how a secret is encrypted and how you can manage the 
 
 Server-side encryption of secrets ensures that the cloud provider takes care of the encryption of the secret in storage. The secret is then safeguarded against compromise while at rest. Encryption at rest often does not require additional work other than selecting the key to encrypt it with (See section 4.2.2). However, when you submit the secret to another service, it will no longer be encrypted. It is decrypted before sharing with the intended service or human user.
 
-Client-side encryption of secrets ensures that the secret remains encrypted until you actively decrypt it. This means it is only decrypted when it arrives at the consumer. You need to have a proper crypto system to cater for this. Think about mechanisms such as PGP using a safe configuration and other more scalable and relatively easy to use systems. Client-side encryption can provide an end-to-end encryption of the secret: from producer to consumer.
+Encrypt secrets at the producer so only the intended consumer can decrypt them. Where both endpoints support post-quantum OpenPGP, use the composite ML-KEM encryption keys in [RFC 9980](https://www.rfc-editor.org/rfc/rfc9980.html). If either endpoint requires classical OpenPGP, assume recorded ciphertext can be retained for later decryption and deliver long-lived secrets through a post-quantum protected channel.
 
 #### 4.2.2 Bring Your Own Key versus Cloud Provider Key
 
@@ -333,7 +335,7 @@ Secrets Management goes hand in hand with encryption. After all, secrets must be
 
 ### 7.1 Encryption Types to Use
 
-You can use various encryption types to secure a secret as long as they provide sufficient security, including adequate resistance against quantum computing-based attacks. Given that this is a moving field, it is best to follow current recommendations such as [NIST SP 800-57 Part 1](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57pt1r5.pdf), which lists comparable security strengths for algorithms and key lengths, and the time frames during which each strength is acceptable, as well as the NSA's [Commercial National Security Algorithm Suite 2.0](https://media.defense.gov/2022/Sep/07/2003071834/-1/-1/0/CSA_CNSA_2.0_ALGORITHMS_.PDF) which enumerates quantum resistant algorithms.
+You can use various encryption types to secure a secret as long as they provide sufficient security, including adequate resistance against quantum computing-based attacks. Given that this is a moving field, it is best to follow current recommendations such as [NIST SP 800-57 Part 1](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57pt1r5.pdf), which lists comparable security strengths for algorithms and key lengths, and the time frames during which each strength is acceptable, as well as the NSA's [Commercial National Security Algorithm Suite 2.0](https://media.defense.gov/2022/Sep/07/2003071834/-1/-1/0/CSA_CNSA_2.0_ALGORITHMS_.PDF) which enumerates quantum resistant algorithms. Include how each secret's data key is wrapped, plus existing wrapped keys and backups, in your [PQC migration plan](Post_Quantum_Cryptography_Cheat_Sheet.md).
 
 Please note that in all cases, we need to preferably select an algorithm that provides encryption and confidentiality at the same time, such as AES-256 using GCM [(Galois Counter Mode)](https://en.wikipedia.org/wiki/Galois/Counter_Mode), or a mixture of ChaCha20 and Poly1305 according to the best practices in the field.
 

@@ -112,7 +112,7 @@ If the threat model calls for integrity after TLS termination, choose a reviewed
 
 - Only install MCP servers from trusted, verified sources.
 - Review server source code and tool definitions before installation.
-- Verify package integrity with checksums or code signing.
+- Verify package integrity with checksums or [code signing](Software_Supply_Chain_Security_Cheat_Sheet.md#enforce-code-signing).
 - Scan MCP server dependencies for known vulnerabilities.
 - Monitor for changes to tool descriptions post-installation (rug pull detection).
 - Carefully verify package names before installation — typosquatting (e.g., mcp-server-filesystem vs mcp-server-filesytem) is a common attack vector.

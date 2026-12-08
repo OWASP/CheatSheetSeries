@@ -711,7 +711,7 @@ Recent high-profile attacks (SolarWinds, Codecov, ua-parser-js) demonstrate the 
 1. Use trusted base images: Start with minimal, verified base images from reputable sources to reduce vulnerabilities.
 2. Implement image scanning: Regularly scan container images for vulnerabilities using tools like Clair, Trivy, or Aqua Security.
 3. Secure CI/CD pipelines: Ensure that build processes are secure, with proper access controls and monitoring.
-4. Sign and verify images: Use image signing tools like Notary or Cosign to ensure the integrity of container images.
+4. Sign and verify images: Follow the [code signing guidance](Software_Supply_Chain_Security_Cheat_Sheet.md#enforce-code-signing) and use image signing tools like Notary or Cosign to ensure the integrity of container images.
 5. Use private registries: Store container images in private registries with access controls to prevent unauthorized access.
 6. Monitor for vulnerabilities: Continuously monitor for new vulnerabilities in dependencies and base images.
 7. Implement runtime security: Use tools to monitor container behavior at runtime and detect anomalies.

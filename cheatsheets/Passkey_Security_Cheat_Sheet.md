@@ -85,6 +85,35 @@ Generate a stable, opaque user handle that contains no username, email address, 
 
 Include the account's existing credential IDs in `excludeCredentials` when possible. This improves the user experience by discouraging duplicate registration, but the server must still enforce credential uniqueness.
 
+Keep the RP's registration algorithm list (`pubKeyCredParams`) configurable and order it by preference. Offer ML-DSA first when the client, authenticator and verifier support it ([COSE identifiers](https://www.iana.org/assignments/cose/cose.xhtml) -48, -49 and -50 for ML-DSA-44, -65 and -87). Prefer ES384 (-35) for classical credentials. The client and authenticator make a best effort to honor this order.
+
+Do not offer P-256 or EdDSA where users have a tested replacement. See [Retire P-256 and EdDSA Credentials](#retire-p-256-and-eddsa-credentials).
+
+### Retire P-256 and EdDSA Credentials
+
+This series [treats P-256 as broken and deprecates EdDSA](Post_Quantum_Cryptography_Cheat_Sheet.md#stage-2-prioritize-migration-work). The dates below are project policy. The [NIST statement of December 3, 2026](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security) and [NSA advisory PP-26-4956](https://www.aha.org/system/files/media/file/2026/12/national-security-agency-cybersecurity-advisory-immediate-actions-to-push-toward-post-quantum-december-2026.pdf) for national security systems are the rationale for accelerating migration.
+
+#### Migration Schedule
+
+- **Effective immediately:** Record the signing algorithm for each registered credential, for example with [`getPublicKeyAlgorithm()`](https://www.w3.org/TR/webauthn-3/#dom-authenticatorattestationresponse-getpublickeyalgorithm). Track how many accounts have only passkeys that use a retiring algorithm. Stop offering P-256 and EdDSA for new registrations wherever users have a tested replacement. Prefer ML-DSA where the authenticator and relying party both support it ([1Password's ML-DSA passkey launch](https://1password.com/blog/post-quantum-passkeys) describes current platform limits). P-384 is an interim classical option on compatible devices ([Yubico lists ES384 support by firmware version](https://developers.yubico.com/WebAuthn/WebAuthn_Developer_Guide/Algorithms.html)).
+- **By June 30, 2027:** Passkey providers should ship a supported alternative. Relying parties should remove P-256 and EdDSA from their default registration offer. Complete migration for administrators whose authenticators the organization manages.
+- **By December 31, 2027:** Stop accepting P-256 and EdDSA sign-ins in managed deployments. Use the same retirement date for public-facing services, with narrowly scoped exceptions. Each exception needs a named owner, documented risk acceptance, and an expiration date.
+
+#### Registration and Recovery
+
+Changing the site's registration settings affects only new credentials, because the algorithm is [fixed when the credential is created](https://www.w3.org/TR/webauthn-3/#dom-publickeycredentialparameters-alg). Each existing passkey needs a replacement registered with the site. During migration, prompt the user to register a replacement, verify a fresh sign-in with that specific credential, then revoke the old one. Test [recovery](#account-recovery-and-bootstrap) for users who miss the deadline, including dormant accounts, following [NIST SP 800-63B-4 account recovery](https://pages.nist.gov/800-63-4/sp800-63b.html#recovery).
+
+Base enrollment policy on whether users can obtain a compatible authenticator. A newly launched public site still serves people with existing hardware. [Seedkeeper documents](https://docs.seedkeeper.io/docs/developers/device-capabilities) that its PRO authenticator supports only ES256, and WebAuthn registration fails when the authenticator supports none of the [algorithms the site offers](https://www.w3.org/TR/webauthn-3/#dom-publickeycredentialcreationoptions-pubkeycredparams).
+
+#### Algorithm Identifiers
+
+WebAuthn [treats each pair below as the same algorithm](https://www.w3.org/TR/webauthn-3/#dom-publickeycredentialcreationoptions-pubkeycredparams), so apply the policy to both identifiers:
+
+- P-256 with SHA-256: ES256 (`-7`) and ESP256 (`-9`).
+- Ed25519, which this series also deprecates: EdDSA (`-8`, which WebAuthn restricts to Ed25519) and Ed25519 (`-19`). Ed25519 is a separate curve. Also reject Ed448 (`-53`) if your library supports it.
+
+Bring the deadline forward if applicable guidance changes or practical signature forgery is demonstrated for an affected algorithm. If forgery is demonstrated, require independent proof of account ownership before enrolling a replacement.
+
 ### Verify the Registration Response
 
 The following diagram summarizes the key checks and which party performs them.
@@ -143,7 +172,7 @@ Follow the WebAuthn [assertion verification procedure](https://www.w3.org/TR/web
 - The origin is an exact member of the RP's allowlist.
 - The RP ID hash matches the expected RP ID.
 - The credential ID exists and belongs to the account selected by the verified ceremony context.
-- The assertion signature is valid under the stored public key.
+- The credential is active, its stored algorithm is still allowed under the RP's retirement policy, and its signature verifies with the stored public key.
 - The UP flag is set and the UV flag is set when required by policy.
 - The returned user handle, when present, matches the credential's account.
 - Extension outputs and cross-origin indicators comply with RP policy.

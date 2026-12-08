@@ -84,6 +84,8 @@ The certificate is easiest to pin. You can fetch the certificate out of band for
 
 #### Public Key
 
+If a pinned leaf or CA public key uses P-256, ship a backup pin for the actual replacement key before switching chains. Moving to [ML-DSA](https://www.rfc-editor.org/rfc/rfc9881.html) or [composite ML-DSA](https://www.rfc-editor.org/rfc/rfc10073.html) also changes the SubjectPublicKeyInfo (SPKI) pin. Test the new chain and pin on deployed clients. After cutover, remove the retired P-256 pin and any corresponding app-specific trust anchor. Verify that clients reject the retired chain.
+
 Public key pinning is more flexible but a little trickier due to the extra steps necessary to extract the public key from a certificate. As with a certificate, the program checks the extracted public key with its embedded copy of the public key. Given that most certificates today are only good for 90 days, using public key pinning can also make the timeline for updating pinsets longer, as you can pin a key where the certificate has not even been issued yet.
 
 **Benefits:**

@@ -2,115 +2,108 @@
 
 ## Introduction
 
-Quantum computers are actively being developed. By leveraging quantum effects, they would be able to perform certain computations much more efficiently than traditional computers. A sufficiently powerful quantum computer (Cryptographically relevant quantum computer, CRQC) [could be able to break](https://www.rfc-editor.org/rfc/rfc9794.html#section-1) major cryptographic primitives such as RSA, Diffie-Hellman, and elliptic curve cryptography, affecting public-key encryption, key exchange, and digital signatures.
+A sufficiently powerful quantum computer, called a cryptographically relevant quantum computer (CRQC), [could break](https://www.rfc-editor.org/rfc/rfc9794.html#section-1) RSA, Diffie-Hellman, and elliptic curve cryptography, affecting public-key encryption, key exchange, and digital signatures. Post-quantum cryptography (PQC) uses algorithms designed to resist attacks from both classical and quantum computers.
 
-Post-quantum cryptography (PQC) incorporates cryptographic primitives designed to resist attacks from both classical computers and quantum computers.
+Start migrating now, especially for confidentiality. An attacker can record encrypted traffic today and decrypt it once a CRQC exists ("harvest now, decrypt later", HNDL).
 
-Applications, systems, protocols and hardware must be migrated to use post-quantum cryptography in order to be protected against future CRQCs. It is important to start this migration as soon as possible. This is especially important for data confidentiality (encryption) because data transferred today using traditional cryptography could be stored in encrypted form today and decrypted later when a CRQC becomes available ("harvest now, decrypt later", HNDL).
+Separately from the quantum threat, this series treats P-256 as broken today and deprecates standalone X25519, X448 and EdDSA. See [Stage 2](#stage-2-prioritize-migration-work).
 
 ## Affected Primitives
 
-The impact of quantum computers is primarily relevant to traditional public-key cryptography primitives (through Shor's algorithm):
+Quantum computers primarily threaten traditional public-key cryptography (through Shor's algorithm):
 
-| Affected primitives         | Usage         | Algorithms                   |
-|-----------------------------|---------------|------------------------------|
-| RSA                         | Encryption    | RSAES-PKCS1-v1_5 |
-|                             | Signature     | RSASSA-PKCS1-v1_5, RSASSA-PSS |
-| Finite Field Diffie Hellman | Key agreement | |
+| Affected primitives | Usage | Algorithms |
+| --- | --- | --- |
+| RSA | Encryption | RSAES-PKCS1-v1_5, RSAES-OAEP |
+| | Signature | RSASSA-PKCS1-v1_5, RSASSA-PSS |
+| Finite Field Diffie-Hellman | Key agreement | DH |
 | Elliptic Curve Cryptography | Key agreement | ECDH, X25519, X448 |
-|                             | Signature     | ECDSA, EdDSA (Ed25519, Ed448) |
+| | Signature | ECDSA, EdDSA (Ed25519, Ed448) |
 
-Symmetric cryptographic primitives and hash functions [are also affected](https://www.rfc-editor.org/info/rfc9958/#section-3.1) (through Grover's algorithm); however, the impact is more limited than for public-key cryptography. Appropriate security parameters (symmetric key size, hash output lengths), can mitigate the impact of quantum attacks.
-
-For this reason, PQC algorithms are developed to replace or complement traditional public-key cryptography (and not symmetric cryptography).
+Symmetric cryptography and hash functions [face a lower risk](https://www.rfc-editor.org/rfc/rfc9958.html#section-3.1) (through Grover's algorithm). Appropriate key sizes and hash output lengths mitigate it. PQC algorithms therefore replace or complement traditional public-key cryptography, not symmetric cryptography.
 
 ## Migration Priority
 
-The [top priority](https://www.rfc-editor.org/info/rfc9958/#name-timeline-for-transition) is to upgrade all affected mechanisms providing data confidentiality (key establishment and public-key encryption mechanisms):
+The [timelines differ](https://www.rfc-editor.org/rfc/rfc9958.html#name-timeline-for-transition) for confidentiality and authentication.
 
-- As explained previously, an attacker could collect encrypted data (e.g. in-transit data) today in the hope of being able to decrypt it later when CRQCs become available ("harvest now, decrypt later", HNDL). Upgrading the affected mechanisms reduces the amount of data potentially exposed to HNDL attacks.
-- For secure transport protocols, post-quantum key exchange mechanisms are often negotiated automatically when both peers support them. In some cases, simply upgrading the implementations might be enough to benefit of post-quantum algorithms.
-- This applies to traditional public-key encryption schemes (RSAES) as well as most usages of Diffie-Hellman key agreements (both finite field and elliptic curve).
+The first priority is confidentiality: key establishment and public-key encryption.
 
-The second priority is to upgrade all long-lifetime affected authentication schemes i.e. traditional digital signatures schemes:
+- Upgrading these mechanisms reduces the amount of data exposed to HNDL attacks.
+- For secure transport protocols, peers often negotiate post-quantum key exchange automatically when both support it. Upgrading the implementations may be enough.
+- This covers traditional public-key encryption (RSAES) and most uses of Diffie-Hellman key agreement (finite field and elliptic curve).
 
-- This applies to RSA signatures (RSASSA) and elliptic curve signatures (ECDSA, EdDSA).
-- These usages are not vulnerable to HNDL attacks.
-- However long-lifetime signatures (such as PKI trust anchors, software signatures, Secure Boot signatures) are difficult to upgrade. The transition must therefore be done in advance.
-- The transition usually involves the provisioning of new long-term keys.
+The second priority is long-lived authentication, meaning traditional digital signatures (RSASSA, ECDSA, EdDSA):
 
-Short-lived authentication mechanisms and confidentiality mechanisms protecting data with a short sensitivity lifetime are lower migration priorities and can be migrated in a third phase.
+- Signatures are not exposed to HNDL attacks.
+- Long-lived signatures, such as PKI trust anchors, software signatures, and Secure Boot signatures, are hard to upgrade, so start early.
+- The transition usually requires provisioning new long-term keys.
+
+Short-lived authentication and confidentiality for data with a short sensitivity lifetime can follow in a third phase. This does not apply to P-256 or ES256, which this series [retires now, even for short-lived tokens](#stage-2-prioritize-migration-work).
 
 ## PQC Primitives
 
 ### Key Establishment
 
-Post-quantum key establishment mechanisms (KEMs) can be used:
+A post-quantum key encapsulation mechanism (KEM) can replace:
 
-- as a replacement for traditional Diffie-Hellman key agreement mechanisms (both finite-field and elliptic-curve);
-- as a replacement for traditional public-key encryption schemes, in a KEM-DEM (Key Encapsulation Mechanism – Data Encapsulation Mechanism) construct.
+- traditional Diffie-Hellman key agreement (finite field and elliptic curve);
+- traditional public-key encryption, in a KEM-DEM (Key Encapsulation Mechanism, Data Encapsulation Mechanism) construction.
 
-| Primitive | Standard   | Variants    | NIST security |
-|-----------|------------|-------------|--------------:|
-| ML-KEM    | FIPS 203   | ML-KEM-512  | 1             |
-|           |            | ML-KEM-768  | 3             |
-|           |            | ML-KEM-1024 | 5             |
+| Primitive | Standard | Variants | NIST security category |
+| --- | --- | --- | ---: |
+| ML-KEM | [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) | ML-KEM-512 | 1 |
+| | | ML-KEM-768 | 3 |
+| | | ML-KEM-1024 | 5 |
 
-ML-KEM-768 is currently the recommended [by NIST](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf) as the default choice.
+[NIST recommends ML-KEM-768](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf) as the default.
 
-In practice, post-quantum KEMs are very often deployd in a hybrid scheme i.e. combined with a traditional scheme. For example:
+In practice, post-quantum KEMs are usually deployed in a hybrid scheme combined with a traditional one, such as the [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html) TLS groups:
 
-* ECDH X25519 with ML-KEM-768;
-* ECDH P-384 with ML-KEM-1024.
+- X25519 with ML-KEM-768 (`X25519MLKEM768`);
+- ECDH P-384 with ML-KEM-1024 (`SecP384r1MLKEM1024`).
 
 ### Digital Signatures
 
-Post-quantum digital signature mechanisms can be used as replacements for traditional digital signature schemes to provide post-quantum authentication.
+Post-quantum signature schemes replace traditional signature schemes to provide post-quantum authentication.
 
-| Primitive     | Standard   | Variants                | NIST security   |
-|---------------|------------|-------------------------|----------------:|
-| ML-DSA        | FIPS 204   | ML-DSA-44               | 2               |
-|               |            | ML-DSA-65               | 3               |
-|               |            | ML-DSA-87               | 5               |
-| SLH-DSA       | FIPS 205   | SLH-DSA-SHA2-128[s,f]   | 1               |
-|               |            | SLH-DSA-SHA2-192[s,f]   | 3               |
-|               |            | SLH-DSA-SHA2-256[s,f]   | 5               |
-| LMS, HSS      | SP800-208  | With SHA-256/192        | 3               |
-|               |            | With SHA-256            | 5               |
-| XMSS, XMSS ST | SP800-208  | With SHA-256/192        | 3               |
-|               |            | With SHA-256            | 5               |
+| Primitive | Standard | Variants | NIST security category |
+| --- | --- | --- | ---: |
+| ML-DSA | [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final) | ML-DSA-44 | 2 |
+| | | ML-DSA-65 | 3 |
+| | | ML-DSA-87 | 5 |
+| SLH-DSA | [FIPS 205](https://csrc.nist.gov/pubs/fips/205/final) | SLH-DSA-SHA2-128[s,f] | 1 |
+| | | SLH-DSA-SHA2-192[s,f] | 3 |
+| | | SLH-DSA-SHA2-256[s,f] | 5 |
 
-ML-DSA-65 is currently [considered a good default choice](https://www.ncsc.gov.uk/paper/next-steps-in-preparing-for-post-quantum-cryptography).
+The [NCSC recommends ML-DSA-65](https://www.ncsc.gov.uk/paper/next-steps-in-preparing-for-post-quantum-cryptography) for most use cases. [SP 800-208](https://csrc.nist.gov/pubs/sp/800/208/final) also specifies stateful hash-based signatures (LMS/HSS and XMSS/XMSS^MT), which suit firmware signing when the signer can protect its state.
 
-Post-quantum digital signatures can be used in a [hybrid scheme](https://www.rfc-editor.org/info/rfc9955/), producing a composite signature with a traditional digital signature. For example:
+Post-quantum signatures can be combined with a traditional signature in a [hybrid scheme](https://www.rfc-editor.org/rfc/rfc9955.html), producing a composite signature. Examples consistent with this series' curve policy:
 
-* ECDSA P-384 with ML-DSA-65;
-* Ed25519 with ML-DSA-65;
-* RSA-PSS with ML-DSA-65;
-* ECDSA P-384 with ML-DSA-87;
-* Ed448 with ML-DSA-87.
+- ECDSA P-384 with ML-DSA-65;
+- ECDSA P-384 with ML-DSA-87;
+- RSA-PSS with ML-DSA-65.
 
-## Affected applications and protocols
+## Affected Applications and Protocols
 
-Some examples of affected protocols, applications and technologies:
+Examples of affected protocols, applications and technologies:
 
-- TLS and QUIC, e.g. for HTTPS (key establishment and authentication);
-- SSH (key establishment and authentication);
-- VPNs, IPSec, IKE (key establishment and authentication);
+- TLS and QUIC, for example HTTPS (key establishment and authentication);
+- SSH, where [OpenSSH](https://www.openssh.org/pq.html) already defaults to hybrid key exchange (key establishment and authentication);
+- VPNs, IPsec, IKE (key establishment and authentication);
 - PKI (certificate signatures);
-- JWTs/JOSE (e.g. OpenID Token ID tokens), CWT/COSE, XML signatures;
+- JWT/JOSE (for example, OpenID Connect ID tokens), CWT/COSE, XML signatures;
 - DNSSEC (digital signatures);
 - DKIM (digital signatures);
 - S/MIME, OpenPGP (public-key encryption and digital signatures);
-- Code signing (package managers, firmware updates, operating-system updates, Secure Boot, signed firmwares);
-- Cryptographic hardware (TPMs, HSMs, smart cards, etc.);
-- WebAuthn, FIDO2, Passkeys (digital signatures);
+- code signing (package managers, firmware and operating system updates, Secure Boot);
+- cryptographic hardware (TPMs, HSMs, smart cards);
+- WebAuthn, FIDO2, passkeys (digital signatures);
 - backup solutions;
 - QR-code-based certificates (digital signatures).
 
-## PQC migration planning
+## PQC Migration Planning
 
-This section [PQC migration planning](https://www.ncsc.gov.uk/guidance/pqc-migration-timelines) into stages for application developers: inventory dependencies, prioritize work, adopt supported implementations, test, and roll out. Start the preparation stages even when a dependency cannot yet migrate
+This section turns [PQC migration planning](https://www.ncsc.gov.uk/guidance/pqc-migration-timelines) into stages for application developers: inventory dependencies, prioritize work, adopt supported implementations, test, and roll out. Start the preparation stages even when a dependency cannot yet migrate.
 
 ### Stage 1: Inventory cryptographic dependencies
 
@@ -129,7 +122,13 @@ Map each transport connection separately, including connections from a gateway t
 
 ### Stage 2: Prioritize migration work
 
-Prioritize data that must stay confidential for years and systems that will be difficult to update later, following the [NCSC migration planning guidance](https://www.ncsc.gov.uk/guidance/pqc-migration-timelines). Assign an owner and target date to each migration item.
+**Retire P-256 now.** This series treats P-256 (`secp256r1`, `prime256v1`) as broken for elliptic-curve Diffie-Hellman (ECDH) key exchange and Elliptic Curve Digital Signature Algorithm (ECDSA) signatures. Replace P-256 certificate authority (CA) and endpoint keys, and retire ES256 even for short-lived tokens. [Bruce Schneier](https://www.schneier.com/blog/archives/2026/12/nsa-urging-transition-to-post-quantum-cryptography.html) reports hearing from a source that P-256 is weaker than expected. The practical impact is unknown. [Filippo Valsorda](https://words.filippo.io/nsa-advisory/) infers a classical weakness that might also affect Curve25519.
+
+[NSA advisory PP-26-4956 (AHA copy)](https://www.aha.org/system/files/media/file/2026/12/national-security-agency-cybersecurity-advisory-immediate-actions-to-push-toward-post-quantum-december-2026.pdf) addresses national security systems, the Department of War and the Defense Industrial Base. Its inventory prioritizes algorithms outside its approved suites, including DSA, ECDH or ECDSA on curves other than P-384 or P-521, EdDSA, deprecated Diffie-Hellman groups and pairing-based cryptography. Its Commercial National Security Algorithm Suite (CNSA) appendix specifies P-384 for classical ECC and ML-KEM-1024 for post-quantum key establishment.
+
+This series deprecates standalone X25519, X448 and EdDSA (including Ed25519 and Ed448). Use P-384 as the classical fallback, or P-521 where supported. NSA points to [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html) for hybrid TLS. This series accepts all three RFC 10024 groups for key establishment because the shared secret remains protected while either component holds.
+
+Under [NIST IR 8547, Tables 2 and 4](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf), NIST standards and guidance deprecate quantum-vulnerable signatures and key establishment after 2030 and disallow them after 2035. Earlier deadlines may apply to your deployment. [NIST says](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security) it will publish a more aggressive timeline. Assign an owner and target date to each migration.
 
 - **Long-lived confidentiality:** prioritize exposed connections and stored data whose keys depend on RSA or elliptic curve cryptography. Updating encryption later cannot protect copies an adversary has already collected.
 - **Long-lived trust:** plan early for software and firmware verification, trust anchors, and signed records that must remain trustworthy for years. Include the time needed to update every verifier.
@@ -145,12 +144,14 @@ Upgrade maintained libraries and platform services to implementations of standar
 
 | Use case | Developer action |
 | --- | --- |
-| Key establishment | Use a supported integration of the Module-Lattice-Based Key-Encapsulation Mechanism, [ML-KEM (FIPS 203)](https://csrc.nist.gov/pubs/fips/203/final). It establishes a shared secret for symmetric cryptography; it does not directly encrypt application data or authenticate the peer. |
-| Transport | Support hybrid (traidional, PQC) exchanges, such as [X25519MLKEM768](https://www.rfc-editor.org/rfc/rfc10024.html), following the [Transport Layer Security (TLS) Cheat Sheet](Transport_Layer_Security_Cheat_Sheet.md#set-the-appropriate-diffie-hellman-groups). Keep certificate and hostname validation enabled. |
-| Signatures | Plan a separate migration using a supported signature format and verifier, such as an integration of the Module-Lattice-Based Digital Signature Algorithm (ML-DSA, [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)) or (Stateless Hash-Based Digital Signature Algorithm (SLH-DSA ,[FIPS 205](https://csrc.nist.gov/pubs/fips/205/final)). Coordinate signer and verifier upgrades; follow the [JSON Web Token (JWT) guidance](JSON_Web_Token_Cheat_Sheet.md#public-key-signatures) for tokens. |
+| Key establishment | Use a supported integration of [ML-KEM (FIPS 203)](https://csrc.nist.gov/pubs/fips/203/final). [NIST IR 8547, Section 4.1.2](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf) recommends ML-KEM-768 by default. It establishes a shared secret for symmetric encryption. Authenticate the peer separately. |
+| Transport | Enable hybrid exchange where you control both peers. Pilot with external peers whose support is uncertain. Offer [`X25519MLKEM768` for TLS 1.3](Transport_Layer_Security_Cheat_Sheet.md#set-the-appropriate-diffie-hellman-groups) first ([RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html), enabled by default in [Go 1.24](https://go.dev/doc/go1.24)). Keep certificate and hostname validation enabled. [OpenSSH](https://www.openssh.org/pq.html) defaults to `mlkem768x25519-sha256` from 10.0 and warns about classical-only exchange from 10.1. |
+| Signatures | Choose a format and verifier that support [ML-DSA](https://csrc.nist.gov/pubs/fips/204/final) or [SLH-DSA](https://csrc.nist.gov/pubs/fips/205/final). For firmware, [LMS/XMSS](https://csrc.nist.gov/pubs/sp/800/208/final) is also an option when the signer can protect one-time signing state against reuse. Upgrade verifiers before signers, including [JWT verifiers](JSON_Web_Token_Cheat_Sheet.md#public-key-signatures). |
 | Stored data | Use your provider's supported migration process for public-key protection of data keys, including existing wrapped keys. Follow the [key rotation and existing-data guidance](Key_Management_Cheat_Sheet.md#cryptoperiods-and-rotation) and retain recovery access during migration. |
 
 A hybrid construction combines classical and post-quantum algorithms. Use the protocol's implementation rather than constructing your own combination. [RFC 9794, Section 5](https://www.rfc-editor.org/rfc/rfc9794.html#section-5) distinguishes hybrid confidentiality from authentication: a hybrid TLS key exchange does not make classical certificate signatures quantum-resistant.
+
+For X.509, distinguish [ML-DSA signatures](https://www.rfc-editor.org/rfc/rfc9881.html) and [composite ML-DSA signatures](https://www.rfc-editor.org/rfc/rfc10073.html) from [ML-KEM key establishment](https://www.rfc-editor.org/rfc/rfc9935.html). For OpenPGP, [RFC 9980](https://www.rfc-editor.org/rfc/rfc9980.html) combines ML-KEM with ECDH for encryption and ML-DSA with EdDSA for signatures. It also defines standalone SLH-DSA signatures. Retired curves can remain components of these standardized schemes when the implementation enforces the full combination. Where a composite certificate profile offers a choice, prefer a P-384, P-521 or RSA-3072 or larger component.
 
 For certificate-based authentication, check the public-key and signature algorithms in the end-entity (leaf) and intermediate certificates, the configured [trust anchor's public-key algorithm](https://www.rfc-editor.org/rfc/rfc5280.html#section-6.1.1), and the runtime's certificate-validation support. [A hybrid leaf certificate alone does not guarantee hybrid authentication of the sender's identity](https://www.rfc-editor.org/rfc/rfc9794.html#section-6).
 
@@ -178,7 +179,7 @@ Deploy to a small group of services or clients, then expand using the tests and 
 
 - Record negotiated algorithms and verification outcomes without logging secrets. Alert on unexpected classical-only use and verification failures.
 - Treat a rollback to classical-only protection as a security exception with an owner and expiry date. Where PQC is required, pause the affected operation instead of silently weakening the policy.
-- Track library security updates and applicable standards. Remove temporary fallback only after required peers and recovery workflows have migrated. Preserve required access to older data and signed records under an explicit legacy policy. Once PQC verification is required, restrict classical-only exceptions to identified legacy artifacts; do not use them to accept new artifacts.
+- Track library security updates and applicable standards. Remove temporary fallback only after required peers and recovery workflows have migrated. Preserve required access to older data and signed records under an explicit legacy policy. For artifact exceptions, follow the [code signing guidance](Software_Supply_Chain_Security_Cheat_Sheet.md#enforce-code-signing).
 
 **Complete when:** required paths demonstrably use the intended protection, and remaining exceptions have owners and retirement dates. Keep the inventory current as dependencies change.
 
@@ -186,7 +187,4 @@ Deploy to a small group of services or clients, then expand using the tests and 
 
 - [NCSC: Timelines for migration to post-quantum cryptography](https://www.ncsc.gov.uk/guidance/pqc-migration-timelines)
 - [NIST CSWP 39-upd1: Considerations for Achieving Crypto Agility](https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.39-upd1.pdf)
-- [RFC 9794: Terminology for Post-Quantum Traditional Hybrid Schemes](https://www.rfc-editor.org/rfc/rfc9794.html)
-- [RFC 9958: Post-Quantum Cryptography for Engineers](https://www.rfc-editor.org/info/rfc9958/)
-* [RFC 9955: Hybrid Signature Spectrums](https://www.rfc-editor.org/info/rfc9955/)
-* [NIST IR 8547, Transition to Post-Quantum Cryptography Standards](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf)
+- [NIST IR 8547: Transition to Post-Quantum Cryptography Standards](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf)
