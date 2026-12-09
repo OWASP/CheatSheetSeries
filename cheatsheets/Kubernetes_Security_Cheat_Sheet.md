@@ -197,6 +197,12 @@ For detailed examples of utilizing RBAC, refer to Kubernetes documentation at <h
 
 Kubelets expose HTTPS endpoints which grant powerful control over the node and containers. By default Kubelets allow unauthenticated access to this API. Production clusters should enable Kubelet authentication and authorization.
 
+Do not treat the `nodes/proxy` subresource as a read-only convenience. Kubernetes documents that `get` on `nodes/proxy` "is not a read-only permission" and that it allows running commands in any container on the node (<https://kubernetes.io/docs/reference/access-authn-authz/kubelet-authn-authz/#get-nodes-proxy-warning>). Any role that grants it is effectively granting command execution on the node, so scope it to the exact subresources and namespaces that need it and never grant `*` verbs on `nodes/proxy`.
+
+Access to the proxy subresource also bypasses audit logging and admission control (<https://kubernetes.io/docs/concepts/security/rbac-good-practices/#access-to-proxy-subresource-of-nodes>). Audit policies only see the API request to the apiserver, not the commands executed through the kubelet proxy, so do not rely on audit logging as the control for this path; monitor kubelet logs and restrict who holds the permission.
+
+Disable anonymous authentication to the apiserver (`--anonymous-auth=false`), or if something genuinely needs it, use an [authentication configuration file](https://kubernetes.io/docs/reference/access-authn-authz/authentication/#anonymous-authenticator-configuration) to limit anonymous requests to the health endpoints `/healthz`, `/livez` and `/readyz` instead of the whole API.
+
 For more information, refer to Kubelet authentication/authorization documentation at <https://kubernetes.io/docs/reference/access-authn-authz/kubelet-authn-authz/>
 
 ## Kubernetes Security Best Practices: Build Phase
@@ -649,6 +655,8 @@ Kubernetes does not provide a native persistent log storage solution. Applicatio
 #### Enable audit logging
 
 [Kubernetes audit logging](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/) records requests to the kube-apiserver according to an audit policy: who made the request, what was requested, and when. Enable audit logging and ship the audit log to a secure, append-only destination outside the cluster so that an attacker who gains cluster access cannot tamper with the audit trail.
+
+Note that audit logging covers requests to the apiserver only. Commands sent through the `nodes/proxy` subresource are executed by the kubelet and bypass audit logging and admission control, so a cluster that only inspects audit logs will not see them; keep the proxy permission narrowly scoped and watch kubelet logs separately (see [Limiting access to the Kubelets](#limiting-access-to-the-kubelets)).
 
 Monitor audit logs for authorization failures (`responseStatus.code` 403, reason `Forbidden`). A spike in authorization failures may indicate an attacker testing stolen or overly broad credentials.
 
