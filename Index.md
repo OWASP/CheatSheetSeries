@@ -170,7 +170,7 @@
 
 [Legacy Application Management Cheat Sheet](cheatsheets/Legacy_Application_Management_Cheat_Sheet.md)
 
-[Logging Cheat Sheet](cheatsheets/Logging_Cheat_Sheet.md)
+[Logging Cheat Sheet](cheatsheets/Logging_Cheat_Sheet.md) ![Java](assets/Index_Java.svg) ![Xml](assets/Index_Xml.svg)
 
 [Logging Vocabulary Cheat Sheet](cheatsheets/Logging_Vocabulary_Cheat_Sheet.md) ![Json](assets/Index_Json.svg)
 
