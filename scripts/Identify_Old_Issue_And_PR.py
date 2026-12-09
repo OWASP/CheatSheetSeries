@@ -64,11 +64,14 @@ old_issues = {"PR":[], "ISSUE":[]}
 for issue in issues:
     # Date format is 2019-08-24T15:29:55Z
     last_update = datetime.strptime(issue["updated_at"], "%Y-%m-%dT%H:%M:%SZ")
-    diff_in_months = round(abs((datetime.today() - last_update).days / 30))
+    # Not rounded: rounding moved the "more than 1 month" cutoff to 45 days
+    diff_in_months = abs((datetime.today() - last_update).days) / 30
     if diff_in_months > MAX_MONTHS_ALLOWED:
         id = str(issue["number"])
-        if "pull_request" in issue and is_old_pull_request(issue):
-            old_issues["PR"].append(id)
+        # A PR is judged only by its label; the issue criteria never apply to it
+        if "pull_request" in issue:
+            if is_old_pull_request(issue):
+                old_issues["PR"].append(id)
         elif is_old_issue(issue):
             old_issues["ISSUE"].append(id)
 
