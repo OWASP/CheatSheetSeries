@@ -22,24 +22,6 @@ Quantum computers primarily threaten traditional public-key cryptography (throug
 
 Symmetric cryptography and hash functions [face a lower risk](https://www.rfc-editor.org/rfc/rfc9958.html#section-3.1) (through Grover's algorithm). Appropriate key sizes and hash output lengths mitigate it. PQC algorithms therefore replace or complement traditional public-key cryptography, not symmetric cryptography.
 
-## Migration Priority
-
-The [timelines differ](https://www.rfc-editor.org/rfc/rfc9958.html#name-timeline-for-transition) for confidentiality and authentication.
-
-The first priority is confidentiality: key establishment and public-key encryption.
-
-- Upgrading these mechanisms reduces the amount of data exposed to HNDL attacks.
-- For secure transport protocols, peers often negotiate post-quantum key exchange automatically when both support it. Upgrading the implementations may be enough.
-- This covers traditional public-key encryption (RSAES) and most uses of Diffie-Hellman key agreement (finite field and elliptic curve).
-
-The second priority is long-lived authentication, meaning traditional digital signatures (RSASSA, ECDSA, EdDSA):
-
-- Signatures are not exposed to HNDL attacks.
-- Long-lived signatures, such as PKI trust anchors, software signatures, and Secure Boot signatures, are hard to upgrade, so start early.
-- The transition usually requires provisioning new long-term keys.
-
-Short-lived authentication and confidentiality for data with a short sensitivity lifetime can follow in a third phase. This does not apply to P-256 or ES256, which this series [retires now, even for short-lived tokens](#stage-2-prioritize-migration-work).
-
 ## PQC Primitives
 
 ### Key Establishment
@@ -47,7 +29,7 @@ Short-lived authentication and confidentiality for data with a short sensitivity
 A post-quantum key encapsulation mechanism (KEM) can replace:
 
 - traditional Diffie-Hellman key agreement (finite field and elliptic curve);
-- traditional public-key encryption, in a KEM-DEM (Key Encapsulation Mechanism, Data Encapsulation Mechanism) construction.
+- traditional public-key encryption: the KEM establishes a shared key, and authenticated symmetric encryption, the data encapsulation mechanism (DEM), protects the data (a KEM-DEM construction).
 
 | Primitive | Standard | Variants | NIST security category |
 | --- | --- | --- | ---: |
@@ -77,18 +59,17 @@ Post-quantum signature schemes replace traditional signature schemes to provide 
 
 The [NCSC recommends ML-DSA-65](https://www.ncsc.gov.uk/paper/next-steps-in-preparing-for-post-quantum-cryptography) for most use cases. [SP 800-208](https://csrc.nist.gov/pubs/sp/800/208/final) also specifies stateful hash-based signatures (LMS/HSS and XMSS/XMSS^MT), which suit firmware signing when the signer can protect its state.
 
-Post-quantum signatures can be combined with a traditional signature in a [hybrid scheme](https://www.rfc-editor.org/rfc/rfc9955.html), producing a composite signature. Examples consistent with this series' curve policy:
+Post-quantum signatures can be combined with a traditional signature in a [hybrid scheme](https://www.rfc-editor.org/rfc/rfc9955.html). For X.509 certificates, [RFC 10073](https://www.rfc-editor.org/rfc/rfc10073.html#section-6) defines composite signatures. Examples consistent with this series' curve policy:
 
 - ECDSA P-384 with ML-DSA-65;
 - ECDSA P-384 with ML-DSA-87;
-- RSA-PSS with ML-DSA-65;
-- Ed448 with ML-DSA-87.
+- RSA-3072 or RSA-4096 (RSA-PSS) with ML-DSA-65.
 
 ## Affected Applications and Protocols
 
 Examples of affected protocols, applications and technologies:
 
-- TLS (including and Encrypted Client Hello) and QUIC, for example HTTPS (key establishment and authentication);
+- TLS (including Encrypted Client Hello) and QUIC, for example HTTPS (key establishment and authentication);
 - SSH, where [OpenSSH](https://www.openssh.org/pq.html) already defaults to hybrid key exchange (key establishment and authentication);
 - VPNs, IPsec, IKE (key establishment and authentication);
 - PKI (certificate signatures);
@@ -105,6 +86,8 @@ Examples of affected protocols, applications and technologies:
 ## PQC Migration Planning
 
 This section turns [PQC migration planning](https://www.ncsc.gov.uk/guidance/pqc-migration-timelines) into stages for application developers: inventory dependencies, prioritize work, adopt supported implementations, test, and roll out. Start the preparation stages even when a dependency cannot yet migrate.
+
+The [timelines differ](https://www.rfc-editor.org/rfc/rfc9958.html#name-timeline-for-transition) for confidentiality and authentication. Protect confidentiality first (key establishment and public-key encryption). Start planning long-lived signature migration at the same time, because those keys are hard to replace. Short-lived uses can follow. [Stage 2](#stage-2-prioritize-migration-work) explains each priority.
 
 ### Stage 1: Inventory cryptographic dependencies
 
@@ -131,8 +114,9 @@ This series deprecates standalone X25519, X448 and EdDSA (including Ed25519 and 
 
 Under [NIST IR 8547, Tables 2 and 4](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf), NIST standards and guidance deprecate quantum-vulnerable signatures and key establishment after 2030 and disallow them after 2035. Earlier deadlines may apply to your deployment. [NIST says](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security) it will publish a more aggressive timeline. Assign an owner and target date to each migration.
 
-- **Long-lived confidentiality:** prioritize exposed connections and stored data whose keys depend on RSA or elliptic curve cryptography. Updating encryption later cannot protect copies an adversary has already collected.
-- **Long-lived trust:** plan early for software and firmware verification, trust anchors, and signed records that must remain trustworthy for years. Include the time needed to update every verifier.
+- **Long-lived confidentiality:** prioritize exposed connections and stored data whose keys depend on RSA, finite-field Diffie-Hellman or elliptic curve cryptography. Updating encryption later cannot protect copies an adversary has already collected. Transport peers often negotiate post-quantum key exchange automatically when both support it, so upgrading the implementations may be enough. [Verify the negotiated key exchange](#stage-4-test-the-full-application-path).
+- **Long-lived trust:** plan early for software and firmware verification, trust anchors, and signed records that must remain trustworthy for years. Include the time needed to update every verifier. Signatures are not exposed to HNDL attacks, but the transition usually requires provisioning new long-term keys.
+- **Short-lived uses:** short-lived authentication and confidentiality for data with a short sensitivity lifetime can follow later. This does not apply to P-256 or ES256, which this series retires now.
 - **Blocked dependencies:** request a supported release and migration plan from the supplier. Record the remaining exposure, a review date, and whether replacement is necessary.
 
 Prefer AES-256 for additional quantum security margin, consistent with the [Cryptographic Storage Cheat Sheet](Cryptographic_Storage_Cheat_Sheet.md#algorithms). Use a secure encryption mode. AES-128 remains permitted: [NIST's PQC FAQ](https://csrc.nist.gov/Projects/post-quantum-cryptography/faqs) allows continued use of AES-128, AES-192, and AES-256. Check the public-key protection of encryption keys even when the data itself uses AES.
