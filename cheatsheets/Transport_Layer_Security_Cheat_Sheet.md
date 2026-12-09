@@ -160,7 +160,7 @@ Certification Authority Authorization (CAA) DNS records can be used to define wh
 
 ### Plan for Shorter Certificate Lifetimes and Automate Renewal
 
-The maximum validity of publicly trusted TLS certificates is shrinking. [CA/Browser Forum Baseline Requirements §6.3.2](https://cabforum.org/working-groups/server/baseline-requirements/documents/) caps subscriber certificates at 200 days when issued on or after 2026-03-15, 100 days from 2027-03-15 and 47 days from 2029-03-15. Chrome requires CAs in its root store to follow the Baseline Requirements ([Chrome Root Program Policy §1.1.1](https://googlechrome.github.io/chromerootprogram/crp/policy/#111-baseline-requirements)) and expects routine issuance and renewal to need no human input ([§1.3.3.1](https://googlechrome.github.io/chromerootprogram/crp/policy/#1331-automation-support)).
+The maximum validity of publicly trusted TLS certificates is shrinking. [CA/Browser Forum Baseline Requirements §6.3.2](https://cabforum.org/working-groups/server/baseline-requirements/documents/CA-Browser-Forum-TLS-BR-2.3.0.pdf) caps subscriber certificates at 200 days when issued on or after 2026-03-15, 100 days from 2027-03-15 and 47 days from 2029-03-15. Chrome requires CAs in its root store to follow the Baseline Requirements ([Chrome Root Program Policy §1.1.1](https://googlechrome.github.io/chromerootprogram/crp/policy/#111-baseline-requirements)) and expects routine issuance and renewal to need no human input outside identity checks for Organization Validated (OV) and Extended Validation (EV) certificates ([§1.3.3.1](https://googlechrome.github.io/chromerootprogram/crp/policy/#1331-automation-support)).
 
 At these lifetimes manual renewal is error-prone, so:
 
