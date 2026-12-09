@@ -5006,7 +5006,13 @@
 <li><code>X_FRAME_OPTIONS</code>: Set this key to 'DENY' or 'SAMEORIGIN'. This setting adds the <code>X-Frame-Options</code> header to all HTTP responses. This protects against clickjacking attacks.</li>
 </ul>
 <h2 id="content-security-policy">Content Security Policy<a class="headerlink" href="#content-security-policy" title="Permanent link">&para;</a></h2>
-<p>Django 6.0 and later provide built-in Content Security Policy (CSP) support. Enable <code>django.middleware.csp.ContentSecurityPolicyMiddleware</code> and configure <code>SECURE_CSP</code> to enforce a policy, or <code>SECURE_CSP_REPORT_ONLY</code> to monitor violations without blocking content. Follow <a href="https://docs.djangoproject.com/en/6.0/howto/csp/">Django's CSP configuration guide</a>. Earlier versions require a third-party library such as <code>django-csp</code> or configuration of HTTP response headers.</p>
+<p>Django 6.0 and later provide built-in Content Security Policy (CSP) support. Enable <code>django.middleware.csp.ContentSecurityPolicyMiddleware</code> and configure <code>SECURE_CSP</code> to enforce a policy, or <code>SECURE_CSP_REPORT_ONLY</code> to monitor violations without blocking content. Follow <a href="https://docs.djangoproject.com/en/6.1/howto/csp/">Django's CSP configuration guide</a>. Earlier versions require a third-party library such as <code>django-csp</code> or configuration of HTTP response headers.</p>
+<p>If the policy uses <a href="Content_Security_Policy_Cheat_Sheet.html#nonce-based">nonces</a> (<code>CSP.NONCE</code>):</p>
+<ul>
+<li>Add the <code>django.template.context_processors.csp</code> context processor, because <a href="https://docs.djangoproject.com/en/6.1/ref/csp/#nonce-usage">templates can only reach the nonce through it</a>. Django 6.1 and later <a href="https://docs.djangoproject.com/en/6.1/releases/6.1/#csp">warn when it is missing</a> with the <code>security.W027</code> system check.</li>
+<li>Put <code>nonce="{{ csp_nonce }}"</code> on inline <code>&lt;script&gt;</code> and <code>&lt;style&gt;</code> elements. In Django 6.1 and later, use the <code>{% csp_nonce_attr %}</code> tag for external <code>&lt;script&gt;</code> and <code>&lt;link&gt;</code> elements and for form media; the admin and other built-in templates <a href="https://docs.djangoproject.com/en/6.1/releases/6.1/#csp">add the nonce themselves</a> once the context processor is configured.</li>
+<li>Do not serve pages that carry a nonce from a full-page or CDN cache: <a href="https://docs.djangoproject.com/en/6.1/ref/csp/#nonce-generation-and-caching">a cached response reuses its nonce across users</a>, which defeats the nonce even though the page still appears to work.</li>
+</ul>
 <p>For more details:</p>
 <ul>
 <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html">OWASP Content Security Policy Cheat Sheet</a></li>
