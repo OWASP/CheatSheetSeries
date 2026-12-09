@@ -14,7 +14,7 @@ This cheat sheet will help users of the [OWASP Top Ten Proactive Controls 2024](
 
 [Credential Stuffing Prevention Cheat Sheet](cheatsheets/Credential_Stuffing_Prevention_Cheat_Sheet.md)
 
-[Cross-Site_Request_Forgery_Prevention_Cheat_Sheet](cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.md)
+[Cross-Site Request Forgery Prevention Cheat Sheet](cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.md)
 
 [DotNet Security Cheat Sheet (Authorization)](cheatsheets/DotNet_Security_Cheat_Sheet.md#authorization)
 
@@ -62,7 +62,9 @@ This cheat sheet will help users of the [OWASP Top Ten Proactive Controls 2024](
 
 [DOM based XSS Prevention Cheat Sheet](cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.md)
 
-[DotNet Security Cheat Sheet (Output Encoding)](cheatsheets/DotNet_Security_Cheat_Sheet.md#cross-site-scripting-xss)
+[DotNet Security Cheat Sheet (Cross-Site Scripting)](cheatsheets/DotNet_Security_Cheat_Sheet.md#cross-site-scripting-xss)
+
+[Ruby on Rails Cheat Sheet (XSS)](cheatsheets/Ruby_on_Rails_Cheat_Sheet.md#cross-site-scripting-xss)
 
 [Injection Prevention Cheat Sheet](cheatsheets/Injection_Prevention_Cheat_Sheet.md)
 
@@ -118,13 +120,9 @@ This cheat sheet will help users of the [OWASP Top Ten Proactive Controls 2024](
 
 ## [C6. Keep your Components Secure](https://top10proactive.owasp.org/archive/2024/the-top-10/c6-use-secure-dependencies/)
 
-[DotNet Security Cheat Sheet (Cross-Site Scripting)](cheatsheets/DotNet_Security_Cheat_Sheet.md#cross-site-scripting-xss)
-
 [FastAPI Security Cheat Sheet](cheatsheets/FastAPI_Security_Cheat_Sheet.md)
 
 [Ruby on Rails Cheat Sheet (Tools)](cheatsheets/Ruby_on_Rails_Cheat_Sheet.md#tools)
-
-[Ruby on Rails Cheat Sheet (XSS)](cheatsheets/Ruby_on_Rails_Cheat_Sheet.md#cross-site-scripting-xss)
 
 [Vulnerable Dependency Management Cheat Sheet](cheatsheets/Vulnerable_Dependency_Management_Cheat_Sheet.md)
 
@@ -170,7 +168,7 @@ This cheat sheet will help users of the [OWASP Top Ten Proactive Controls 2024](
 
 [HTTP Strict Transport Security Cheat Sheet](cheatsheets/HTTP_Strict_Transport_Security_Cheat_Sheet.md)
 
-[Cross-Site_Request_Forgery_Prevention_Cheat_Sheet](cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.md)
+[Cross-Site Request Forgery Prevention Cheat Sheet](cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.md)
 
 ## [C9. Implement Security Logging and Monitoring](https://top10proactive.owasp.org/archive/2024/the-top-10/c9-security-logging-and-monitoring/)
 
