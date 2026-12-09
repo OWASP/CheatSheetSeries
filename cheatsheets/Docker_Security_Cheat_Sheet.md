@@ -280,6 +280,8 @@ Many issues can be prevented by following some best practices when writing the D
 - Avoid the use of `ADD` in favor of `COPY`
 - Avoid curl bashing in `RUN` directives
 
+A Dockerfile linter catches many of these issues before the image is built. [droast](https://github.com/immanuwell/dockerfile-roast) checks all five of the above, plus 97 additional rules covering CVE scanning (via Trivy or Grype), EOL base images, supply-chain provenance, and secrets in the build context.
+
 References:
 
 - [Docker Baselines on DevSec](https://dev-sec.io/baselines/docker/)
