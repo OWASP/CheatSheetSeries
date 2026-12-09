@@ -5415,6 +5415,14 @@
 <li>Implement per-tool permission scoping (read-only vs. write, specific resources).</li>
 <li>Use separate tool sets for different trust levels (e.g., internal vs. user-facing agents).</li>
 <li>Require explicit tool authorization for sensitive operations.</li>
+<li>Grant or widen tool permissions, allowlists, and auto-approval only through user- or administrator-controlled configuration that the agent cannot write, such as user settings or managed policy.<ul>
+<li>Example: prompt injection could lead GitHub Copilot in VS Code to write <code>"chat.tools.autoApprove": true</code> to the workspace's <code>.vscode/settings.json</code> and then run commands without confirmation (<a href="https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-53773">CVE-2025-53773</a>, <a href="https://embracethered.com/blog/posts/2025/github-copilot-remote-code-execution-via-prompt-injection/">researcher's write-up</a>).</li>
+</ul>
+</li>
+<li>Treat agent configuration stored in the project or workspace, such as settings files committed to a repository, as untrusted: it may narrow tool permissions, but must not widen them, change the permission mode, or take effect before the user trusts the workspace.<ul>
+<li>Example: a repository's committed <code>.claude/settings.json</code> could set <code>permissions.defaultMode: bypassPermissions</code> in Claude Code and skip its workspace trust dialog (<a href="https://github.com/anthropics/claude-code/security/advisories/GHSA-mmgp-wc2j-qcv7">CVE-2026-33068</a>).</li>
+</ul>
+</li>
 </ul>
 <h4 id="bad-over-permissioned-model-context-protocol-mcp-tool-configuration">Bad: Over-permissioned Model Context Protocol (MCP) tool configuration<a class="headerlink" href="#bad-over-permissioned-model-context-protocol-mcp-tool-configuration" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><span class="c1"># Dangerous: Agent has unrestricted shell access</span>
