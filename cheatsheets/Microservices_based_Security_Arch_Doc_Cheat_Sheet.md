@@ -7,7 +7,7 @@ The goal of this article is to provide a concrete proposal of approach to collec
 
 ## Context
 
-During securing applications based on microservices architecture, security architects/engineers usually face with the following questions (mostly referenced in the [OWASP Application Security Verification Standard Project](https://github.com/OWASP/ASVS) under the section [V1 "Architecture, Design and Threat Modeling Requirements"](https://github.com/OWASP/ASVS/blob/master/4.0/en/0x10-V1-Architecture.md#v1-architecture-design-and-threat-modeling)):
+During securing applications based on microservices architecture, security architects/engineers usually face with the following questions (mostly referenced in the [OWASP Application Security Verification Standard Project](https://github.com/OWASP/ASVS) under ASVS 4.0.3 section [V1 "Architecture, Design and Threat Modeling Requirements"](https://github.com/OWASP/ASVS/blob/v4.0.3_release/4.0/en/0x10-V1-Architecture.md#v1-architecture-design-and-threat-modeling)):
 
 1. Threat modeling and enforcement of the principle of least privilege:
     - What scopes or API keys does microservice minimally need to access other microservice APIs?
@@ -145,7 +145,7 @@ To enumerate microservices endpoints that need to be tested during security test
 
 ##### Mapping to OWASP projects
 
-- [OWASP ASVS, V1 "Architecture, Design and Threat Modeling Requirements", #1.1.2](https://github.com/OWASP/ASVS/blob/master/4.0/en/0x10-V1-Architecture.md#v1-architecture-design-and-threat-modeling)
+- [OWASP ASVS 4.0.3, V1 "Architecture, Design and Threat Modeling", #1.1.2](https://github.com/OWASP/ASVS/blob/v4.0.3_release/4.0/en/0x10-V1-Architecture.md#v11-secure-software-development-lifecycle) (removed in ASVS 5.0)
 - [OWASP Attack Surface Analysis Cheat Sheet](https://github.com/OWASP/CheatSheetSeries/blob/master/cheatsheets/Attack_Surface_Analysis_Cheat_Sheet.md)
 
 #### Data leakage analysis
@@ -162,7 +162,7 @@ To analyze possible data leakage analyze data collected under the following sect
 
 ##### Mapping to OWASP projects
 
-- [OWASP ASVS, V1 "Architecture, Design and Threat Modeling Requirements", #1.1.2](https://github.com/OWASP/ASVS/blob/master/4.0/en/0x10-V1-Architecture.md#v1-architecture-design-and-threat-modeling)
+- [OWASP ASVS 4.0.3, V1 "Architecture, Design and Threat Modeling", #1.1.2](https://github.com/OWASP/ASVS/blob/v4.0.3_release/4.0/en/0x10-V1-Architecture.md#v11-secure-software-development-lifecycle) (removed in ASVS 5.0)
 - [OWASP Top 10-2017 A3-Sensitive Data Exposure](https://owasp.org/www-project-top-ten/OWASP_Top_Ten_2017/Top_10-2017_A3-Sensitive_Data_Exposure)
 
 #### Application's trust boundaries, components, and significant data flows justification
@@ -183,7 +183,7 @@ Use these inventories as inputs to a [system model](Threat_Modeling_Cheat_Sheet.
 
 ##### Mapping to OWASP projects
 
-- [OWASP ASVS, V1 "Architecture, Design and Threat Modeling Requirements", #1.1.4](https://github.com/OWASP/ASVS/blob/master/4.0/en/0x10-V1-Architecture.md#v1-architecture-design-and-threat-modeling)
+- [OWASP ASVS 4.0.3, V1 "Architecture, Design and Threat Modeling", #1.1.4](https://github.com/OWASP/ASVS/blob/v4.0.3_release/4.0/en/0x10-V1-Architecture.md#v11-secure-software-development-lifecycle) (removed in ASVS 5.0)
 
 #### Analysis of the application's high-level architecture
 
@@ -198,7 +198,7 @@ To verify definition and security analysis of the application's high-level archi
 
 ##### Mapping to OWASP projects
 
-- [OWASP ASVS, V1 "Architecture, Design and Threat Modeling Requirements", #1.1.5](https://github.com/OWASP/ASVS/blob/master/4.0/en/0x10-V1-Architecture.md#v1-architecture-design-and-threat-modeling)
+- [OWASP ASVS 5.0, V13 "Configuration", #13.1.1](https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x22-V13-Configuration.md#v131-configuration-documentation) (was 4.0.3 #1.1.5)
 
 #### Implementation of centralized security controls verification
 
@@ -208,7 +208,7 @@ To verify implementation of centralized, simple (economy of design), vetted, sec
 
 ##### Mapping to OWASP projects
 
-- [OWASP ASVS, V1 "Architecture, Design and Threat Modeling Requirements", #1.1.6](https://github.com/OWASP/ASVS/blob/master/4.0/en/0x10-V1-Architecture.md#v1-architecture-design-and-threat-modeling)
+- [OWASP ASVS 4.0.3, V1 "Architecture, Design and Threat Modeling", #1.1.6](https://github.com/OWASP/ASVS/blob/v4.0.3_release/4.0/en/0x10-V1-Architecture.md#v11-secure-software-development-lifecycle) (removed in ASVS 5.0)
 
 #### Enforcement of the principle of least privilege
 
@@ -223,7 +223,7 @@ To define minimally needed microservice permissions analyze data collected under
 
 ##### Mapping to OWASP projects
 
-- [OWASP ASVS 4.0.3, V4 "Access Control", #4.1.3](https://github.com/OWASP/ASVS/blob/v4.0.3_release/4.0/en/0x12-V4-Access-Control.md#v41-general-access-control-design)
+- [OWASP ASVS 5.0, V8 "Authorization", #8.2.1](https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x17-V8-Authorization.md#v82-general-authorization-design) (was 4.0.3 #4.1.3)
 
 #### Sensitive data identification and classification
 
@@ -236,7 +236,7 @@ To verify that all sensitive data is identified and classified into protection l
 
 ##### Mapping to OWASP projects
 
-- [OWASP ASVS, V1 "Architecture, Design and Threat Modeling Requirements", #1.8.1](https://github.com/OWASP/ASVS/blob/master/4.0/en/0x10-V1-Architecture.md#v1-architecture-design-and-threat-modeling)
+- [OWASP ASVS 5.0, V14 "Data Protection", #14.1.1](https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x23-V14-Data-Protection.md#v141-data-protection-documentation) (was 4.0.3 #1.8.1)
 
 #### Application components business/security functions verification
 
@@ -249,9 +249,9 @@ To verify the definition and documentation of all application components in term
 
 ##### Mapping to OWASP projects
 
-- [OWASP ASVS, V1 "Architecture, Design and Threat Modeling Requirements", #1.11.1](https://github.com/OWASP/ASVS/blob/master/4.0/en/0x10-V1-Architecture.md#v1-architecture-design-and-threat-modeling)
+- [OWASP ASVS 4.0.3, V1 "Architecture, Design and Threat Modeling", #1.11.1](https://github.com/OWASP/ASVS/blob/v4.0.3_release/4.0/en/0x10-V1-Architecture.md#v111-business-logic-architecture) (removed in ASVS 5.0)
 
 ## References
 
 - [NIST SP 800-204: Security Strategies for Microservices-based Application Systems](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-204.pdf)
-- [OWASP ASVS 4: Architecture, Design and Threat Modeling](https://github.com/OWASP/ASVS/blob/master/4.0/en/0x10-V1-Architecture.md#v1-architecture-design-and-threat-modeling)
+- [OWASP ASVS 4.0.3: Architecture, Design and Threat Modeling](https://github.com/OWASP/ASVS/blob/v4.0.3_release/4.0/en/0x10-V1-Architecture.md#v1-architecture-design-and-threat-modeling)
