@@ -61,7 +61,7 @@ This section covers how a secret is encrypted and how you can manage the keys fo
 
 Server-side encryption of secrets ensures that the cloud provider takes care of the encryption of the secret in storage. The secret is then safeguarded against compromise while at rest. Encryption at rest often does not require additional work other than selecting the key to encrypt it with (see [Bring Your Own Key versus Cloud Provider Key](#bring-your-own-key-versus-cloud-provider-key)). However, when you submit the secret to another service, it will no longer be encrypted. It is decrypted before sharing with the intended service or human user.
 
-Encrypt secrets at the producer so only the intended consumer can decrypt them. Classical public-key encryption, such as RSA or elliptic-curve OpenPGP keys, does not protect recorded ciphertext against future quantum decryption, so deliver long-lived secrets through a post-quantum protected channel (see the [Post-Quantum Cryptography Cheat Sheet](Post_Quantum_Cryptography_Cheat_Sheet.md)).
+Encrypt secrets at the producer so only the intended consumer can decrypt them. Where both endpoints support post-quantum Open Pretty Good Privacy (OpenPGP), use the composite ML-KEM encryption keys in [RFC 9980](https://www.rfc-editor.org/rfc/rfc9980.html). If either endpoint requires classical OpenPGP, assume recorded ciphertext can be retained for later decryption and deliver long-lived secrets through a post-quantum protected channel.
 
 ### Bring Your Own Key versus Cloud Provider Key
 
