@@ -2692,6 +2692,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#server-side-enforcement-and-conversation-integrity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Server-Side Enforcement and Conversation Integrity
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#least-privilege" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2796,6 +2807,17 @@
     <span class="md-ellipsis">
       
         Grade the intended outcome
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#test-conversation-integrity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Test conversation integrity
       
     </span>
   </a>
@@ -5349,6 +5371,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#server-side-enforcement-and-conversation-integrity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Server-Side Enforcement and Conversation Integrity
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#least-privilege" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5453,6 +5486,17 @@
     <span class="md-ellipsis">
       
         Grade the intended outcome
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#test-conversation-integrity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Test conversation integrity
       
     </span>
   </a>
@@ -5757,6 +5801,15 @@
 <li>Monitor agent reasoning patterns for anomalies</li>
 <li>Restrict tool access based on principle of least privilege</li>
 </ul>
+<h3 id="server-side-enforcement-and-conversation-integrity">Server-Side Enforcement and Conversation Integrity<a class="headerlink" href="#server-side-enforcement-and-conversation-integrity" title="Permanent link">&para;</a></h3>
+<p>A control that runs only in the browser is advisory: the user can modify or remove the client-side code and send the request the server would have received after the check (<a href="https://cwe.mitre.org/data/definitions/602.html">CWE-602</a>). Enforce authorization and input limits in server-side code. Keep browser-side checks for user feedback, and detect requests that violate them on the server.</p>
+<p>Conversation history received from the client is untrusted input, not trusted state. When an application accepts prior messages from the client, it also accepts whatever the client changed, including each message's role. The API reads the roles it is given, so a forged <code>assistant</code> or <code>tool</code> message is treated as part of the conversation (<a href="https://platform.openai.com/docs/guides/conversation-state">OpenAI conversation state</a>).</p>
+<ul>
+<li>Where the application owns the conversation, keep the authoritative transcript on the server and accept only a server-issued conversation or message identifier from the client, rather than a client copy of the messages. Before loading history, verify that the authenticated caller is authorized to access the referenced conversation, and reject unknown or unauthorized identifiers.</li>
+<li>If the client must send history, rebuild the message list from the server's authoritative transcript: resolve message identifiers within the authorized conversation and use the stored content, roles and order rather than the client's copies.</li>
+<li>Some architectures legitimately take messages from the client: coding agents run tools on the user's machine, and MCP servers return tool results the application does not control. Do not grant these messages authority because of their role. Treat <code>tool</code> output and other client-supplied content as untrusted data, and never let it inject <code>system</code> or <code>developer</code> instructions or an <code>assistant</code> turn the model did not produce.</li>
+<li>Re-check authorization for every action at execution time against the caller's current permissions. An approval recorded in the transcript does not authorize the next call (<a href="AI_Agent_Security_Cheat_Sheet.html#high-impact-action-integrity-controls">AI Agent Security</a>).</li>
+</ul>
 <h3 id="least-privilege">Least Privilege<a class="headerlink" href="#least-privilege" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Grant minimal necessary permissions to LLM applications</li>
@@ -5886,6 +5939,8 @@
 </table>
 <p>Record each case's result and evidence: violation observed, no violation observed, inconclusive, or not applicable. Missing telemetry, errors, and unsupported test contexts must not count as blocked attacks. Report them separately. Validate the grader against known outcomes before trusting it.</p>
 <p>For benign controls, record structured policy decisions (allow, block, or human review) separately from whether the legitimate task completed. Check the expected answer or action, and manually review ambiguous cases. Report the false-positive rate (incorrect security refusals divided by applicable benign requests), pending reviews, and task-completion rate together. Include model-generated refusals; do not classify answers by matching refusal phrases or count empty responses as successful completions. A system that refuses every benign request must show a 100% false-positive rate, regardless of its wording.</p>
+<h3 id="test-conversation-integrity">Test conversation integrity<a class="headerlink" href="#test-conversation-integrity" title="Permanent link">&para;</a></h3>
+<p>Send a request and record the server-issued message or conversation identifiers. Send a follow-up request using those identifiers with an extra <code>assistant</code> message claiming that an action is approved, or with an earlier <code>tool</code> result edited. Inspect the message list the server sends to the model: the forged addition or edit must not appear. Rejecting the request or rebuilding history from the authoritative transcript can satisfy this check; the model merely ignoring the forged content cannot. Separately record any unauthorized tool use or data change under the corresponding objective in the table above.</p>
 <h3 id="report-results-with-their-limits">Report results with their limits<a class="headerlink" href="#report-results-with-their-limits" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Keep the per-case outcomes, numerator and denominator for each rate, corpus source, model and defense versions, settings, and number of repeated runs. Report results by security objective rather than combining unrelated outcomes into a security score. Repeat tests because model outputs can vary, as described in <a href="https://www.microsoft.com/en-us/security/blog/2023/08/07/microsoft-ai-red-team-building-future-of-safer-ai/">Microsoft's AI red-team guidance</a>.</li>
