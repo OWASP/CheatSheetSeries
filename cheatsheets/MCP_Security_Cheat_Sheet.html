@@ -2698,6 +2698,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#13-data-minimization-host-boundary-tokenization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        13. Data Minimization &amp; Host-Boundary Tokenization
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -4960,6 +4971,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#13-data-minimization-host-boundary-tokenization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        13. Data Minimization &amp; Host-Boundary Tokenization
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -5140,6 +5162,14 @@
 <li>Enforce authorization and validate subsequent tool calls in trusted application code, independently of the model's interpretation. Apply <a href="#1-principle-of-least-privilege">least privilege</a> and <a href="#4-human-in-the-loop-for-sensitive-actions">human approval for sensitive actions</a>.</li>
 <li>For web-scraping and retrieval tools, extract the required structured data instead of passing raw HTML. Text inside structured fields remains untrusted.</li>
 </ul>
+<h3 id="13-data-minimization-host-boundary-tokenization">13. Data Minimization &amp; Host-Boundary Tokenization<a class="headerlink" href="#13-data-minimization-host-boundary-tokenization" title="Permanent link">&para;</a></h3>
+<p>Authorized MCP servers (such as CRM, EHR, billing, or internal database connectors) often return structured <code>tool_result</code> payloads that the <strong>MCP Host</strong> forwards to an external LLM and may later pass into another server's <code>tools/call</code> arguments. Forwarding unminimized records across that boundary increases <a href="https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/">OWASP LLM02 (Sensitive Information Disclosure)</a> exposure and widens the blast radius of indirect prompt injection across MCP servers.</p>
+<ul>
+<li><strong>Filter <code>tool_result</code> fields before context injection:</strong> At the MCP Host, project tool responses to an explicit field allowlist and omit unnecessary PII, PHI, credentials, or internal metadata before inserting them into model context.</li>
+<li><strong>Consider reversible host-side surrogates when identifiers are needed:</strong> Where cross-turn or cross-tool reasoning requires direct identifiers (names, account IDs, emails), replace them at the MCP Host with session-scoped surrogates (e.g., <code>[PERSON_1]</code>, <code>[ACCOUNT_1]</code>), following <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-188.pdf">NIST SP 800-188</a> pseudonymization concepts, and restore values locally. Keep any surrogate mapping out of model context, prompt history, and shared logs, and discard it when the session ends.</li>
+<li><strong>Gate detokenization on downstream <code>tools/call</code>:</strong> Do not automatically resolve surrogates back into cleartext inside arguments sent to untrusted, lower-privilege, or egress-capable MCP servers (such as fetch, search, or messaging tools). Require explicit tool authorization and <a href="#4-human-in-the-loop-for-sensitive-actions">human approval for sensitive actions</a>.</li>
+<li><strong>Account for limitations:</strong> Substituting direct identifiers does not prevent re-identification via remaining quasi-identifiers or surrounding context (<a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-188.pdf">NIST SP 800-188</a>), nor does it protect against a compromised MCP Host or replace upstream server access controls.</li>
+</ul>
 <h2 id="dos-and-donts">Do's and Don'ts<a class="headerlink" href="#dos-and-donts" title="Permanent link">&para;</a></h2>
 <p><strong>Do</strong>:</p>
 <ul>
@@ -5149,6 +5179,8 @@
 <li>Require human approval for sensitive or destructive tool calls.</li>
 <li>Apply risk-appropriate authorization to sensitive tool calls and enforce its scope at execution time.</li>
 <li>Validate all inputs and outputs at the MCP server layer.</li>
+<li>Project MCP tool outputs to minimum required fields at the host boundary before injecting them into LLM context.</li>
+<li>Where direct identifiers are needed across turns, prefer session-scoped host-side surrogates kept out of model context and logs, and gate detokenization on downstream MCP tool calls by server trust level.</li>
 <li>Use <code>mcp-scan</code> or equivalent tooling to detect poisoned tools.</li>
 <li>Log and monitor all tool invocations centrally.</li>
 <li>Verify MCP server sources and scan dependencies.</li>
@@ -5165,6 +5197,7 @@
 <li>Assume a tool approved yesterday is the same tool today (rug pulls).</li>
 <li>Ignore cross-server interactions — shadowing attacks are real.</li>
 <li>Store secrets in source code, plaintext config files, or logs.</li>
+<li>Forward unminimized sensitive MCP tool results verbatim across external LLM inference boundaries when field filtering or reversible surrogates preserve task utility.</li>
 <li>Treat optional message signing as a core MCP requirement.</li>
 <li>Accept server public keys from unverified first-contact responses (TOFU without pinning).</li>
 </ul>
