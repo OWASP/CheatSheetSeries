@@ -1710,10 +1710,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#harden-all-javaioobjectinputstream-usage-with-an-agent" class="md-nav__link">
+  <a href="#use-jdk-serialization-filtering-jep-290-and-jep-415" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Harden All java.io.ObjectInputStream Usage with an Agent
+        Use JDK Serialization Filtering (JEP 290 and JEP 415)
       
     </span>
   </a>
@@ -1838,17 +1838,6 @@
         
       </ul>
     </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#mitigation-toolslibraries" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Mitigation Tools/Libraries
-      
-    </span>
-  </a>
   
 </li>
       
@@ -5081,10 +5070,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#harden-all-javaioobjectinputstream-usage-with-an-agent" class="md-nav__link">
+  <a href="#use-jdk-serialization-filtering-jep-290-and-jep-415" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Harden All java.io.ObjectInputStream Usage with an Agent
+        Use JDK Serialization Filtering (JEP 290 and JEP 415)
       
     </span>
   </a>
@@ -5213,17 +5202,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#mitigation-toolslibraries" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Mitigation Tools/Libraries
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#detection-tools" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5301,6 +5279,7 @@
 <ul>
 <li>Configure <a href="https://docs.oracle.com/en/java/javase/17/core/serialization-filtering1.html">serialization filters</a> with an application-specific class allowlist and resource limits before reading objects.</li>
 <li>If maintaining a <code>resolveClass()</code> override, account for its <a href="#harden-your-own-javaioobjectinputstream">limitations below</a>; class checks alone do not bound resource consumption.</li>
+<li>On Java 17 and later, use a <a href="https://openjdk.org/jeps/415">JEP 415 context-specific filter factory</a> when multiple components or third-party libraries create deserialization streams.</li>
 </ul>
 <h4 id="clear-box-review_2">Clear-box Review<a class="headerlink" href="#clear-box-review_2" title="Permanent link">&para;</a></h4>
 <p>Be aware of the following Java API uses for potential serialization vulnerability.</p>
@@ -5362,24 +5341,22 @@
 <span class="p">}</span>
 </code></pre></div>
 <p>Use <a href="https://docs.oracle.com/en/java/javase/17/core/serialization-filtering1.html">serialization filtering</a> to combine a class allowlist with limits on graph depth, references, array lengths, and stream bytes. Also bound the serialized input size separately: filters are not called for concretely encoded strings or primitives. Filtering does not make arbitrary untrusted deserialization safe.</p>
-<p>More complete implementations of this approach have been proposed by various community members:</p>
+<p>If you maintain legacy <code>ObjectInputStream</code> subclassing code, <a href="https://commons.apache.org/proper/commons-io/javadocs/api-2.5/org/apache/commons/io/serialization/ValidatingObjectInputStream.html">Apache Commons IO <code>ValidatingObjectInputStream</code></a> provides a <code>resolveClass()</code>-based allowlist wrapper, though built-in <a href="https://docs.oracle.com/en/java/javase/21/core/serialization-filtering1.html">JDK serialization filtering</a> is preferred.</p>
+<h4 id="use-jdk-serialization-filtering-jep-290-and-jep-415">Use JDK Serialization Filtering (JEP 290 and JEP 415)<a class="headerlink" href="#use-jdk-serialization-filtering-jep-290-and-jep-415" title="Permanent link">&para;</a></h4>
+<p>Rather than subclassing every stream or relying on reactive gadget-class denylists, configure built-in JDK serialization filtering. Reactive denylists are insufficient as a primary defense because any serializable class on the application, dependency, or JDK classpath whose deserialization triggers side effects can form a new gadget chain.</p>
 <ul>
-<li><a href="https://github.com/ikkisoft/SerialKiller">NibbleSec</a> - a library that allows creating lists of classes that are allowed to be deserialized</li>
-<li><a href="https://www.ibm.com/developerworks/library/se-lookahead/">IBM</a> - the seminal protection, written years before the most devastating exploitation scenarios were envisioned.</li>
-<li><a href="https://commons.apache.org/proper/commons-io/javadocs/api-2.5/org/apache/commons/io/serialization/ValidatingObjectInputStream.html">Apache Commons IO classes</a></li>
+<li><strong>Use JEP 290 (<code>ObjectInputFilter</code>) for allowlists and resource limits:</strong> <a href="https://openjdk.org/jeps/290">JEP 290</a> introduced <a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/ObjectInputFilter.html"><code>ObjectInputFilter</code></a> for both per-stream filtering (<code>ObjectInputStream.setObjectInputFilter</code>) and static JVM-wide filtering (<code>-Djdk.serialFilter</code>, <code>conf/security/java.security</code>, or <code>ObjectInputFilter.Config.setSerialFilter</code>). Prefer application-specific <a href="https://docs.oracle.com/en/java/javase/21/core/allow-lists-and-reject-lists.html">allowlists</a> paired with resource limits (<code>maxdepth</code>, <code>maxrefs</code>, <code>maxbytes</code>, and <code>maxarray</code>), which are evaluated before class patterns. Explicitly reject unmatched classes because pattern filters leave them <code>UNDECIDED</code> (allowed by default): on Java 9–16, end pattern filters with <code>!*</code> or write a custom filter that explicitly returns <code>Status.REJECTED</code> for unmatched classes; on Java 17+, <code>ObjectInputFilter.rejectUndecidedClass()</code> can wrap a filter to map <code>UNDECIDED</code> class results to <code>REJECTED</code>.</li>
+<li><strong>Use JEP 415 filter factories (Java 17+) for context-specific policies:</strong> A single static global allowlist does not scale cleanly to multi-library applications (often becoming overly permissive or breaking legitimate callers), and per-stream calls do not cover <code>ObjectInputStream</code> instances opened inside third-party libraries. <a href="https://openjdk.org/jeps/415">JEP 415</a> adds JVM-wide filter factories (<code>-Djdk.serialFilterFactory</code> or <code>ObjectInputFilter.Config.setSerialFilterFactory</code>) invoked whenever any stream is constructed or updated. Filter factories provide a selection and composition mechanism, not secure default policies. Note that <code>ObjectInputFilter.merge()</code> (Java 17+) is not an intersection of allowlists: <code>REJECTED</code> from either filter yields <code>REJECTED</code>, otherwise <code>ALLOWED</code> from either filter yields <code>ALLOWED</code>, and otherwise the result is <code>UNDECIDED</code>. Consequently, an <code>ALLOWED</code> result from a context-specific filter overrides an <code>UNDECIDED</code> result from another filter. Calling <code>merge()</code> alone does not guarantee secure composition—design the filter factory deliberately so mandatory restrictions cannot be bypassed by a more permissive context-specific or stream-specific filter.</li>
+<li><strong>Check Java version compatibility:</strong> The standard <code>java.io.ObjectInputFilter</code> API applies from <strong>Java 9+</strong>, while JEP 415 filter factories and helper methods such as <code>ObjectInputFilter.merge()</code> and <code>ObjectInputFilter.rejectUndecidedClass()</code> require <strong>Java 17+</strong>. Java 8 (<code>8u121+</code>) received a backport supporting <code>jdk.serialFilter</code> and an internal <code>sun.misc.ObjectInputFilter</code> API documented in the <a href="https://docs.oracle.com/javase/8/docs/technotes/guides/serialization/filters/serialization-filtering.html">Java SE 8 Serialization Filtering guide</a>; do not imply or assume that standard Java 9+ APIs or Java 17 JEP 415 capabilities are available on Java 8.</li>
+<li><strong>Account for filter limitations:</strong><ul>
+<li>Application-specific serialization filtering is <strong>not enabled by default</strong> (the JDK enables built-in starting-point filters only for RMI Registry, RMI Distributed Garbage Collector, and JMX).</li>
+<li>Filtering does <strong>not</strong> make deserializing arbitrary untrusted Java data safe; allowed classes can still contain unsafe deserialization callbacks, such as <code>readObject()</code> or <code>readResolve()</code>.</li>
+<li>Primitives and concretely encoded <code>String</code> values do not trigger class filtering (though arrays trigger checks with array type and length), and subsequent instances of an already-checked class are not necessarily rechecked by class.</li>
+<li><a href="https://docs.oracle.com/en/java/javase/21/core/creating-pattern-based-filters.html">Pattern-based filters</a> are stateless, cannot vary <code>maxarray</code> per element type, treat whitespace as significant, and do not match interfaces implemented by deserialized classes unless those interfaces are explicitly referenced in the stream.</li>
+<li>Global filters and filter factories are configured once per JVM lifetime; <code>System.setProperty</code> after <code>ObjectInputFilter.Config</code> initialization has no effect, and invalid configuration causes <code>IllegalStateException</code> on stream creation.</li>
 </ul>
-<h4 id="harden-all-javaioobjectinputstream-usage-with-an-agent">Harden All java.io.ObjectInputStream Usage with an Agent<a class="headerlink" href="#harden-all-javaioobjectinputstream-usage-with-an-agent" title="Permanent link">&para;</a></h4>
-<p>As mentioned above, the <code>java.io.ObjectInputStream</code> class is used to deserialize objects. It's possible to harden its behavior by subclassing it. However, if you don't own the code or can't wait for a patch, using an agent to weave in hardening to <code>java.io.ObjectInputStream</code> is the best solution.</p>
-<p>Globally changing <code>ObjectInputStream</code> is only safe for block-listing known malicious types, because it's not possible to know for all applications what the expected classes to be deserialized are. Fortunately, there are very few classes needed in the denylist to be safe from all the known attack vectors, today.</p>
-<p>It's inevitable that more "gadget" classes will be discovered that can be abused. However, there is an incredible amount of vulnerable software exposed today, in need of a fix. In some cases, "fixing" the vulnerability may involve re-architecting messaging systems and breaking backwards compatibility as developers move towards not accepting serialized objects.</p>
-<p>To enable these agents, simply add a new JVM parameter:</p>
-<div class="highlight"><pre><span></span><code>-javaagent:name-of-agent.jar
-</code></pre></div>
-<p>Agents taking this approach have been released by various community members:</p>
-<ul>
-<li><a href="https://github.com/Contrast-Security-OSS/contrast-rO0">rO0 by Contrast Security</a></li>
+</li>
 </ul>
-<p>A similar, but less scalable approach would be to manually patch and bootstrap your JVM's ObjectInputStream. Guidance on this approach is available <a href="https://github.com/wsargent/paranoid-java-serialization">here</a>.</p>
 <h4 id="other-deserialization-libraries-and-formats">Other Deserialization Libraries and Formats<a class="headerlink" href="#other-deserialization-libraries-and-formats" title="Permanent link">&para;</a></h4>
 <p>While the advice above is focused on <a href="https://docs.oracle.com/javase/7/docs/api/java/io/Serializable.html">Java's Serializable format</a>, there are a number of other libraries
 that use other formats for deserialization. Many of these libraries may have similar security
@@ -5506,12 +5483,6 @@ deserialization of any class (<a href="https://bitbucket.org/snakeyaml/snakeyaml
 <p>Many applications rely on a <a href="https://en.wikipedia.org/wiki/Data_transfer_object">data-transfer object pattern</a> that involves creating a separate domain of objects for the explicit purpose data transfer. Of course, it's still possible that the application will make security mistakes after a pure data object is parsed.</p>
 <h3 id="only-deserialize-signed-data">Only Deserialize Signed Data<a class="headerlink" href="#only-deserialize-signed-data" title="Permanent link">&para;</a></h3>
 <p>If the application knows before deserialization which messages will need to be processed, they could sign them as part of the serialization process. The application could then to choose not to deserialize any message which didn't have an authenticated signature.</p>
-<h2 id="mitigation-toolslibraries">Mitigation Tools/Libraries<a class="headerlink" href="#mitigation-toolslibraries" title="Permanent link">&para;</a></h2>
-<ul>
-<li><a href="https://github.com/ikkisoft/SerialKiller">Java secure deserialization library</a></li>
-<li><a href="https://github.com/cschneider4711/SWAT">SWAT - tool for creating allowlists</a></li>
-<li><a href="https://github.com/kantega/notsoserial">NotSoSerial</a></li>
-</ul>
 <h2 id="detection-tools">Detection Tools<a class="headerlink" href="#detection-tools" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="https://github.com/GrrrDog/Java-Deserialization-Cheat-Sheet">Java deserialization cheat sheet aimed at pen testers</a></li>
@@ -5520,7 +5491,6 @@ deserialization of any class (<a href="https://bitbucket.org/snakeyaml/snakeyaml
 <li><a href="https://github.com/frohoff/ysoserial">Java de-serialization tool</a></li>
 <li><a href="https://github.com/pwntester/ysoserial.net">.Net payload generator</a></li>
 <li><a href="https://github.com/federicodotta/Java-Deserialization-Scanner/releases">Burp Suite extension</a></li>
-<li><a href="https://github.com/ikkisoft/SerialKiller">Java secure deserialization library</a></li>
 <li><a href="https://github.com/mbechler/serianalyzer">Serianalyzer is a static bytecode analyzer for deserialization</a></li>
 <li><a href="https://github.com/mbechler/marshalsec">Payload generator</a></li>
 <li><a href="https://github.com/modzero/modjoda">Android Java Deserialization Vulnerability Tester</a></li>
@@ -5535,7 +5505,8 @@ deserialization of any class (<a href="https://bitbucket.org/snakeyaml/snakeyaml
 </ul>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <ul>
-<li><a href="https://docs.oracle.com/en/java/javase/17/core/serialization-filtering1.html">Oracle Java 17: Serialization Filtering</a></li>
+<li><a href="https://docs.oracle.com/en/java/javase/21/core/serialization-filtering1.html">Oracle Java 21: Serialization Filtering</a></li>
+<li><a href="https://openjdk.org/jeps/415">OpenJDK JEP 415: Context-Specific Deserialization Filters</a></li>
 <li><a href="https://learn.microsoft.com/en-us/dotnet/standard/serialization/binaryformatter-security-guide">Microsoft: Deserialization Risks in Use of BinaryFormatter and Related Types</a></li>
 <li><a href="https://docs.python.org/3/library/pickle.html">Python: pickle Security Warning</a></li>
 </ul>
