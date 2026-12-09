@@ -120,8 +120,6 @@ Federation still requires protecting issued tokens and any client credentials. F
 
 Guidance on secrets used by pipelines lives in the [Secrets Management](CI_CD_Security_Cheat_Sheet.md#secrets-management) section of the CI/CD Security Cheat Sheet. In short: where possible, keep application runtime secrets out of the pipeline and let the deployed service fetch its own; authenticate pipelines with short-lived OIDC tokens through [workload identity federation](Workload_Identity_Federation_Cheat_Sheet.md) instead of stored keys; scope pipeline credentials to the job and stage that needs them; and alert on unusual secret access.
 
-[Sealed Secrets wraps its AES-256-GCM session key with RSA-OAEP](https://github.com/bitnami/sealed-secrets/blob/main/docs/developer/crypto.md). Treat ciphertext in Git history as long-lived: anyone with a clone can retain it for later decryption. Restrict repository read access and rotate the underlying secrets, including credentials still valid from older commits.
-
 ## 4 Cloud Providers
 
 Guidance on secrets in the cloud lives in the [Cloud Secrets Management Cheat Sheet](Cloud_Secrets_Management_Cheat_Sheet.md). In short: prefer a dedicated secrets manager over a general configuration store; decide between server-side and client-side encryption, and only bring your own key when your threat model requires it; scope IAM access to individual secrets and harden the wider IAM setup against privilege escalation; and plan for provider API limits.

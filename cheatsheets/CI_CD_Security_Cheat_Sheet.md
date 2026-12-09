@@ -99,7 +99,7 @@ When secrets are part of your CI/CD tooling (such as GitHub secrets, GitLab repo
 
 ##### Storing it in a secrets management system
 
-Pipelines can retrieve credentials dynamically from a dedicated secrets manager (see [Cloud Providers](Secrets_Management_Cheat_Sheet.md#4-cloud-providers) in the Secrets Management Cheat Sheet). When integrating pipelines with external secrets managers:
+Pipelines can retrieve credentials dynamically from a dedicated secrets manager (see [Choosing a Secret Management Service](Cloud_Secrets_Management_Cheat_Sheet.md#choosing-a-secret-management-service) in the Cloud Secrets Management Cheat Sheet). When integrating pipelines with external secrets managers:
 
 - **Avoid static bootstrap credentials**: Where both the CI/CD platform and the secrets store support it, authenticate pipeline runners using short-lived OpenID Connect (OIDC) tokens and workload identity federation (see the [Workload Identity Federation Cheat Sheet](Workload_Identity_Federation_Cheat_Sheet.md)), exchanging the pipeline's signed ID token for short-lived credentials from the target secrets store or cloud provider. This eliminates static cloud access keys from the CI/CD platform.
 - **Separate federation from secret access**: Token exchange establishes the workload's identity but does not automatically grant access to secrets. Separate the permission to exchange an OIDC token or impersonate an identity from distinct, least-privilege permissions required to access specific secrets for the active build or deployment stage. Scope CI/CD service accounts strictly to the required secrets or deployment targets, as described in [Least Privilege](#least-privilege).
@@ -113,6 +113,8 @@ The recommended approach avoids passing application runtime secrets through the 
 #### Pipeline Created Secrets
 
 When pipelines generate secrets during deployment, they can register them directly with a secrets manager or commit asymmetrically encrypted secrets to Git (the GitOps pattern). For example, with [Sealed Secrets](https://github.com/bitnami-labs/sealed-secrets#sealed-secrets-for-kubernetes), the `kubeseal` CLI encrypts a Kubernetes Secret into a `SealedSecret` custom resource using the cluster's public key. The encrypted resource is committed to Git, and an in-cluster Sealed Secrets controller uses its private key to decrypt the resource and create the standard Kubernetes Secret. In a GitOps workflow, encrypt secrets using environment-specific keys so only the designated environment's controller can decrypt them. Any pipeline-generated secrets must use cryptographically secure random generation and appropriate key lengths.
+
+[Sealed Secrets wraps its AES-256-GCM session key with RSA-OAEP](https://github.com/bitnami/sealed-secrets/blob/main/docs/developer/crypto.md). Treat ciphertext in Git history as long-lived: anyone with a clone can retain it for later decryption. Restrict repository read access and rotate the underlying secrets, including credentials still valid from older commits.
 
 #### Logging and Accounting of Secret Access
 
