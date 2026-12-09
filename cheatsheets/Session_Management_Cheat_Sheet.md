@@ -310,6 +310,14 @@ The shorter the session interval is, the lesser the time an attacker has to use 
 
 Both the idle and absolute timeout values are highly dependent on how critical the web application and its data are. Common idle timeouts ranges are 2-5 minutes for high-value applications and 15-30 minutes for low risk applications. Absolute timeouts depend on how long a user usually uses the application. If the application is intended to be used by an office worker for a full day, an appropriate absolute timeout range could be between 4 and 8 hours.
 
+These ranges are examples, not limits. [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b/aal/) sets upper bounds per authentication assurance level (AAL):
+
+- **AAL1**: the overall reauthentication timeout SHOULD be no more than 30 days. An inactivity timeout MAY be applied but is not required.
+- **AAL2**: the overall reauthentication timeout SHOULD be no more than 24 hours, and the inactivity timeout SHOULD be no more than 1 hour.
+- **AAL3**: the overall reauthentication timeout SHALL be no more than 12 hours, and the inactivity timeout SHOULD be no more than 15 minutes.
+
+Document the inactivity and absolute timeouts the application uses, and the reason for any value that goes past these bounds, as [ASVS 5.0 V7.1](https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md#v71-session-management-documentation) requires, and enforce both timeouts server-side as described in [ASVS 5.0 V7.3](https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md#v73-session-timeout).
+
 When a session expires, the web application must take active actions to invalidate the session on both sides, client and server. The latter is the most relevant and mandatory from a security perspective.
 
 For most session exchange mechanisms, client side actions to invalidate the session ID are based on clearing out the token value. For example, to invalidate a cookie it is recommended to provide an empty (or invalid) value for the session ID, and set the `Expires` (or `Max-Age`) attribute to a date from the past (in case a persistent cookie is being used): `Set-Cookie: id=; Expires=Friday, 17-May-03 18:45:00 GMT`
