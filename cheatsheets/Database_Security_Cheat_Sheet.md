@@ -26,7 +26,7 @@ Most database default configurations start with unencrypted network connections,
 
 - Configure the database to only allow encrypted connections.
 - Install a trusted digital certificate on the server.
-- The client application should connect using TLSv1.2+ with modern ciphers (e.g, AES-GCM or ChaCha20).
+- The client application should connect using TLSv1.2+ with modern ciphers (e.g, AES-GCM or ChaCha20). Prefer [TLS 1.3 with `X25519MLKEM768`](Transport_Layer_Security_Cheat_Sheet.md#set-the-appropriate-diffie-hellman-groups).
 - The client application should verify that the digital certificate is correct.
 
 The [Transport Layer Security Cheat Sheet](Transport_Layer_Security_Cheat_Sheet.md) contains further guidance on securely configuring TLS.

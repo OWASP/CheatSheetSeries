@@ -28,7 +28,7 @@ Forged deliveries are the headline threat: without verification, an attacker can
 ### Transport Security
 
 - Require HTTPS on every webhook endpoint and reject plain HTTP. A signature proves authenticity but does not encrypt the payload, so anyone on the network path can read an unencrypted delivery ([Standard Webhooks: Enforcing HTTPS](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md#enforcing-https)).
-- Enforce TLS 1.2 or higher with a certificate from a trusted CA. Large publishers already refuse anything weaker: [Stripe](https://docs.stripe.com/webhooks#receive-events-with-an-https-server) validates the subscriber's certificate and only negotiates TLS 1.2 and 1.3.
+- Enforce TLS 1.2 or higher with a certificate from a trusted CA, and prefer [TLS 1.3 with `X25519MLKEM768`](Transport_Layer_Security_Cheat_Sheet.md#set-the-appropriate-diffie-hellman-groups). Large publishers already refuse anything weaker: [Stripe](https://docs.stripe.com/webhooks#receive-events-with-an-https-server) validates the subscriber's certificate and only negotiates TLS 1.2 and 1.3.
 - As a publisher, verify the subscriber's certificate on every delivery. GitHub, which lets users turn this check off, [recommends leaving SSL verification enabled](https://docs.github.com/en/webhooks/using-webhooks/best-practices-for-using-webhooks#use-https-and-ssl-verification).
 - Protocol version and cipher suite configuration is covered in the [Transport Layer Security Cheat Sheet](Transport_Layer_Security_Cheat_Sheet.md).
 
@@ -119,7 +119,7 @@ When subscribers register their own callback URLs, an attacker registers an inte
 
 - Allowlist the scheme: accept `https://` only.
 - Block every non-public destination: resolve the hostname and reject any address that is not globally reachable, at minimum the deny-list in the [Server-Side Request Forgery Prevention Cheat Sheet](Server_Side_Request_Forgery_Prevention_Cheat_Sheet.md#deny-list-last-resort) including the IPv6 equivalents, plus internal hostnames such as `metadata.google.internal`. The IANA [IPv4](https://www.iana.org/assignments/iana-ipv4-special-registry) and [IPv6](https://www.iana.org/assignments/iana-ipv6-special-registry) special-purpose address registries include both globally reachable and non-globally-reachable ranges; consult each entry's Globally Reachable field.
-- Validate the address you actually connect to. Re-resolving the name just before the request does not close the DNS rebinding gap, because the HTTP client resolves it again when it connects and can receive a different answer. Either resolve once, validate the IP, and connect to that exact IP while sending the original hostname in the `Host` header and Server Name Indication (SNI), or validate inside the client's connect hook using the same lookup for validation and connection. The [DNS pinning guidance in the SSRF cheat sheet](Server_Side_Request_Forgery_Prevention_Cheat_Sheet.md#case-2---application-can-send-requests-to-any-external-ip-address-or-domain-name) covers this case.
+- Validate the address you actually connect to. Re-resolving the name just before the request does not close the DNS rebinding gap, because the HTTP client resolves it again when it connects and can receive a different answer. Either resolve once, validate the IP, and connect to that exact IP while sending the original hostname in the `Host` header and Server Name Indication (SNI), or validate inside the client's connect hook using the same lookup for validation and connection. The [DNS pinning guidance in the SSRF cheat sheet](Server_Side_Request_Forgery_Prevention_Cheat_Sheet.md#case-2-application-can-send-requests-to-any-external-ip-address-or-domain-name) covers this case.
 - Disable redirects, or apply the same checks to every redirect target. Stripe simply [treats redirect responses as failed deliveries](https://docs.stripe.com/webhooks#fix-http-status-codes).
 - Isolate delivery workers or their egress proxy in a network segment that cannot reach internal services, as recommended by [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md#server-side-request-forgery-ssrf). An egress proxy such as [Smokescreen](https://github.com/stripe/smokescreen) can enforce destination checks.
 
@@ -160,7 +160,7 @@ Stripe's and GitHub's best-practice pages ([Stripe](https://docs.stripe.com/webh
 
 | Control | Publisher | Subscriber |
 |---|---|---|
-| TLS 1.2 or higher with a trusted CA certificate | Yes | Yes |
+| Trusted CA certificate, [TLS 1.3 with `X25519MLKEM768`](Transport_Layer_Security_Cheat_Sheet.md#set-the-appropriate-diffie-hellman-groups) preferred (TLS 1.2 minimum) | Yes | Yes |
 | HMAC-SHA256 signature on every delivery | Sign | Verify with a constant-time comparison |
 | One secret per webhook, stored in a secrets manager | Yes | Yes |
 | Planned rotation with an overlap window | Sign with every active secret | Accept any matching signature |

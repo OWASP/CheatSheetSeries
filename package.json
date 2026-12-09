@@ -4,14 +4,14 @@
   "description": "OWASP CSS Project",
   "main": "index.js",
   "devDependencies": {
-    "markdownlint-cli": "^0.50.0",
-    "parse5": "8.0.1",
-    "textlint": "^15.8.0",
+    "markdownlint-cli": "^0.50.1",
+    "parse5": "8.1.1",
+    "textlint": "^16.1.4",
     "textlint-filter-rule-comments": "^1.2.2",
     "textlint-rule-terminology": "^5.2.12"
   },
   "scripts": {
-    "test": "npm run lint-markdown && npm run lint-terminology && npm run test:link-check && npm run test:workflow-approvals",
+    "test": "npm run lint-markdown && npm run lint-terminology && npm run test:link-check && npm run test:workflow-approvals && npm run test:citation-check && npm run test:generate-site",
     "test:link-check": "node --test tests/link-check/http-checker.test.js tests/link-check/corpus.test.js tests/link-check/cli.test.js tests/link-check/workflow-diagnostics.test.js tests/link-check/policy.test.js",
     "lint-terminology": "textlint ./cheatsheets/",
     "lint-terminology-fix": "textlint --fix ./cheatsheets/",
@@ -19,6 +19,8 @@
     "lint-markdown-fix": "markdownlint --fix ./ -c .markdownlint.json --ignore node_modules --ignore cheatsheets_excluded",
     "link-check": "node scripts/Check_Markdown_Links.js",
     "test:workflow-approvals": "node --test tests/pr-workflow-approvals.test.js",
+    "test:citation-check": "node --test tests/citation-check.test.js",
+    "test:generate-site": "node --test tests/generate-site.test.js",
     "check-pr-approvals": "node scripts/Check_PR_Workflow_Approvals.js"
   },
   "repository": {
@@ -38,6 +40,8 @@
     },
     "micromark-extension-math": {
       "katex": "^0.18.2"
-    }
+    },
+    "minimatch": "^11.0.10",
+    "glob": "^14.0.7"
   }
 }

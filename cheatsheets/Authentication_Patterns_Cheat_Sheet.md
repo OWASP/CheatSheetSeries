@@ -109,6 +109,8 @@ This consolidates authentication into a single enforcement point and removes per
 
 This pattern authenticates peers at the [network layer](https://en.wikipedia.org/wiki/Network_layer) (layer 3), inside the operating system kernel, using cryptographic identities attached to a node or host rather than to an application. Implementations are built on [IPsec](https://www.rfc-editor.org/rfc/rfc6071) or [WireGuard](https://www.wireguard.com/): the identity of a peer is bound to keys configured on each node, and every packet is cryptographically authenticated. Enforcement is transparent to applications, which makes it a good complement for securing traffic between workloads, but not a replacement for application-layer authentication.
 
+Where traffic confidentiality matters, add a random pre-shared key per peer pair to [WireGuard's Curve25519 handshake](https://www.wireguard.com/protocol/). Distribute it independently, protect it and rotate it. Its added confidentiality depends on keeping it secret. Peer identities still use Curve25519 keys, which the series [deprecates for standalone use](Post_Quantum_Cryptography_Cheat_Sheet.md#stage-2-prioritize-migration-work). Authenticate applications separately when they need independent identities. For IPsec, check both Internet Key Exchange (IKE) peers for post-quantum support and verify the negotiated exchange.
+
 ![Network-Layer (Node-Level) Authentication](../assets/Network_Layer_Authentication.png)
 
 ### Pros

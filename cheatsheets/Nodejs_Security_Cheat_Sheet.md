@@ -25,41 +25,21 @@ There are several recommendations to enhance security of your Node.js applicatio
 
 #### Set request size limits
 
-Buffering and parsing of request bodies can be a resource intensive task. If there is no limit on the size of requests, attackers can send requests with large request bodies that can exhaust server memory and/or fill disk space. You can limit the request body size for all requests using [raw-body](https://www.npmjs.com/package/raw-body).
+Buffering and parsing unconstrained incoming request bodies consumes server memory and CPU, which attackers can exploit to cause resource exhaustion and denial of service (DoS). In Node.js applications, configure request body parsers with explicit size limits tailored to the expected payload size and content type.
 
-```JavaScript
-const contentType = require('content-type')
-const express = require('express')
-const getRawBody = require('raw-body')
+In Express, configure size limits on specific routes using [Express API options](https://expressjs.com/en/5x/api/express/). Middleware runs in registration order: a global parser that reads the body first prevents a later route-specific parser from enforcing its limit. Remove or scope overlapping global parsers so the first parser handling each request enforces the intended endpoint limit:
 
-const app = express()
-
-app.use(function (req, res, next) {
-  if (!['POST', 'PUT', 'DELETE'].includes(req.method)) {
-    next()
-    return
-  }
-
-  getRawBody(req, {
-    length: req.headers['content-length'],
-    limit: '1kb',
-    encoding: contentType.parse(req).parameters.charset
-  }, function (err, string) {
-    if (err) return next(err)
-    req.text = string
-    next()
-  })
-})
+```javascript
+// Illustrative limits; configure thresholds appropriate for each route
+app.post('/json', express.json({ limit: '100kb' }), handler);
+app.post('/form', express.urlencoded({ extended: true, limit: '50kb' }), handler);
 ```
 
-However, fixing a request size limit for all requests may not be the correct behavior, since some requests may have a large payload in the request body, such as when uploading a file. Also, input with a JSON type is more dangerous than a multipart input, since parsing JSON is a blocking operation. Therefore, you should set request size limits for different content types. You can accomplish this very easily with express middleware as follows:
+When implementing request size limits, apply the following controls:
 
-```JavaScript
-app.use(express.urlencoded({ extended: true, limit: "1kb" }));
-app.use(express.json({ limit: "1kb" }));
-```
-
-It should be noted that attackers can change the `Content-Type` header of the request and bypass request size limits. Therefore, before processing the request, data contained in the request should be validated against the content type stated in the request headers. If content type validation for each request affects the performance severely, you can only validate specific content types or request larger than a predetermined size.
+- **Tailor limits per endpoint and payload type:** A single global limit may not suit all endpoints. Parsing JSON payloads blocks the event loop and requires conservative limits. File-upload or media endpoints may need larger limits; for multipart uploads, use streaming parsers rather than full in-memory buffering. Streaming alone does not prevent disk exhaustion, so configure explicit limits on file size and the number of files, fields, and parts.
+- **Enforce content-type validation and ingress limits:** Express body parsers only process requests whose declared `Content-Type` matches their configured type. If a request provides an unexpected media type, parsers skip it without error; reject unsupported media types rather than assuming a parser has bounded the body. In addition to application-level parser limits, enforce an overall request size limit at the reverse proxy or ingress layer to reject oversized payloads before they reach Node.js.
+- **Enforce limits on custom streams:** If parsing raw request streams directly (such as signature verification on webhooks), use maintained utilities such as [`raw-body`](https://github.com/stream-utils/raw-body) with an explicit `limit` parameter, which rejects a body once it exceeds the allowed size instead of buffering all of it. `raw-body` [leaves the stream open on error](https://github.com/stream-utils/raw-body#getrawbodystream-options-callback), so handle the error and close or drain the request.
 
 #### Do not block the event loop
 
@@ -115,21 +95,13 @@ Use output encoding that matches the destination context to prevent cross-site s
 
 #### Perform application activity logging
 
-Logging application activity is an encouraged good practice. It makes it easier to debug any errors encountered during application runtime. It is also useful for security concerns, since it can be used during incident response. In addition, these logs can be used to feed Intrusion Detection/Prevention Systems (IDS/IPS). In Node.js, there are modules such as [Winston](https://www.npmjs.com/package/winston), [Bunyan](https://www.npmjs.com/package/bunyan), or [Pino](https://www.npmjs.com/package/pino) to perform application activity logging. These modules enable streaming and querying logs, and they provide a way to handle uncaught exceptions.
+Ensure Node.js applications log security-relevant events—such as authentication failures, authorization decisions, input validation failures, administrative actions, and unhandled errors—to support incident detection and response.
 
-With the following code, you can log application activities in both console and a desired log file:
+Use an actively maintained logging framework, such as [Pino](https://github.com/pinojs/pino) or [Winston](https://github.com/winstonjs/winston), to generate structured logs (such as JSON). Structured logging separates event metadata from log message text, simplifying automated ingestion, correlation, and querying in centralized log management systems. When logging untrusted input, sanitize or encode newline characters and control sequences to mitigate log injection attacks, as structured serializers do not automatically neutralize all injection risks in downstream log viewers or SIEM pipelines.
 
-```JavaScript
-const logger = new (Winston.Logger) ({
-    transports: [
-        new (winston.transports.Console)(),
-        new (winston.transports.File)({ filename: 'application.log' })
-    ],
-    level: 'verbose'
-});
-```
+Never write sensitive data to application logs, including passwords, API keys, session tokens, authorization headers, or sensitive personal data. When logging HTTP requests or error contexts, explicitly filter, redact, or mask sensitive fields and headers before outputting log records.
 
-You can provide different transports so that you can save errors to a separate log file and general application logs to a different log file. Additional information on security logging can be found in [Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html).
+For comprehensive guidance on security event taxonomies, data sanitization, log protection, and tamper resistance, see the [Logging Cheat Sheet](Logging_Cheat_Sheet.md).
 
 #### Monitor the event loop
 
@@ -151,59 +123,15 @@ app.use(function(req, res, next) {
 
 #### Take precautions against brute-forcing
 
-[Brute-forcing](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#protect-against-automated-attacks
-) is a common threat to all web applications. Attackers can use brute-forcing as a password guessing attack to obtain account passwords. Therefore, application developers should take precautions against brute-force attacks especially in login pages.  Node.js has several modules available for this purpose. [Express-bouncer](https://libraries.io/npm/express-bouncer), [express-brute](https://libraries.io/npm/express-brute) and [rate-limiter](https://libraries.io/npm/rate-limiter) are just some examples. Based on your needs and requirements, you should choose one or more of these modules and use accordingly. [Express-bouncer](https://libraries.io/npm/express-bouncer) and [express-brute](https://libraries.io/npm/express-brute) modules work similarly. They increase the delay for each failed request and can be arranged for a specific route. These modules can be used as follows:
+[Brute-force attacks](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#protect-against-automated-attacks) attempt to obtain valid credentials through repeated authentication attempts. Apply rate limiting to sensitive authentication-related endpoints, including login, password reset, account recovery, and verification flows. Consider the complete authentication flow rather than protecting only the login page.
 
-```JavaScript
-const bouncer = require('express-bouncer');
-bouncer.whitelist.push('127.0.0.1'); // allow an IP address
-// give a custom error message
-bouncer.blocked = function (req, res, next, remaining) {
-    res.status(429).send("Too many requests have been made. Please wait " + remaining/1000 + " seconds.");
-};
-// route to protect
-app.post("/login", bouncer.block, function(req, res) {
-    if (LoginFailed){  }
-    else {
-        bouncer.reset( req );
-    }
-});
-```
+For account lockout considerations when applying rate limits to authentication flows, see [Account Lockout](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#account-lockout) in the Authentication Cheat Sheet.
 
-```JavaScript
-const ExpressBrute = require('express-brute');
+For Express applications, [express-rate-limit](https://github.com/express-rate-limit/express-rate-limit) is a maintained middleware that can be used to implement request rate limits. Consult its [documentation](https://express-rate-limit.mintlify.app/overview) for configuration and deployment details. When deploying behind a reverse proxy, configure Express [`trust proxy`](https://expressjs.com/en/guide/behind-proxies/) for the actual proxy topology using a hop count or an explicit list of trusted proxy addresses; do not set it to `true`, because that trusts client-controlled `X-Forwarded-For` values and can allow IP-based rate-limit bypasses ([express-rate-limit error code](https://express-rate-limit.mintlify.app/reference/error-codes#err_erl_permissive_trust_proxy)).
 
-const store = new ExpressBrute.MemoryStore(); // stores state locally, don't use this in production
-const bruteforce = new ExpressBrute(store);
+In deployments with multiple application instances, an in-memory store on each instance does not provide a coordinated limit. Use a shared store or another centralized rate-limiting mechanism so that requests handled by different instances contribute to the same limits. See the [supported store options](https://express-rate-limit.mintlify.app/reference/stores) for available implementations.
 
-app.post('/auth',
-    bruteforce.prevent, // error 429 if we hit this route too often
-    function (req, res, next) {
-        res.send('Success!');
-    }
-);
-```
-
-Apart from [express-bouncer](https://libraries.io/npm/express-bouncer) and [express-brute](https://libraries.io/npm/express-brute), the [rate-limiter](https://libraries.io/npm/rate-limiter) module can also help to prevent brute-forcing attacks. It enables specifying how many requests a specific IP address can make during a specified time period.
-
-```JavaScript
-const limiter = new RateLimiter();
-limiter.addLimit('/login', 'GET', 5, 500); // login page can be requested 5 times at max within 500 seconds
-```
-
-[CAPTCHA usage](https://cheatsheetseries.owasp.org/cheatsheets/Credential_Stuffing_Prevention_Cheat_Sheet.html#captcha) is also another common mechanism used against brute-forcing. There are modules developed for Node.js CAPTCHAs. A common module used in Node.js applications is [svg-captcha](https://www.npmjs.com/package/svg-captcha). It can be used as follows:
-
-```JavaScript
-const svgCaptcha = require('svg-captcha');
-app.get('/captcha', function (req, res) {
-    const captcha = svgCaptcha.create();
-    req.session.captcha = captcha.text;
-    res.type('svg');
-    res.status(200).send(captcha.data);
-});
-```
-
-[Account lockout](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#account-lockout) is a recommended solution to keep attackers away from your valid users. Account lockout is possible with many modules like [mongoose](https://www.npmjs.com/package/mongoose). You can refer to [this blog post](http://devsmash.com/blog/implementing-max-login-attempts-with-mongoose) to see how account lockout is implemented in mongoose.
+For broader guidance on rate limiting and quotas across automated traffic, see [Rate Limiting and Quotas](https://cheatsheetseries.owasp.org/cheatsheets/Bot_Management_and_Anti-Automation_Cheat_Sheet.html#rate-limiting-and-quotas) in the Bot Management Cheat Sheet.
 
 #### Use Anti-CSRF tokens
 
@@ -365,99 +293,29 @@ app.use(session({
 
 #### Use appropriate security headers
 
-There are several [HTTP security headers](https://owasp.org/www-project-secure-headers/) that can help you prevent some common attack vectors.
-The [helmet](https://www.npmjs.com/package/helmet) package can help to set those headers:
+Node.js web applications should set defensive HTTP security headers to restrict browser features, control resource loading, and enforce transport security. Use maintained middleware such as [Helmet](https://github.com/helmetjs/helmet) for Express or [`@fastify/helmet`](https://github.com/fastify/fastify-helmet) for Fastify to manage security headers centrally:
 
-```Javascript
-const express = require("express");
-const helmet = require("helmet");
+```javascript
+const express = require('express');
+const helmet = require('helmet');
 
 const app = express();
 
-app.use(helmet()); // Add various HTTP headers
+app.use(helmet());
 ```
 
-The top-level `helmet` function is a wrapper around 14 smaller middlewares.
-Below is a list of HTTP security headers covered by `helmet` middlewares:
+For Fastify applications, select a `@fastify/helmet` version that matches the application's Fastify major version, as documented in the [`@fastify/helmet` compatibility table](https://github.com/fastify/fastify-helmet#compatibility).
 
-- **[Strict-Transport-Security](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security)**: [HTTP Strict Transport Security (HSTS)](https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Strict_Transport_Security_Cheat_Sheet.html) dictates browsers that the application can only be accessed via HTTPS connections. In order to use it in your application, add the following codes:
+By default, `helmet()` sets defensive defaults for common security headers (including `Content-Security-Policy`, `Strict-Transport-Security`, and `X-Content-Type-Options`) and removes identifying headers like `X-Powered-By`.
 
-```JavaScript
-app.use(helmet.hsts()); // default configuration
-app.use(
-  helmet.hsts({
-    maxAge: 123456,
-    includeSubDomains: false,
-  })
-); // custom configuration
-```
+When deploying security headers in production, consider the following controls:
 
-- **[X-Frame-Options](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Frame-Options):** determines if a page can be loaded via a `<frame>` or an `<iframe>` element. Allowing the page to be framed may result in [Clickjacking](https://owasp.org/www-community/attacks/Clickjacking) attacks.
+- **Review and customize Content Security Policy (CSP):** The default CSP directives may block external resources, inline scripts, or styles required by the application. Audit and configure directives to match expected application assets.
+- **Review HSTS before deploying Helmet's defaults:** Helmet enables HTTP Strict Transport Security (HSTS) by default with a one-year `max-age` and the `includeSubDomains` directive. Deploy this default only after HTTPS is correctly configured for the application host and all its subdomains. Otherwise, configure or disable `strictTransportSecurity` according to the deployment requirements.
+- **Understand legacy XSS filter handling:** Helmet sets `X-XSS-Protection: 0` by default to disable buggy or deprecated browser XSS auditors that can introduce client-side vulnerabilities. This setting disables the legacy filter rather than providing active protection; protect against XSS using context-appropriate output encoding alongside a robust Content Security Policy.
+- **Set caching headers yourself:** Helmet does not set `Cache-Control`. Send `Cache-Control: no-store` on responses that contain sensitive data (see [Cache-Control](HTTP_Headers_Cheat_Sheet.md#cache-control)).
 
-```JavaScript
-app.use(helmet.frameguard()); // default behavior (SAMEORIGIN)
-```
-
-- **[X-XSS-Protection](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-XSS-Protection):** stops pages from loading when they detect reflected cross-site scripting (XSS) attacks. This header has been deprecated by modern browsers and its use can introduce additional security issues on the client side. As such, it is recommended to set the header as **X-XSS-Protection: 0** in order to disable the XSS Auditor, and not allow it to take the default behavior of the browser handling the response.
-
-```JavaScript
-app.use(helmet.xssFilter()); // sets "X-XSS-Protection: 0"
-```
-
-For moderns browsers, it is recommended to implement a strong **Content-Security-Policy** policy, as detailed in the next section.
-
-- **[Content-Security-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy):** Content Security Policy is developed to reduce the risk of attacks like [Cross-Site Scripting (XSS)](https://owasp.org/www-community/attacks/xss/) and [Clickjacking](https://owasp.org/www-community/attacks/Clickjacking). It allows content from a list that you decide. It has several directives each of which prohibits loading specific type of a content. You can refer to [Content Security Policy Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html) for detailed explanation of each directive and how to use it. You can implement these settings in your application as follows:
-
-```JavaScript
-app.use(
-  helmet.contentSecurityPolicy({
-    // the following directives will be merged into the default helmet CSP policy
-    directives: {
-      defaultSrc: ["'self'"],  // default value for all directives that are absent
-      scriptSrc: ["'self'"],   // helps prevent XSS attacks
-      frameAncestors: ["'none'"],  // helps prevent Clickjacking attacks
-      imgSrc: ["'self'", "'http://imgexample.com'"],
-      styleSrc: ["'none'"]
-    }
-  })
-);
-```
-
-As this middleware performs very little validation, it is recommended to rely on CSP checkers like [CSP Evaluator](https://csp-evaluator.withgoogle.com/) instead.
-
-- **[X-Content-Type-Options](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options):** Even if the server sets a valid `Content-Type` header in the response, browsers may try to sniff the MIME type of the requested resource. This header is a way to stop this behavior and tell the browser not to change MIME types specified in `Content-Type` header. It can be configured in the following way:
-
-```JavaScript
-app.use(helmet.noSniff());
-```
-
-- **[Cache-Control](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control) and [Pragma](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Pragma):** Cache-Control header can be used to prevent browsers from caching the given responses. This should be done for pages that contain sensitive information about either the user or the application. However, disabling caching for pages that do not contain sensitive information may seriously affect the performance of the application. Therefore, caching should only be disabled for pages that return sensitive information. Appropriate caching controls and headers can be set easily using the [nocache](https://www.npmjs.com/package/nocache) package:
-
-```JavaScript
-const nocache = require("nocache");
-
-app.use(nocache());
-```
-
-The above code sets Cache-Control, Surrogate-Control, Pragma and Expires headers accordingly.
-
-- **X-Download-Options:** This header prevents Internet Explorer from executing downloaded files in the site's context. This is achieved with noopen directive. You can do so with the following piece of code:
-
-```JavaScript
-app.use(helmet.ieNoOpen());
-```
-
-- **X-Powered-By:** X-Powered-By header is used to inform what technology is used in the server side. This is an unnecessary header causing information leakage, so it should be removed from your application. To do so, you can use the `hidePoweredBy` as follows:
-
-```JavaScript
-app.use(helmet.hidePoweredBy());
-```
-
-Also, you can lie about the technologies used with this header. For example, even if your application does not use PHP, you can set X-Powered-By header to seem so.
-
-```JavaScript
-app.use(helmet.hidePoweredBy({ setTo: 'PHP 4.2.0' }));
-```
+For detailed explanations, browser support, and recommended directives for each header, see the [HTTP Security Response Headers Cheat Sheet](HTTP_Headers_Cheat_Sheet.md).
 
 ### Platform Security
 

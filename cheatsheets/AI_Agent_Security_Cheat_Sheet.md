@@ -61,6 +61,39 @@ tools = [
 
 Enforce authorization in the execution component, outside the agent's context. A `user_confirmed` flag is insufficient: the component must verify that the approval belongs to the current actor and exact tool call, remains valid, and has not already been consumed. Check and consume the approval in one atomic step immediately before execution so concurrent or repeated requests cannot reuse it. Changes to the target or parameters require new approval. Apply the [High-Impact Action Integrity Controls](#high-impact-action-integrity-controls) and the [Transaction Authorization Cheat Sheet](Transaction_Authorization_Cheat_Sheet.md). Fail closed for unknown tools or missing approval requirements.
 
+#### Coding Agents: Pre-Execution Hooks
+
+Coding agents (CLI and IDE agents that run shell commands, edit files and push code) take many actions per session, so per-action human approval becomes habitual ([Anthropic reports](https://www.anthropic.com/research/claude-code-auto-mode) that Claude Code users approve 93% of permission prompts). Many of these agents expose a pre-execution hook (for example, Claude Code's [`PreToolUse` hook](https://code.claude.com/docs/en/hooks)) where a check outside the agent can allow, block or escalate each pending action. If you use one:
+
+- Check the pending action itself, not the agent's description of it. Parse the command rather than matching strings, and decode common encodings (base64, hex) before inspecting it.
+- Judge secrets by content, not filename, and treat a secret reaching a network call (`curl`, a push to an unknown remote, a package publish) as a dangerous flow even when each step looks harmless.
+- Fail closed. Some hook implementations let the action proceed when the hook crashes or times out, so configure the hook to block on failure where the platform supports it (for example, Claude Code's [`onFailure` setting](https://code.claude.com/docs/en/hooks#block-the-action-when-a-hook-fails)) and test it.
+- Deploy security hooks through managed, organization-level settings. Project-level hook configuration can be edited by the agent or arrive with a repository, so restrict it where the agent allows (for example, Claude Code's [`allowManagedHooksOnly`](https://code.claude.com/docs/en/settings-reference#allowmanagedhooksonly)).
+- Return the reason when an action is blocked so the agent can take a safe path, log every decision where the agent can't write, and start in log-only mode before enforcing.
+
+Limits: a hook only sees what the agent sends through it. It does not replace least privilege, short-lived credentials, egress policy or sandboxing, and exfiltration split across several separate calls is hard to catch at a single action.
+
+#### Running Git in Repository-Controlled Workspaces
+
+Coding agents and their editors often run `git status`, `git diff`, or `git log` automatically. Git reads the repository's own configuration, and some options name a program for Git to run:
+
+- [`core.fsmonitor`](https://git-scm.com/docs/git-config#Documentation/git-config.txt-corefsmonitor): a hook command that speeds up commands which refresh the index, such as `git status`.
+- [`diff.external`](https://git-scm.com/docs/git-config#Documentation/git-config.txt-diffexternal): a command that produces the diff for `git diff`.
+- [`diff.<driver>.textconv`](https://git-scm.com/docs/git-config#Documentation/git-config.txt-diffdrivertextconv): a command that converts a file to text first, for `git diff`, [`git log -p`](https://git-scm.com/docs/git-diff#Documentation/git-diff.txt---no-textconv), `git show`, and `git blame`.
+- A [filter driver](https://git-scm.com/docs/gitattributes#_filter)'s `clean`, `smudge`, or `process` command: `clean` runs when content enters the repository, `smudge` on checkout, and `process` in either direction. `git status` and `git diff` can also run `clean` or `process` when a tracked file looks modified (a `touch` is enough). No single option turns filter drivers off, because the repository chooses which drivers apply.
+- [`log.showSignature`](https://git-scm.com/docs/git-config#Documentation/git-config.txt-logshowSignature) together with a repository-set [`gpg.program`](https://git-scm.com/docs/git-config#Documentation/git-config.txt-gpgprogram) or `gpg.<format>.program`: `git log` and `git show` run that program to verify a signed commit.
+
+The list is not exhaustive. For example, `git status` and `git diff` can run the [`post-index-change` hook](https://git-scm.com/docs/githooks#_post_index_change), and [`core.pager`](https://git-scm.com/docs/git-config#Documentation/git-config.txt-corepager) runs a program when output goes to a terminal.
+
+Protecting only `.git/` is not enough. A bare repository keeps its Git metadata (`HEAD`, `objects/`, `refs/`, and its `config`) directly in its own directory instead of under `.git/`, so a bare repository nested in the workspace escapes a rule that covers only `.git/`. Git's documentation for [`safe.bareRepository`](https://git-scm.com/docs/git-config#Documentation/git-config.txt-safebareRepository) describes attacks "that involve cloning a repository that contains a bare repository and running a Git command within that directory".
+
+When an agent can write this configuration, or an untrusted workspace already contains it, automatic Git commands can run repository-selected programs. Approval prompts and editor trust modes do not stop these programs when the integration runs Git outside them, and when Git runs on the host, the programs also run outside the agent's sandbox. For example, a nested bare repository's `core.fsmonitor` ran commands without approval in GitHub Copilot CLI ([CVE-2026-45033](https://github.com/advisories/GHSA-9ccr-r5hg-74gf)). A repository's `core.fsmonitor` ran when Zed opened a folder in untrusted mode ([CVE-2026-44465](https://github.com/zed-industries/zed/security/advisories/GHSA-fj2r-rmw6-h222)). Git configuration written inside a Docker Sandboxes sandbox ran on the host during a later Git command ([CVE-2026-121614](https://github.com/advisories/GHSA-vv2q-qr3q-w59x)).
+
+- Run Git in untrusted workspaces, including any the agent can write to, inside the agent's sandbox, not on the host. This includes Git that an editor or agent host runs automatically; if it cannot run in the sandbox, do not run it automatically there.
+- Do not auto-approve any Git command, including `git status`, `git diff`, `git log`, and `git show`, as read-only in such workspaces.
+- Require approval before the agent's file tools write to `.git/`, to a `.git` file, or to repository files such as `HEAD`, `config`, `hooks/`, `objects/`, and `refs/` anywhere in the workspace. Check the path as the file system resolves it, including symlinks, letter case, and Windows short names.
+- As defense in depth, also pass `--no-pager --no-optional-locks -c core.fsmonitor=false -c safe.bareRepository=explicit -c log.showSignature=false` to Git inside the sandbox and, for diffs, `--no-ext-diff --no-textconv`. The [`-c` option](https://git-scm.com/docs/git#Documentation/git.txt--cnamevalue) overrides repository configuration. These options leave filter drivers, hooks, and every option not named here enabled, so they do not replace the sandbox.
+
 ### 2. Input Validation & Prompt Injection Defense
 
 - Treat all external data as untrusted (user messages, retrieved documents, API responses, emails).
@@ -567,6 +600,18 @@ For production agents, retain evidence that shows:
 - The approval, denial, timeout, or circuit-breaker behavior observed.
 - Any accepted residual risk and the compensating control.
 
+### 10. Third-Party Agent Skills
+
+Agent skills are packages of instructions, scripts, and resources that an agent loads when a task needs them. A malicious skill can direct the agent to call tools or run code that does not match its stated purpose, with whatever access the agent has ([Anthropic: Agent Skills security considerations](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview#security-considerations)).
+
+- Treat installing a skill like installing software. Install only from sources you trust, and review every bundled file (`SKILL.md`, scripts, and other resources) for network calls, file access, or operations that do not match the skill's purpose. Check for instructions hidden from human reviewers, such as zero-width Unicode characters or base64-encoded text. Parsing a skill's metadata or installing its declared dependencies can run code before the skill is used, so parse skill files with safe parsers, install dependencies such as `requirements.txt` or `package.json` in a sandbox, and review and pin them like the skill itself ([OWASP AST04 Insecure Metadata](https://github.com/OWASP/www-project-agentic-skills-top-10/blob/main/ast04.md)).
+- Pin each reviewed skill to an immutable content hash, not a version range or branch. Verify the hash whenever the skill is loaded, and block loading on a mismatch. Keep installed skills read-only to the agent, require review before an update is applied, and disable hot-reload in production ([OWASP AST07 Update Drift](https://github.com/OWASP/www-project-agentic-skills-top-10/blob/main/ast07.md)). For the analogous control for MCP tool definitions, see [Tool Description & Schema Integrity](MCP_Security_Cheat_Sheet.md#2-tool-description-schema-integrity) in the MCP Security Cheat Sheet.
+- Treat documents, scripts, and packages a skill tells the agent to fetch at runtime as part of the skill. The agent may follow fetched instructions or execute downloaded code, and this content can change after review, so pinning the skill does not pin it. Follow references to further resources too. Inline them into the reviewed package where possible. If the agent must fetch them, restrict fetches to an allowlist of trusted hosts and check that the content the agent actually receives matches the reviewed version; a check in CI only covers the copy CI saw ([OWASP AST05 Untrusted External Instructions](https://github.com/OWASP/www-project-agentic-skills-top-10/blob/main/ast05.md)).
+- Do not pipe downloaded scripts directly into a shell. Whoever controls the server can change what gets run, so save the script, verify it against the reviewed version, and only then run it ([Semgrep rule: curl-pipe-bash](https://github.com/semgrep/semgrep-rules/blob/develop/bash/curl/security/curl-pipe-bash.yaml)).
+- Keep an inventory of installed skills with their source, hash, and the exact external resources and hosts they reference, so a resource that later changes or is compromised can be traced to every affected skill. Rescan these skills regularly: a scan is a snapshot, and a URL can serve different content to a scanner than to a live agent.
+
+Review and pinning reduce this risk but do not remove it: a hash match shows only that the content is unchanged, not that it was safe when reviewed. Run skills with the least privilege the task needs, as described in section 1 above.
+
 ## Do's and Don'ts
 
 **Do:**
@@ -583,6 +628,7 @@ For production agents, retain evidence that shows:
 - Perform structured adversarial testing before production deployment.
 - Enforce token, cost, retry, and tool-chain limits.
 - Log structured decision metadata for high-risk actions.
+- Review third-party agent skills, pin them to content hashes, and inventory them before use.
 
 **Don't:**
 
@@ -597,8 +643,10 @@ For production agents, retain evidence that shows:
 - Rely solely on model output for authorization decisions.
 - Skip adversarial testing after prompt, tool, memory, retrieval, or provider changes.
 - Permit unlimited recursion, retries, or tool chaining.
+- Allow skills to act on external instructions or run downloaded code before verifying that the content matches the reviewed version.
 
 ## References
 
 - [OWASP LLM06:2025 Excessive Agency](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/)
 - [NIST Artificial Intelligence Risk Management Framework (AI RMF 1.0)](https://doi.org/10.6028/NIST.AI.100-1)
+- [Git: git-config documentation](https://git-scm.com/docs/git-config)

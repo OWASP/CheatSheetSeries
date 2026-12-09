@@ -32,83 +32,47 @@ Use the [Authorization Cheat Sheet](Authorization_Cheat_Sheet.md) for baseline a
 - Treat client-supplied tenant identifiers as selectors only. Verify that the authenticated principal is authorized to act in the selected tenant.
 - Bind tenant context to a server-verified identity and current tenant membership or service authorization.
 - Propagate server-verified tenant context to components that need it for tenant-sensitive decisions or observability; do not let downstream components replace it with unverified input.
+- Query parameterization prevents injection but does not enforce tenant isolation; tenant authorization and tenant-scoped queries are still required.
 
 <details>
-<summary>Bad example: Trusting client-supplied tenant ID</summary>
+<summary>Illustrative example: Establishing verified tenant context</summary>
 
 ```python
-# Dangerous: The header selects a tenant without checking the caller's membership.
-# Query parameterization prevents injection, not cross-tenant access.
-def get_tenant_data(request):
-    tenant_id = request.headers.get("X-Tenant-ID")  # Attacker can modify!
-    return db.execute("SELECT * FROM data WHERE tenant_id = :tid", {"tid": tenant_id})
-```
-
-</details>
-
-<details>
-<summary>Good example: Verifying tenant context against authenticated identity</summary>
-
-```python
-from functools import wraps
 from contextvars import ContextVar
-from typing import Optional
 
-class TenantContext:
-    def __init__(self, tenant_id: str, user_id: str, roles: list):
-        self.tenant_id = tenant_id
-        self.user_id = user_id
-        self.roles = roles
-        self.is_validated = True
+# ContextVar stores per-context values; the finally block restores the previous value.
+# Tenant-sensitive consumers must reject a missing context, never run an unscoped query.
+current_tenant = ContextVar("current_tenant", default=None)
 
-# Request-local tenant context
-current_tenant: ContextVar[Optional[TenantContext]] = ContextVar(
-    'current_tenant', default=None
-)
+async def tenant_context_middleware(request, call_next):
+    # Client-supplied headers (e.g., X-Tenant-ID) are untrusted selectors, not verified context.
+    # Obtain tenant identity and principal from server-verified authentication claims.
+    # A verified claim may select the tenant, but authorization still depends on issuer
+    # guarantees or checking current tenant membership for the authenticated principal.
+    claims = getattr(request.state, "verified_claims", None)
+    if not claims or "tenant_id" not in claims:
+        # Fail closed if verified tenant authentication context is missing
+        return JSONResponse(status_code=401, content={"error": "Missing verified tenant context"})
 
-class TenantMiddleware:
-    """Verify tenant context against authenticated identity and membership."""
-    
-    async def __call__(self, request, call_next):
-        # A verified claim may select the tenant, but authorization still
-        # depends on the issuer's guarantees or a current membership check.
-        token_claims = request.state.verified_claims  # Set by auth middleware
-        
-        if not token_claims or "tenant_id" not in token_claims:
-            return JSONResponse(status_code=401, content={"error": "Missing tenant context"})
-        
-        tenant_id = token_claims["tenant_id"]
-        
-        principal_id = token_claims["sub"]
-        membership = await self.tenant_service.get_active_membership(
-            principal_id, tenant_id
-        )
-        if not membership:
-            return JSONResponse(status_code=403, content={"error": "Tenant access denied"})
-        
-        # Set tenant context for this request
-        ctx = TenantContext(
-            tenant_id=tenant_id,
-            user_id=principal_id,
-            roles=membership.roles
-        )
-        token = current_tenant.set(ctx)
-        
-        try:
-            response = await call_next(request)
-            return response
-        finally:
-            current_tenant.reset(token)
+    tenant_id = claims["tenant_id"]
+    principal_id = claims["sub"]
 
-def require_tenant(func):
-    """Decorator ensuring tenant context is present."""
-    @wraps(func)
-    async def wrapper(*args, **kwargs):
-        ctx = current_tenant.get()
-        if not ctx or not ctx.is_validated:
-            raise SecurityException("Tenant context required")
-        return await func(*args, **kwargs)
-    return wrapper
+    membership = await tenant_service.get_active_membership(principal_id, tenant_id)
+    if not membership:
+        # Fail closed if the principal is not authorized for the tenant
+        return JSONResponse(status_code=403, content={"error": "Tenant access denied"})
+
+    # Bind verified context to request-scoped storage
+    token = current_tenant.set({
+        "tenant_id": tenant_id,
+        "user_id": principal_id,
+        "roles": membership.roles,
+    })
+    try:
+        return await call_next(request)
+    finally:
+        # Reliably reset context to prevent leakage across requests or reused workers
+        current_tenant.reset(token)
 ```
 
 </details>
@@ -168,92 +132,11 @@ A normal `SET` persists until the session ends after its transaction commits, wh
 - Fail closed if the tenant context is missing or invalid; do not fall back to an unscoped query.
 - Commit or roll back before returning the connection to the pool.
 
+#### ORM-Level Tenant Filtering
+
 SQLAlchemy [deprecated `QueryEvents.before_compile`](https://docs.sqlalchemy.org/en/20/orm/events.html#sqlalchemy.orm.QueryEvents.before_compile) because it does not cover ORM-level attribute and relationship loads. The current [recommended pattern](https://docs.sqlalchemy.org/en/20/orm/queryguide/api.html#sqlalchemy.orm.with_loader_criteria) combines `SessionEvents.do_orm_execute` with `with_loader_criteria` so criteria propagate to occurrences of the mapped entity, including eager and lazy relationship loads.
 
-<details>
-<summary>Application-Level Enforcement (Python/SQLAlchemy)</summary>
-
-```python
-from sqlalchemy import event, Column, String, text
-from sqlalchemy.orm import Session, declared_attr, with_loader_criteria
-from contextlib import contextmanager
-
-class TenantMixin:
-    """Mixin that adds tenant_id to models that inherit it."""
-    
-    @declared_attr
-    def tenant_id(cls):
-        return Column(String(36), nullable=False, index=True)
-
-class TenantAwareSession(Session):
-    """Session carrying tenant context for participating ORM operations."""
-    
-    def __init__(self, *args, tenant_id: str | None = None, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._tenant_id = tenant_id
-    
-    @property
-    def tenant_id(self):
-        if not self._tenant_id:
-            raise SecurityException("Tenant ID not set on session")
-        return self._tenant_id
-
-# Add tenant criteria to ORM SELECTs issued through TenantAwareSession.
-# with_loader_criteria propagates this rule to eager and lazy relationship loads.
-@event.listens_for(TenantAwareSession, "do_orm_execute")
-def add_tenant_filter(execute_state):
-    if (
-        execute_state.is_select
-        and not execute_state.is_column_load
-        and not execute_state.is_relationship_load
-    ):
-        tenant_id = execute_state.session.tenant_id
-        execute_state.statement = execute_state.statement.options(
-            with_loader_criteria(
-                TenantMixin,
-                lambda model: model.tenant_id == tenant_id,
-                include_aliases=True,
-            )
-        )
-
-# Set and validate tenant_id for new mapped objects in this session.
-@event.listens_for(TenantAwareSession, "before_flush")
-def set_tenant_on_insert(session, flush_context, instances):
-    tenant_id = session.tenant_id
-    for target in session.new:
-        if isinstance(target, TenantMixin):
-            if target.tenant_id not in (None, tenant_id):
-                raise SecurityException("Object tenant does not match session")
-            target.tenant_id = tenant_id
-
-# Secure session factory
-@contextmanager
-def tenant_session(tenant_id: str):
-    """Create a tenant-scoped database session."""
-    ctx = current_tenant.get()
-    if not ctx or ctx.tenant_id != tenant_id:
-        raise SecurityException("Tenant session requires verified context")
-
-    session = TenantAwareSession(bind=engine, tenant_id=tenant_id)
-    
-    try:
-        # The final true makes the tenant context transaction-local
-        session.execute(
-            text("SELECT set_config('app.current_tenant', :tenant_id, true)"),
-            {"tenant_id": tenant_id}
-        )
-        yield session
-        session.commit()
-    except Exception:
-        session.rollback()
-        raise
-    finally:
-        session.close()
-```
-
-</details>
-
-This ORM helper is defense in depth, not complete enforcement. It applies tenant criteria to ORM SELECTs issued through `TenantAwareSession`, with the criteria propagated to relationship loaders. Raw SQL, Core connections, bulk operations, and code using another session type require separate controls; use database policies or constrained roles as the final boundary where possible.
+ORM-level filtering is defense in depth, not a complete tenant-isolation boundary. The handler in the SQLAlchemy documentation adds its criteria to ORM `SELECT` statements only, and only on sessions it is registered on. [`do_orm_execute`](https://docs.sqlalchemy.org/en/20/orm/events.html#sqlalchemy.orm.SessionEvents.do_orm_execute) does not run for flush writes or for Core connections, and raw SQL and Core statements run through the session get no tenant criteria. Set or validate `tenant_id` from the verified tenant context in a `before_flush` listener, add an explicit tenant predicate to raw SQL and bulk statements, and keep database policies and constrained roles as the final boundary where possible.
 
 #### Verify Tenant Isolation
 
@@ -272,85 +155,27 @@ A hand-maintained table list can drift: the same omission that leaves RLS off a 
 - Include tenant scope in the lookup or authorization policy when ownership is tenant-specific. A composite key (`tenant_id` + `resource_id`) is one option, not a universal requirement.
 - Enforce authorization at a boundary traversed by every tenant-owned access path. Add data-layer checks as defense in depth where the architecture supports them.
 - Treat opaque or random identifiers as defense in depth against enumeration, not as a substitute for authorization.
+- Apply object-level access control checks according to the [OWASP Insecure Direct Object Reference Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html).
 
 <details>
-<summary>Bad example: Direct object reference without tenant validation</summary>
+<summary>Illustrative example: Tenant-scoped resource lookup</summary>
 
 ```python
-# Dangerous: Only checks resource_id, not tenant ownership
-@app.get("/api/documents/{document_id}")
-async def get_document(document_id: str):
-    doc = db.query(Document).filter(Document.id == document_id).first()
-    if not doc:
-        raise HTTPException(404)
-    return doc  # Could return another tenant's document!
-```
+# verified_tenant_id comes from the server-verified tenant context (see section 1), never from request input
+# Architectures using separate schemas, databases, or RLS enforce this boundary at the data layer
+document = (
+    db.query(Document)
+    .filter(
+        Document.id == document_id,
+        Document.tenant_id == verified_tenant_id,
+    )
+    .first()
+)
+if not document:
+    # Return 404 rather than 403 so the response does not reveal that the object exists in another tenant
+    raise HTTPException(status_code=404, detail="Document not found")
 
-</details>
-
-<details>
-<summary>Good example: Tenant-scoped resource access</summary>
-
-```python
-from uuid import UUID
-from typing import TypeVar, Generic, Type
-
-T = TypeVar('T')
-
-class TenantScopedRepository(Generic[T]):
-    """Repository that scopes the operations provided below to one tenant."""
-    
-    def __init__(self, model: Type[T], session: Session):
-        self.model = model
-        self.session = session
-    
-    @property
-    def tenant_id(self) -> str:
-        ctx = current_tenant.get()
-        if not ctx:
-            raise SecurityException("Tenant context required")
-        return ctx.tenant_id
-    
-    def get_by_id(self, resource_id: UUID) -> Optional[T]:
-        """Get resource only if it belongs to current tenant."""
-        return self.session.query(self.model).filter(
-            self.model.id == resource_id,
-            self.model.tenant_id == self.tenant_id  # Tenant-owned resource
-        ).first()
-    
-    def list_all(self, limit: int = 100, offset: int = 0) -> list[T]:
-        """List resources for current tenant only."""
-        return self.session.query(self.model).filter(
-            self.model.tenant_id == self.tenant_id
-        ).limit(limit).offset(offset).all()
-    
-    def create(self, **kwargs) -> T:
-        """Create resource with tenant_id automatically set."""
-        if 'tenant_id' in kwargs and kwargs['tenant_id'] != self.tenant_id:
-            raise SecurityException("Cannot create resource for different tenant")
-        
-        kwargs['tenant_id'] = self.tenant_id
-        instance = self.model(**kwargs)
-        self.session.add(instance)
-        return instance
-    
-    def delete(self, resource_id: UUID) -> bool:
-        """Delete resource only if it belongs to current tenant."""
-        result = self.session.query(self.model).filter(
-            self.model.id == resource_id,
-            self.model.tenant_id == self.tenant_id
-        ).delete()
-        return result > 0
-
-# Usage
-@app.get("/api/documents/{document_id}")
-@require_tenant
-async def get_document(document_id: UUID, db: Session = Depends(get_db)):
-    repo = TenantScopedRepository(Document, db)
-    doc = repo.get_by_id(document_id)
-    if not doc:
-        raise HTTPException(404, "Document not found")  # Don't reveal if it exists for other tenant
-    return doc
+# Tenant scoping is necessary but not sufficient: also check the caller's permission on this object (owner, role or ACL)
 ```
 
 </details>
@@ -358,65 +183,29 @@ async def get_document(document_id: UUID, db: Session = Depends(get_db)):
 ### 4. Cache & Session Isolation
 
 - Classify each cached value as global, tenant-scoped, or user-scoped.
-- Include the tenant identifier in every cache key whose value or authorization varies by tenant.
-- Give intentionally shared entries an explicit global namespace and document why they are safe to share.
+- Include the tenant identifier in every cache key whose value or authorization varies by tenant. Storing tenant-scoped data under a global or unpartitioned key risks cross-tenant leakage, especially when user identifiers collide across tenants.
+- Give intentionally shared entries an explicit global namespace and document why they are safe to share. Global caching is appropriate only when data is genuinely identical and safe to share across all tenants.
 - Include every other attribute that changes the result, such as user, locale, feature set, or permission version.
 - Authorize the request before reading a protected cached value; cache-key separation does not replace authorization.
 - Use separate cache instances for tenants that require stronger physical isolation.
 - Choose TTL and invalidation behavior from freshness and authorization risk. Immutable, versioned global entries may not require expiry.
 
 <details>
-<summary>Bad example: Tenant-scoped data stored under a shared key</summary>
+<summary>Illustrative example: Scoped cache keys and authorization</summary>
 
 ```python
-# Dangerous: user IDs are not guaranteed to be unique across tenants,
-# and the key incorrectly places tenant-scoped data in a global namespace.
-def get_user_preferences(user_id: str):
-    cache_key = f"global:user-preferences:{user_id}"
-    cached = redis.get(cache_key)
-    if cached:
-        return json.loads(cached)
-    # ...
-```
+# Authorize the request before reading protected cache entries;
+# cache-key separation does not replace authorization.
+tenant_id = require_authenticated_tenant()
+authorize_user_access(tenant_id, user_id)
 
-</details>
+# Tenant-scoped key includes tenant identity and user scope
+user_cache_key = f"tenant:{tenant_id}:user-preferences:{user_id}"
+user_preferences = cache.get(user_cache_key)
 
-<details>
-<summary>Good example: Explicit tenant and global cache scopes</summary>
-
-```python
-import json
-
-def tenant_cache_key(tenant_id: str, resource: str, item_id: str) -> str:
-    return f"tenant:{tenant_id}:{resource}:{item_id}"
-
-def global_cache_key(resource: str, version: str) -> str:
-    return f"global:{resource}:{version}"
-
-async def get_user_preferences(user_id: str):
-    # These application-specific helpers derive tenant context from the
-    # verified session and enforce access before the cache lookup.
-    tenant_id = require_authenticated_tenant()
-    await authorize_user_access(tenant_id, user_id)
-
-    # Preferences vary by tenant, so tenant_id is part of the key.
-    key = tenant_cache_key(tenant_id, "user-preferences", user_id)
-    if cached := redis.get(key):
-        return json.loads(cached)
-
-    preferences = await db.fetch_preferences(tenant_id, user_id)
-    redis.setex(key, 1800, json.dumps(preferences))
-    return preferences
-
-async def get_country_codes():
-    # This versioned reference data is identical and authorized for all tenants.
-    key = global_cache_key("country-codes", "v1")
-    if cached := redis.get(key):
-        return json.loads(cached)
-
-    country_codes = await db.fetch_public_country_codes()
-    redis.setex(key, 86400, json.dumps(country_codes))
-    return country_codes
+# Global keys are reserved for data genuinely identical and safe to share across all tenants
+global_cache_key = f"global:country-codes:{version}"
+country_codes = cache.get(global_cache_key)
 ```
 
 </details>
@@ -493,37 +282,20 @@ A shared backup can contain data from several tenants. For a single-tenant recov
 **Do:**
 
 - Derive tenant context from a server-verified identity and current membership or service authorization.
-- Use an enforceable isolation boundary appropriate to the data and threat model; database controls such as RLS or schema and credential separation can provide defense in depth.
-- Include tenant scope in queries, cache keys, and storage boundaries when the resource or result varies by tenant.
-- Include tenant identity in rate limits and quotas when tenants share capacity or have tenant-level entitlements; retain any needed global, endpoint, user, or IP limits.
-- Bound tenant consumption of other shared bottlenecks, such as queued work, concurrency, database connections, and compute, when those resources can create cross-tenant availability impact.
-- Carry verified tenant context through tenant-scoped asynchronous work and re-establish authorization at the consumer.
-- Log verified tenant context for tenant-scoped security and audit events.
+- Use an enforceable isolation boundary appropriate to the data and threat model for every tenant-scoped resource.
+- Include tenant scope in queries, cache keys, and storage boundaries whenever the data or authorization varies by tenant.
 - Enforce tenant ownership at a boundary traversed by every tenant-owned access path.
+- Restrict cross-tenant operations to explicitly authorized, least-privileged identities; audit each one.
 - Use separate encryption keys when the risk or compliance model requires cryptographic isolation.
-- Apply and verify the documented retention and deletion policy during offboarding.
-- Authorize and test tenant-scoped restores, especially when the source backup contains other tenants.
-- Monitor and alert on denied or unexpected cross-tenant access attempts.
-- For shared-table PostgreSQL RLS that uses a tenant setting, prefer transaction-local context and re-establish it for each transaction.
-- For shared-table PostgreSQL RLS, inventory classified tenant-owned tables and test cross-tenant denial for each one.
-- Verify that the ordinary tenant-request database role cannot bypass row security when RLS is the isolation boundary.
 
 **Don't:**
 
 - Treat tenant IDs from client headers or request parameters as authorization proof; they are selectors that require server-side verification.
-- Use a shared cache key for data or authorization that varies by tenant.
-- Rely on identifier complexity to prevent cross-tenant access.
+- Rely on identifier complexity or obscurity to prevent cross-tenant access; always enforce authorization explicitly.
 - Allow an ordinary tenant-owned request path to perform an unscoped query; make any cross-tenant administrative path explicit, separately authorized, and auditable.
-- Store tenant-owned data without an enforceable tenant association or isolation boundary; a literal `tenant_id` column is not required by every architecture.
+- Store tenant-owned data without an enforceable tenant association or isolation boundary.
+- Skip authorization because a service is internal or because a request arrives over a trusted network.
 - Give a tenant-scoped credential access to other tenants. Explicitly cross-tenant service credentials require their own least-privileged scope and controls.
-- Skip authorization merely because a service is internal.
-- Treat a tenant identifier in a queued message as authorization proof without authenticating the producer path and authorizing the consumer operation.
-- Allow one tenant unbounded consumption of a shared queue, worker pool, connection pool, or other resource that can degrade other tenants.
-- Retain tenant data beyond the documented retention policy without a contractual or legal basis and appropriate access restrictions.
-- Restore a shared snapshot over live data to recover only one tenant.
-- Log sensitive tenant data in plain text.
-- Serve ordinary tenant-scoped PostgreSQL RLS request paths with a superuser or `BYPASSRLS` role.
-- Use a session-scoped database tenant setting across pooled requests without reliable reset-on-checkout or equivalent isolation and connection-reuse tests; prefer transaction-local settings.
 
 ## References
 
