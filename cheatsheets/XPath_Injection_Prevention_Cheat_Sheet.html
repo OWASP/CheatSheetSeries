@@ -4791,7 +4791,7 @@
 <li><strong>XML parsing:</strong> Configure the parser according to the <a href="XML_External_Entity_Prevention_Cheat_Sheet.html">XML External Entity Prevention Cheat Sheet</a>. Parser hardening addresses XML parser risks, not unsafe XPath construction; binding values does not harden the parser.</li>
 </ul>
 <p>During code review, locate calls that evaluate or compile XPath. Trace each expression back to application-controlled text and verify that external values reach it only through variable binding. For fixed query mappings, verify that unknown choices are rejected. Include correctness checks for ordinary valid values, absent records, and access to resources outside the caller's permissions.</p>
-<p>For security assessment guidance, see the <a href="https://wstg.owasp.org/latest/4-Web_Application_Security_Testing/07-Injection/09-XPath_Injection/">Web Security Testing Guide's XPath injection chapter</a>.</p>
+<p>For security assessment guidance, see the <a href="https://wstg.owasp.org/latest/11-Injection/06-XPath_Injection/">Web Security Testing Guide's XPath injection chapter</a>.</p>
 <h2 id="other-examples">Other Examples<a class="headerlink" href="#other-examples" title="Permanent link">&para;</a></h2>
 <h3 id="java">Java<a class="headerlink" href="#java" title="Permanent link">&para;</a></h3>
 <p>Bind the untrusted value with an <a href="https://docs.oracle.com/en/java/javase/21/docs/api/java.xml/javax/xml/xpath/XPathVariableResolver.html"><code>XPathVariableResolver</code></a> (OK):</p>

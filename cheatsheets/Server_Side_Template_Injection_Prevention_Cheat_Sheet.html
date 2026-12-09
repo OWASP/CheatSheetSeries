@@ -4863,7 +4863,7 @@
 <li><strong>Input chooses the template.</strong> User input selects a template name, path, or include target, which can make the engine load files it should not.</li>
 </ul>
 <p>Do not try to filter template syntax out of input. Syntax differs between engines and contexts, so a denylist will miss payloads.</p>
-<p>This cheat sheet covers prevention. To test a running application, use the <a href="https://wstg.owasp.org/latest/4-Web_Application_Security_Testing/07-Injection/18-Server-side_Template_Injection/">OWASP Web Security Testing Guide (WSTG-INJT-18)</a>.</p>
+<p>This cheat sheet covers prevention. To test a running application, use the <a href="https://wstg.owasp.org/latest/11-Injection/15-Server-side_Template_Injection/">OWASP Web Security Testing Guide (WSTG-INJT-15)</a>.</p>
 <h2 id="prevention">Prevention<a class="headerlink" href="#prevention" title="Permanent link">&para;</a></h2>
 <h3 id="treat-templates-as-code">Treat templates as code<a class="headerlink" href="#treat-templates-as-code" title="Permanent link">&para;</a></h3>
 <p>Keep templates with the application source, review changes to them like code, and never build them from untrusted data. Do not let untrusted data choose a template name, path, or include target either: map the user's choice to a fixed list of template names on the server. If users must author templates, follow the User-Supplied Templates section below.</p>
