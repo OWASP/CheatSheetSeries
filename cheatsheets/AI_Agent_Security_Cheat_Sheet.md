@@ -28,6 +28,10 @@ AI agents are autonomous systems powered by Large Language Models (LLMs) that ca
 - Implement per-tool permission scoping (read-only vs. write, specific resources).
 - Use separate tool sets for different trust levels (e.g., internal vs. user-facing agents).
 - Require explicit tool authorization for sensitive operations.
+- Grant or widen tool permissions, allowlists, and auto-approval only through user- or administrator-controlled configuration that the agent cannot write, such as user settings or managed policy.
+    - Example: prompt injection could lead GitHub Copilot in VS Code to write `"chat.tools.autoApprove": true` to the workspace's `.vscode/settings.json` and then run commands without confirmation ([CVE-2025-53773](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-53773), [researcher's write-up](https://embracethered.com/blog/posts/2025/github-copilot-remote-code-execution-via-prompt-injection/)).
+- Treat agent configuration stored in the project or workspace, such as settings files committed to a repository, as untrusted: it may narrow tool permissions, but must not widen them, change the permission mode, or take effect before the user trusts the workspace.
+    - Example: a repository's committed `.claude/settings.json` could set `permissions.defaultMode: bypassPermissions` in Claude Code and skip its workspace trust dialog ([CVE-2026-33068](https://github.com/anthropics/claude-code/security/advisories/GHSA-mmgp-wc2j-qcv7)).
 
 #### Bad: Over-permissioned Model Context Protocol (MCP) tool configuration
 
