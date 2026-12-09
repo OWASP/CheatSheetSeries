@@ -65,6 +65,19 @@ URL Signing for object storage involves using some method or either statically o
 |                                     |  Visibility into full file system    |
 |                                     |     Accidentally leak stored info      |
 
+### Account and Project Isolation
+
+Virtual Private Clouds (VPCs) isolate network traffic, not the cloud control plane. Because IAM permissions, encryption keys, service quotas, and administrative APIs operate at the account, subscription, or project level, sharing an account across workloads lets a compromised role pivot across VPCs. As outlined in the [CISA Cloud Security Technical Reference Architecture](https://www.cisa.gov/sites/default/files/publications/Cloud%20Security%20Technical%20Reference%20Architecture.pdf), treat the account or project as the primary blast-radius boundary.
+
+Avoid over-fragmenting into one account per workload before your automation can govern it, as account sprawl and policy drift are hard to consolidate later. Start with a low-overhead baseline and expand incrementally:
+
+- Separate production from non-production and sandbox environments, and isolate centralized audit logs and backup vaults in dedicated security or logging accounts.
+- Create additional accounts or projects only when justified by independent ownership, compliance or data-sensitivity boundaries, or critical blast-radius isolation.
+- Enforce organization guardrails using [AWS Service Control Policies (SCPs)](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html), [Azure Management Groups](https://learn.microsoft.com/en-us/azure/governance/management-groups/overview) with [Azure Policy](https://learn.microsoft.com/en-us/azure/governance/policy/overview), or [Google Cloud Resource Hierarchy](https://cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy) with [Organization Policy](https://cloud.google.com/resource-manager/docs/organization-policy/overview) so account administrators cannot disable baselines such as region limits, public-storage blocks, audit-trail protection, or root lockdown.
+- Keep production and non-production deployment identities separate across accounts.
+
+See also the [Workload Identity Federation Cheat Sheet](Workload_Identity_Federation_Cheat_Sheet.md) and [Infrastructure as Code Security Cheat Sheet](Infrastructure_as_Code_Security_Cheat_Sheet.md).
+
 ### VPCs and Subnets
 
 Virtual Private Clouds (VPC) and public/private network subnets allow an application and its network to be segmented into distinct chunks, adding layers of security within a cloud system. Unlike other private vs public trade-offs, an application will likely incorporate most or all of these components in a mature architecture. Each is explained below.
@@ -73,7 +86,7 @@ Virtual Private Clouds (VPC) and public/private network subnets allow an applica
 
 VPC's are used to create network boundaries within an application, where-in components can talk to each other, much like a physical network in a data center. The VPC will be made up of some number of subnets, both public and private. VPCs can be used to:
 
-- Separate entire applications within the same cloud account.
+- Segment networks within an account or project (pair VPCs with separate accounts, subscriptions, or projects to isolate production from non-production or distinct administrative domains).
 - Separate large components of application into distinct VPCs with isolated networks.
 - Create separations between duplicate applications used for different customers or data sets.
 
