@@ -51,7 +51,7 @@ On an OpenSSL 3.5 or later server, use [separate preference groups](https://docs
 Groups = X25519MLKEM768/secp384r1
 ```
 
-The slash makes the server request a hybrid share if the client advertises hybrid support but sends only a P-384 share. With a colon the server can accept that classical share. For servers using OpenSSL, see [NGINX configuration commands](https://nginx.org/en/docs/http/ngx_http_ssl_module.html#ssl_conf_command) or [Apache mod_ssl](https://httpd.apache.org/docs/2.4/mod/mod_ssl.html#sslopensslconfcmd). Check the OpenSSL version the server uses and test both hybrid-capable and P-384-only clients. Upgrade for hybrid exchange, or configure only P-384 if classical exchange is acceptable.
+The slash makes the server request a hybrid share if the client advertises hybrid support but sends only a P-384 share. With a colon the server can accept that classical share. For servers using OpenSSL, see [NGINX configuration commands](https://nginx.org/en/docs/http/ngx_http_ssl_module.html#ssl_conf_command) or [Apache mod_ssl](https://httpd.apache.org/docs/2.4/mod/mod_ssl.html#sslopensslconfcmd). Check the OpenSSL version the server uses and test both hybrid-capable and P-384-only clients. Also test clients that offer only retired groups (standalone X25519, P-256 or X448), and verify that fresh TLS 1.3 handshakes without PSK fail ([RFC 9846, Section 4.2.1](https://www.rfc-editor.org/rfc/rfc9846.html#section-4.2.1)). Upgrade for hybrid exchange, or configure only P-384 if classical exchange is acceptable.
 
 Where post-quantum confidentiality is required, enforce TLS 1.3 with only hybrid groups and verify that classical-only clients fail. Disable early data (0-RTT). Disable session resumption or invalidate pre-cutover tickets and require a fresh hybrid key share on every resumed handshake. Test resumed connections explicitly: [PSK-only resumption](https://www.rfc-editor.org/rfc/rfc9846.html#section-4.3.9) skips fresh key exchange.
 
@@ -157,6 +157,17 @@ For internal applications, an internal CA can be used. This means that the FQDN 
 ### Use CAA Records to Restrict Which CAs can Issue Certificates
 
 Certification Authority Authorization (CAA) DNS records can be used to define which CAs are permitted to issue certificates for a domain. The records contains a list of CAs, and any CA who is not included in that list should refuse to issue a certificate for the domain. This can help to prevent an attacker from obtaining unauthorized certificates for a domain through a less-reputable CA. Where it is applied to all subdomains, it can also be useful from an administrative perspective by limiting which CAs administrators or developers are able to use, and by preventing them from obtaining unauthorized wildcard certificates.
+
+### Plan for Shorter Certificate Lifetimes and Automate Renewal
+
+The maximum validity of publicly trusted TLS certificates is shrinking. [CA/Browser Forum Baseline Requirements §6.3.2](https://cabforum.org/working-groups/server/baseline-requirements/documents/CA-Browser-Forum-TLS-BR-2.3.0.pdf) caps subscriber certificates at 200 days when issued on or after 2026-03-15, 100 days from 2027-03-15 and 47 days from 2029-03-15. Chrome requires CAs in its root store to follow the Baseline Requirements ([Chrome Root Program Policy §1.1.1](https://googlechrome.github.io/chromerootprogram/crp/policy/#111-baseline-requirements)) and expects routine issuance and renewal to need no human input outside identity checks for Organization Validated (OV) and Extended Validation (EV) certificates ([§1.3.3.1](https://googlechrome.github.io/chromerootprogram/crp/policy/#1331-automation-support)).
+
+At these lifetimes manual renewal is error-prone, so:
+
+- Automate issuance and renewal, for example with [ACME](https://www.rfc-editor.org/rfc/rfc8555.html), and alert on certificates that are close to expiry.
+- Make sure each service reloads the renewed certificate without a manual step, and keep a list of every system that uses a given certificate.
+
+See the [Key Management Cheat Sheet](Key_Management_Cheat_Sheet.md#cryptoperiods-and-rotation) for certificate renewal and automated rotation.
 
 ### Consider the Certificate’s Validation Type
 

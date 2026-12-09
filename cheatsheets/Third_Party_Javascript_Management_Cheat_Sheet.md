@@ -37,7 +37,7 @@ For original research on vulnerable third-party integrations, see [Randy Westerg
 
 This risk arises from the fact that third-party JavaScript code is rarely reviewed by the invoking party prior to its integration into a website/application. As the client reaches the hosting website/application, this third-party code gets executed, thus granting the third-party the exact same privileges that were granted to the user (similar to [XSS attacks](https://owasp.org/www-community/attacks/xss/)).
 
-Any testing performed prior to entering production loses some of its validity, including `AST testing` ([IAST](https://www.veracode.com/security/interactive-application-security-testing-iast), [RAST](https://www.veracode.com/sites/default/files/pdf/resources/whitepapers/what-is-rasp.pdf), [SAST](https://www.sqreen.com/web-application-security/what-is-sast), [DAST](https://www.sqreen.com/web-application-security/what-is-dast), etc.).
+Any testing performed prior to entering production loses some of its validity, including Application Security Testing (AST) such as [Static Application Security Testing (SAST)](https://owasp.org/www-community/Source_Code_Analysis_Tools), [Dynamic Application Security Testing (DAST)](https://owasp.org/www-community/Vulnerability_Scanning_Tools), and [Interactive Application Security Testing (IAST)](https://owasp.org/www-project-devsecops-guideline/latest/02c-Interactive-Application-Security-Testing).
 
 While it is widely accepted that the probability of having rogue code intentionally injected by the third-party is low, there are still cases of malicious injections in third-party code after the organization's servers were compromised (ex: Yahoo, January 2014).
 
@@ -86,7 +86,7 @@ This is where the vendor provides the host with the JavaScript and the host puts
 This is where one or a few lines of code on the host page each request a JavaScript file or URL directly from the vendor site. When the host page is being created, the developer includes the lines of code provided by the vendor that will request the vendor JavaScript. Each time the page is accessed the requests are made to the vendor site for the JavaScript, which then executes on the user browser.
 
 ```html
-<!-- Some host, e.g. foobar.com, HTML code here -->`
+<!-- Some host, e.g. foobar.com, HTML code here -->
 <html>
     <head></head>
     <body>
@@ -132,7 +132,7 @@ Similar to java frameworks that provide functions and global data to the develop
        })(window, document, 'script', 'dataLayer', 'TM-FOOBARID');</script>
        <!-- /Tag Manager -->
    </body>
-</html>`
+</html>
 ```
 
 #### Security Problems with requesting Tags
@@ -170,7 +170,7 @@ A server-side collector can filter the data sent to vendors and move eligible ta
 
 The data layer can perform any validation of the values, especially values from DOM objects exposed to the user like URL parameters and input fields, if these are required for the marketing analysis.
 
-An example statement for a corporate standard document is 'The tag JavaScript can only access values in the host data layer. The tag JavaScript can never access a URL parameter.
+An example statement for a corporate standard document is 'The tag JavaScript can only access values in the host data layer. The tag JavaScript can never access a URL parameter.'
 
 You the host page developer have to agree with the third-party vendors or the tag manager what attribute in the data layer will have what value so they can create the JavaScript to read that value.
 
@@ -197,7 +197,7 @@ Letting the marketing folks decide where to get the data they want can result in
 
 ### Sandboxing Content
 
-Both of these tools be used by sites to sandbox/clean DOM data.
+Both of these tools can be used by sites to sandbox/clean DOM data.
 
 - [DOMPurify](https://github.com/cure53/DOMPurify) is a fast, tolerant XSS sanitizer for HTML, MathML and SVG. DOMPurify works with a secure default, but offers a lot of configurability and hooks.
 - [MentalJS](https://github.com/hackvertor/MentalJS) is a JavaScript parser and sandbox. It allow-lists JavaScript code by adding a "$" suffix to variables and accessors.
@@ -226,7 +226,7 @@ Vendor updates can invalidate existing integrity hashes. Follow a controlled upd
 
 ### Keeping JavaScript libraries updated
 
-[OWASP Top 10:2025 A03 Software Supply Chain Failures](https://owasp.org/Top10/2025/A03_2025-Software_Supply_Chain_Failures/) describes the problem of using components with known vulnerabilities. This includes JavaScript libraries. JavaScript libraries must be kept up to date, as previous versions can have known vulnerabilities which can lead to the site typically being vulnerable to [Cross Site Scripting](https://owasp.org/www-community/attacks/xss/). There are several tools out there that can help identify such libraries. One such tool is the free open source tool [RetireJS](https://retirejs.github.io)
+[OWASP Top 10:2025 A03 Software Supply Chain Failures](https://owasp.org/Top10/2025/A03_2025-Software_Supply_Chain_Failures/) describes the problem of using components with known vulnerabilities. This includes JavaScript libraries. JavaScript libraries must be kept up to date, as previous versions can have known vulnerabilities which can lead to the site typically being vulnerable to [Cross Site Scripting](https://owasp.org/www-community/attacks/xss/). There are several tools out there that can help identify such libraries. One such tool is the free open source tool [RetireJS](https://retirejs.github.io).
 
 ### Sandboxing with iframe
 
@@ -260,7 +260,7 @@ For high risk applications, consider the use of [Content Security Policy (CSP)](
        <script>
        window.addEventListener("message", receiveMessage, false);
        function receiveMessage(event) {
-         if (event.origin !== "https://somehost.com:443") {
+         if (event.origin !== "https://somehost.com") {
            return;
          } else {
          // Make some DOM here and initialize other
@@ -307,7 +307,7 @@ The most complete and preventive controls for any site containing non-trivial ma
 
 2. [Subresource Integrity](https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity).
 
-3. Virtual frame Containment.
+3. Virtual iframe Containment.
 
 The MarSecOps requirements to implement technical controls at the speed of change that marketing wants or without a significant number of dedicated resources, can make data layer and Subresource Integrity controls impractical.
 
