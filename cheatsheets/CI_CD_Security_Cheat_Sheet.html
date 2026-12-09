@@ -1192,6 +1192,84 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Secrets Management">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#where-should-a-secret-be" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where should a secret be?
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Where should a secret be?">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#as-part-of-your-cicd-tooling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        As part of your CI/CD tooling
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#storing-it-in-a-secrets-management-system" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Storing it in a secrets management system
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#not-touched-by-cicd-at-all" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Not touched by CI/CD at all
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pipeline-created-secrets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pipeline Created Secrets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#logging-and-accounting-of-secret-access" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Logging and Accounting of Secret Access
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -4850,6 +4928,84 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Secrets Management">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#where-should-a-secret-be" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where should a secret be?
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Where should a secret be?">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#as-part-of-your-cicd-tooling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        As part of your CI/CD tooling
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#storing-it-in-a-secrets-management-system" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Storing it in a secrets management system
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#not-touched-by-cicd-at-all" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Not touched by CI/CD at all
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pipeline-created-secrets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pipeline Created Secrets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#logging-and-accounting-of-secret-access" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Logging and Accounting of Secret Access
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -5033,6 +5189,31 @@ You can find a wide variety of additional policies in this <a href="https://poli
 <p>First, one should take steps to reduce the likelihood that secrets can be stolen in a usable format. Secrets should <strong>never</strong> be hardcoded in code repositories or CI/CD configuration files. Employ tools such as <a href="https://github.com/gitleaks/gitleaks">git-leaks</a> or <a href="https://github.com/awslabs/git-secrets">git-secrets</a> to detect such secrets. Strive to prevent secrets from ever being committed in the first place and perform ongoing monitoring to detect any deviations. Secrets must also be removed from other artifacts such as Docker images and compiled binaries. Secrets must always be encrypted using industry accepted standards. Encryption must be applied while secrets are at-rest in a file-system, vault, or similar store; however, one must also ensure these secrets are not disclosed or persisted in cleartext as a consequence of use in the CI/CD pipeline. For example, secrets must not be printed out to the console, logged, or stored in a system's command history files (such as <code>~/.bash-history</code>). A third-party solution such as <a href="https://www.hashicorp.com/products/vault">HashiCorp Vault</a>, <a href="https://aws.amazon.com/secrets-manager/">AWS Secrets Manager</a>, <a href="https://www.akeyless.io/">AKeyless</a>, or <a href="https://www.cyberark.com/">CyberArk</a> may be used for this purpose.</p>
 <p>Second, one must take steps to reduce impact in the event that secrets are stolen in a format that is usable by an attacker. Using temporary credentials or OTPs is one method for reducing impact. Furthermore, one may impose IP based or other restrictions that prevent even valid credentials from accessing resources if these further requirements are not met. The <a href="#least-privilege">Least Privilege</a> and <a href="#identity-lifecycle-management">Identity Lifecycle Management</a> sections below provide further guidance on techniques to mitigate risk related to secrets theft.</p>
 <p>For additional guidance on securely managing secrets, please reference the <a href="Secrets_Management_Cheat_Sheet.html">Secrets Management Cheat Sheet</a>.</p>
+<h4 id="where-should-a-secret-be">Where should a secret be?<a class="headerlink" href="#where-should-a-secret-be" title="Permanent link">&para;</a></h4>
+<p>When deploying applications, select a secret delivery model based on your environment's isolation and lifecycle requirements:</p>
+<h5 id="as-part-of-your-cicd-tooling">As part of your CI/CD tooling<a class="headerlink" href="#as-part-of-your-cicd-tooling" title="Permanent link">&para;</a></h5>
+<p>When secrets are part of your CI/CD tooling (such as GitHub secrets, GitLab repository secrets, Azure DevOps variable groups, or Jenkins credentials), they are exposed to pipeline jobs and project maintainers. When using tool-stored secrets:</p>
+<ul>
+<li><strong>Limit blast radius</strong>: Avoid storing high-value, long-term, or widely scoped credentials in CI/CD variables; never share credentials across administrative users.</li>
+<li><strong>Review access permissions</strong>: Maintain an overview of which users and roles can view or modify stored secrets, and review these permissions periodically.</li>
+<li><strong>Prevent fork leakage</strong>: Validate that a repository fork or copied job definition does not expose or copy stored secrets.</li>
+<li><strong>Rotate regularly</strong>: Establish a defined rotation schedule for secrets maintained within CI/CD tooling.</li>
+<li><strong>Document stored secrets</strong>: Maintain documentation of which secrets are stored as part of your CI/CD tooling, including their purpose and ownership, to simplify audits and future migrations.</li>
+</ul>
+<h5 id="storing-it-in-a-secrets-management-system">Storing it in a secrets management system<a class="headerlink" href="#storing-it-in-a-secrets-management-system" title="Permanent link">&para;</a></h5>
+<p>Pipelines can retrieve credentials dynamically from a dedicated secrets manager (see <a href="Secrets_Management_Cheat_Sheet.html#4-cloud-providers">Cloud Providers</a> in the Secrets Management Cheat Sheet). When integrating pipelines with external secrets managers:</p>
+<ul>
+<li><strong>Avoid static bootstrap credentials</strong>: Where both the CI/CD platform and the secrets store support it, authenticate pipeline runners using short-lived OpenID Connect (OIDC) tokens and workload identity federation (see the <a href="Workload_Identity_Federation_Cheat_Sheet.html">Workload Identity Federation Cheat Sheet</a>), exchanging the pipeline's signed ID token for short-lived credentials from the target secrets store or cloud provider. This eliminates static cloud access keys from the CI/CD platform.</li>
+<li><strong>Separate federation from secret access</strong>: Token exchange establishes the workload's identity but does not automatically grant access to secrets. Separate the permission to exchange an OIDC token or impersonate an identity from distinct, least-privilege permissions required to access specific secrets for the active build or deployment stage. Scope CI/CD service accounts strictly to the required secrets or deployment targets, as described in <a href="#least-privilege">Least Privilege</a>.</li>
+<li><strong>Enforce job-scoped temporality</strong>: Issue ephemeral, dynamic credentials with short time-to-live (TTL) leases instead of long-lived deployment credentials, which reduces their exposure window and makes misuse easier to spot. Stopping a runner or completing a build does not itself revoke issued credentials; credentials expire according to their configured <a href="https://developer.hashicorp.com/vault/docs/concepts/lease">lease TTLs</a> or must be explicitly revoked when no longer needed.</li>
+<li><strong>Preserve caller attribution</strong>: Ensure requests from the CI/CD pipeline to the secrets manager can be attributed to the specific user, job trigger, or commit that initiated the pipeline run, such as by passing the triggering user, workflow identity, or job creator in token claims or certificates. Verify these attribution mappings periodically.</li>
+</ul>
+<h5 id="not-touched-by-cicd-at-all">Not touched by CI/CD at all<a class="headerlink" href="#not-touched-by-cicd-at-all" title="Permanent link">&para;</a></h5>
+<p>The recommended approach avoids passing application runtime secrets through the CI/CD pipeline entirely. The pipeline deploys the application with a platform identity (such as a Kubernetes service account or cloud IAM role), and the deployed service retrieves its own secrets directly from the secrets manager at runtime. This decouples build infrastructure from production application secrets.</p>
+<h4 id="pipeline-created-secrets">Pipeline Created Secrets<a class="headerlink" href="#pipeline-created-secrets" title="Permanent link">&para;</a></h4>
+<p>When pipelines generate secrets during deployment, they can register them directly with a secrets manager or commit asymmetrically encrypted secrets to Git (the GitOps pattern). For example, with <a href="https://github.com/bitnami-labs/sealed-secrets#sealed-secrets-for-kubernetes">Sealed Secrets</a>, the <code>kubeseal</code> CLI encrypts a Kubernetes Secret into a <code>SealedSecret</code> custom resource using the cluster's public key. The encrypted resource is committed to Git, and an in-cluster Sealed Secrets controller uses its private key to decrypt the resource and create the standard Kubernetes Secret. In a GitOps workflow, encrypt secrets using environment-specific keys so only the designated environment's controller can decrypt them. Any pipeline-generated secrets must use cryptographically secure random generation and appropriate key lengths.</p>
+<h4 id="logging-and-accounting-of-secret-access">Logging and Accounting of Secret Access<a class="headerlink" href="#logging-and-accounting-of-secret-access" title="Permanent link">&para;</a></h4>
+<p>Define security alerting rules to detect unauthorized access to or attempted exfiltration of secrets, such as anomalous secret retrieval, unexpected outbound network requests, or attempts to dump secrets to logs. Define CI/CD audit-log retention periods according to incident investigation requirements and applicable legal or regulatory compliance mandates. For general pipeline logging configuration, see <a href="#visibility-and-monitoring">Visibility and Monitoring</a>.</p>
 <h3 id="least-privilege">Least Privilege<a class="headerlink" href="#least-privilege" title="Permanent link">&para;</a></h3>
 <p>Least privilege, defined by <a href="https://csrc.nist.gov/glossary/term/least_privilege">NIST</a> as:</p>
 <blockquote>
