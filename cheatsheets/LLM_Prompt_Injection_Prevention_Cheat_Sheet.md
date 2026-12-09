@@ -244,6 +244,8 @@ class OutputValidator:
 
 Require human approval for consequential tool actions before execution. Base the decision on the proposed operation, target, arguments, and caller's authority; keyword counts in the user's prompt do not establish the action's risk. The execution component must verify approval for the exact action. See the [AI Agent Security Cheat Sheet](AI_Agent_Security_Cheat_Sheet.md#high-impact-action-integrity-controls).
 
+Reserve approval prompts for consequential actions. People who are prompted to approve every action develop _user fatigue_ and start approving without reading, which can affect even the most cautious among us. For coding agents, an automated check at the pre-execution hook can handle routine actions and escalate only the consequential ones; see [Coding Agents: Pre-Execution Hooks](AI_Agent_Security_Cheat_Sheet.md#coding-agents-pre-execution-hooks).
+
 ### Best-of-N Attack Mitigation
 
 [Hughes et al.](https://arxiv.org/html/2412.03556v2#S3.SS1) reported 89% attack success on GPT-4o and 78% on Claude 3.5 Sonnet with up to 10,000 augmented prompts per request in their 2024 evaluation. These are results for tested models and configurations, not universal predictions.
@@ -291,6 +293,7 @@ For LLM agents with tool access:
 - Implement tool-specific parameter validation
 - Monitor agent reasoning patterns for anomalies
 - Restrict tool access based on principle of least privilege
+- For coding agents (CLI and IDE agents that run shell commands, edit files and push code), run these checks at the agent's pre-execution hook, outside the model, and block the action when the check fails or times out ([AI Agent Security](AI_Agent_Security_Cheat_Sheet.md#coding-agents-pre-execution-hooks))
 
 ### Least Privilege
 
@@ -332,7 +335,6 @@ Treat the released code as a [research artifact](https://github.com/google-resea
 - The guardrail should have a different attack surface than the primary model. A purpose-trained classifier is preferable to a general-purpose chat model from the same family, because the same jailbreak that defeats the primary model is more likely to defeat a guardrail that shares its training and prompt format.
 - Each guardrail call adds latency and cost. Reserve heavier checks for higher-risk paths (tool invocations, ingestion of external content, sensitive output) and rely on cheaper deterministic checks for routine traffic.
 - Log every guardrail decision and watch for drift. Sudden changes in the approval rate, or in the distribution of refusal reasons, often precede a working bypass.
-- Keep in mind that, as ever, the most vulnerable pieces of a system are humans, as we are prone to get _user fatigue_ when constantly being prompted to approve or deny actions, which can affect even the most cautious among us.
 
 ## Secure Implementation Pipeline
 
