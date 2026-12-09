@@ -158,6 +158,17 @@ For internal applications, an internal CA can be used. This means that the FQDN 
 
 Certification Authority Authorization (CAA) DNS records can be used to define which CAs are permitted to issue certificates for a domain. The records contains a list of CAs, and any CA who is not included in that list should refuse to issue a certificate for the domain. This can help to prevent an attacker from obtaining unauthorized certificates for a domain through a less-reputable CA. Where it is applied to all subdomains, it can also be useful from an administrative perspective by limiting which CAs administrators or developers are able to use, and by preventing them from obtaining unauthorized wildcard certificates.
 
+### Plan for Shorter Certificate Lifetimes and Automate Renewal
+
+The maximum validity of publicly trusted TLS certificates is shrinking. [CA/Browser Forum Baseline Requirements §6.3.2](https://cabforum.org/working-groups/server/baseline-requirements/documents/CA-Browser-Forum-TLS-BR-2.3.0.pdf) caps subscriber certificates at 200 days when issued on or after 2026-03-15, 100 days from 2027-03-15 and 47 days from 2029-03-15. Chrome requires CAs in its root store to follow the Baseline Requirements ([Chrome Root Program Policy §1.1.1](https://googlechrome.github.io/chromerootprogram/crp/policy/#111-baseline-requirements)) and expects routine issuance and renewal to need no human input outside identity checks for Organization Validated (OV) and Extended Validation (EV) certificates ([§1.3.3.1](https://googlechrome.github.io/chromerootprogram/crp/policy/#1331-automation-support)).
+
+At these lifetimes manual renewal is error-prone, so:
+
+- Automate issuance and renewal, for example with [ACME](https://www.rfc-editor.org/rfc/rfc8555.html), and alert on certificates that are close to expiry.
+- Make sure each service reloads the renewed certificate without a manual step, and keep a list of every system that uses a given certificate.
+
+See the [Key Management Cheat Sheet](Key_Management_Cheat_Sheet.md#cryptoperiods-and-rotation) for certificate renewal and automated rotation.
+
 ### Consider the Certificate’s Validation Type
 
 Certificates come in different types of validation. Validation is the process the Certificate Authority (CA) uses to make sure you are allowed to have the certificate. This is authorization. The [CA/Browser Forum](https://cabforum.org/working-groups/server/baseline-requirements/documents/) is an organization made of CA and browser vendors, as well as others with an interest in web security. They set the rules which CAs must follow based on the validation type. The base validation is called Domain Validated (DV). All publicly issued certificates must be domain validated. This process involves practical proof of control of the name or endpoint requested in the certificate. This usually involves a challenge and response in DNS, to an official email address, or to the endpoint that will get the certificate.
