@@ -60,14 +60,14 @@ When a security issue is detected, it's possible to decide to accept the risk re
 
 ### Prioritizing which issues to handle first
 
-A CVSS score describes how severe a vulnerability is, not how likely it is to be exploited in the application at hand. When many vulnerable dependencies are detected at once, [prioritize remediation](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-40r4.pdf) using these signals together with the severity:
+A CVSS score describes how severe a vulnerability is, not how likely it is to be exploited. When many issues are detected at once, use these signals together with severity to decide the order:
 
-- **Evidence of active exploitation:** a vulnerability listed in the [CISA Known Exploited Vulnerabilities catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) is being exploited in the wild and should be handled first.
-- **Probability of exploitation:** the [Exploit Prediction Scoring System (EPSS)](https://www.first.org/epss/) estimates how likely a vulnerability is to be exploited in the near future. Use it to order issues of similar severity, not as a reason to ignore a vulnerability.
-- **Reachability and exposure:** check whether the application actually calls the vulnerable code, and whether the affected component is reachable from untrusted input. A vulnerable function that is never called is lower priority than one exposed to the internet, but the analysis must be documented and revisited when the code changes.
-- **Supplier statements:** a [Vulnerability Exploitability eXchange (VEX)](https://www.cisa.gov/resources-tools/resources/minimum-requirements-vulnerability-exploitability-exchange-vex) document can state that a product is not affected by a vulnerability. Verify the stated justification before relying on it, as described in the [Dependency Graph and SBOM Cheat Sheet](Dependency_Graph_SBOM_Cheat_Sheet.md).
+- **Known exploitation:** handle first any vulnerability listed in the [CISA Known Exploited Vulnerabilities catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog). See also the [Legacy Application Management Cheat Sheet](Legacy_Application_Management_Cheat_Sheet.md#vulnerability-management).
+- **Exploit probability:** the [FIRST Exploit Prediction Scoring System (EPSS)](https://www.first.org/epss/) estimates how likely a vulnerability is to be exploited. Use it to order issues of similar severity, not to ignore one.
+- **Reachability and exposure:** a vulnerable function that the application never calls, or that untrusted input cannot reach, is lower priority. Document this analysis and revisit it when the code changes.
+- **VEX statements:** verify a supplier's "not affected" statement before relying on it, as described in the [Dependency Graph and SBOM Cheat Sheet](Dependency_Graph_SBOM_Cheat_Sheet.md#use-inventory-for-vulnerability-response).
 
-These signals change the order in which issues are handled. They do not remove the need to handle every issue, or to record a risk acceptance decision as described above.
+These signals change the order of remediation. They do not remove the need to handle every issue, or to record a risk acceptance decision as described above.
 
 ## Cases
 
