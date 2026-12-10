@@ -5762,6 +5762,7 @@
 </code></pre></div>
 <h3 id="human-in-the-loop-hitl-controls">Human-in-the-Loop (HITL) Controls<a class="headerlink" href="#human-in-the-loop-hitl-controls" title="Permanent link">&para;</a></h3>
 <p>Require human approval for consequential tool actions before execution. Base the decision on the proposed operation, target, arguments, and caller's authority; keyword counts in the user's prompt do not establish the action's risk. The execution component must verify approval for the exact action. See the <a href="AI_Agent_Security_Cheat_Sheet.html#high-impact-action-integrity-controls">AI Agent Security Cheat Sheet</a>.</p>
+<p>Reserve approval prompts for consequential actions. People who are prompted to approve every action develop <em>user fatigue</em> and start approving without reading, which can affect even the most cautious among us. For coding agents, an automated check at the pre-execution hook can handle routine actions and escalate only the consequential ones; see <a href="AI_Agent_Security_Cheat_Sheet.html#coding-agents-pre-execution-hooks">Coding Agents: Pre-Execution Hooks</a>.</p>
 <h3 id="best-of-n-attack-mitigation">Best-of-N Attack Mitigation<a class="headerlink" href="#best-of-n-attack-mitigation" title="Permanent link">&para;</a></h3>
 <p><a href="https://arxiv.org/html/2412.03556v2#S3.SS1">Hughes et al.</a> reported 89% attack success on GPT-4o and 78% on Claude 3.5 Sonnet with up to 10,000 augmented prompts per request in their 2024 evaluation. These are results for tested models and configurations, not universal predictions.</p>
 <p><strong>Current State of Defenses:</strong></p>
@@ -5800,6 +5801,7 @@
 <li>Implement tool-specific parameter validation</li>
 <li>Monitor agent reasoning patterns for anomalies</li>
 <li>Restrict tool access based on principle of least privilege</li>
+<li>For coding agents (CLI and IDE agents that run shell commands, edit files and push code), run these checks at the agent's pre-execution hook, outside the model, and block the action when the check fails or times out (<a href="AI_Agent_Security_Cheat_Sheet.html#coding-agents-pre-execution-hooks">AI Agent Security</a>)</li>
 </ul>
 <h3 id="server-side-enforcement-and-conversation-integrity">Server-Side Enforcement and Conversation Integrity<a class="headerlink" href="#server-side-enforcement-and-conversation-integrity" title="Permanent link">&para;</a></h3>
 <p>A control that runs only in the browser is advisory: the user can modify or remove the client-side code and send the request the server would have received after the check (<a href="https://cwe.mitre.org/data/definitions/602.html">CWE-602</a>). Enforce authorization and input limits in server-side code. Keep browser-side checks for user feedback, and detect requests that violate them on the server.</p>
@@ -5846,7 +5848,6 @@
 <li>The guardrail should have a different attack surface than the primary model. A purpose-trained classifier is preferable to a general-purpose chat model from the same family, because the same jailbreak that defeats the primary model is more likely to defeat a guardrail that shares its training and prompt format.</li>
 <li>Each guardrail call adds latency and cost. Reserve heavier checks for higher-risk paths (tool invocations, ingestion of external content, sensitive output) and rely on cheaper deterministic checks for routine traffic.</li>
 <li>Log every guardrail decision and watch for drift. Sudden changes in the approval rate, or in the distribution of refusal reasons, often precede a working bypass.</li>
-<li>Keep in mind that, as ever, the most vulnerable pieces of a system are humans, as we are prone to get <em>user fatigue</em> when constantly being prompted to approve or deny actions, which can affect even the most cautious among us.</li>
 </ul>
 <h2 id="secure-implementation-pipeline">Secure Implementation Pipeline<a class="headerlink" href="#secure-implementation-pipeline" title="Permanent link">&para;</a></h2>
 <p>Treat input screening and the structured prompts above as illustrative layers, not a complete prompt-injection defense. The <a href="https://genai.owasp.org/llmrisk/llm01-prompt-injection/">OWASP prompt-injection guidance</a> describes both direct and indirect injection and recommends controls beyond filtering:</p>
