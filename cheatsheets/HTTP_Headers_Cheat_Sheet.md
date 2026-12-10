@@ -417,6 +417,23 @@ app.use(
 ```
 
 ## Testing Proper Implementation of Security Headers
+Confirm the headers on the exact URL you care about (HTTPS, the final hostname after redirects, and more than just the homepage when you can). A missing header is a reason to review the configuration; it is not, by itself, proof of a vulnerability.
+
+### curl
+
+From a machine that reaches the site the same way a visitor would:
+
+```bash
+curl -sI https://example.com/
+```
+
+To follow redirects and inspect every hop:
+
+```bash
+curl -sIL https://example.com/
+```
+
+Read the raw `Strict-Transport-Security`, `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy` values yourself. Online graders are a second look, not a substitute for this.
 
 ### Mozilla Observatory
 
