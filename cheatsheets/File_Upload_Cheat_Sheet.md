@@ -112,6 +112,7 @@ Based on the expected type, special file content validation can be applied:
 
 - For **images**, decode and re-encode to an allowed image format, explicitly [removing unnecessary metadata](https://imagemagick.org/command-line-options/#strip). Rewriting does not guarantee that all malicious content is removed, and the image processor itself handles untrusted input. Use an up-to-date library with [restricted formats, resource limits, and sandboxing](https://imagemagick.org/security-policy/#other). The [Server-Side Document and Media Rendering Cheat Sheet](Server_Side_Document_and_Media_Rendering_Cheat_Sheet.md) covers hardening ImageMagick and other converters.
 - For **Microsoft documents**, the usage of [Apache POI](https://poi.apache.org/) helps validating the uploaded documents.
+- For **PDF files**, extension and signature checks do not detect active content: the format allows JavaScript actions, launch actions and embedded files ([ISO 32000-1, sections 7.11.4 and 12.6.4](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf)). Remove them with CDR before other users can open the file.
 - **ZIP files** are not recommended since they can contain all types of files, and the attack vectors pertaining to them are numerous.
 
 The File Upload service should allow users to report illegal content, and copyright owners to report abuse.
