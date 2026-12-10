@@ -63,7 +63,7 @@ When a security issue is detected, it's possible to decide to accept the risk re
 A CVSS score describes how severe a vulnerability is, not how likely it is to be exploited. When many issues are detected at once, use these signals together with severity to decide the order:
 
 - **Known exploitation:** handle first any vulnerability listed in the [CISA Known Exploited Vulnerabilities catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog). See also the [Legacy Application Management Cheat Sheet](Legacy_Application_Management_Cheat_Sheet.md#vulnerability-management).
-- **Exploit probability:** the [FIRST Exploit Prediction Scoring System (EPSS)](https://www.first.org/epss/) estimates how likely a vulnerability is to be exploited. Use it to order issues of similar severity, not to ignore one.
+- **Exploit probability:** the [FIRST Exploit Prediction Scoring System (EPSS)](https://www.first.org/epss/) estimates the probability that a vulnerability will be exploited in the next 30 days. Use it to order issues of similar severity: a low score means later, not never.
 - **Reachability and exposure:** a vulnerable function that the application never calls, or that untrusted input cannot reach, is lower priority. Document this analysis and revisit it when the code changes.
 - **VEX statements:** verify a supplier's "not affected" statement before relying on it, as described in the [Dependency Graph and SBOM Cheat Sheet](Dependency_Graph_SBOM_Cheat_Sheet.md#use-inventory-for-vulnerability-response).
 
@@ -304,7 +304,7 @@ It's important to ensure, during the selection process of a vulnerable dependenc
     - [Grype](https://github.com/anchore/grype)
         - Full support across mainstream language ecosystems with SBOM-driven scanning
         - Targets: container images, filesystems, and SBOMs produced by [Syft](https://github.com/anchore/syft)
-    - [Renovate](https://github.com/renovatebot/renovate) opens pull requests to update outdated and vulnerable dependencies.
+    - [Renovate](https://github.com/renovatebot/renovate) opens pull requests to update outdated dependencies, and opens security update pull requests when vulnerability alerts (GitHub) or `osvVulnerabilityAlerts` are enabled.
         - [Full support](https://docs.renovatebot.com/modules/manager/) for many languages and package managers.
 - Commercial
     - [Snyk](https://snyk.io/) (open source and free option available):
@@ -314,7 +314,7 @@ It's important to ensure, during the selection process of a vulnerable dependenc
 
 ### Remediation and maintained backports
 
-The tools above detect vulnerable dependencies, they do not fix them. When the fixed version cannot be adopted, the patch still has to come from somewhere: either the development team maintains it or someone else does.
+Most of the tools above detect vulnerable dependencies, they do not fix them. When the fixed version cannot be adopted, the patch still has to come from somewhere: either the development team maintains it or someone else does.
 
 Linux distribution security teams are the reference model for the second option. [Debian](https://www.debian.org/security/faq) and [Red Hat](https://access.redhat.com/security/updates/backporting) both backport security fixes into the version shipped in the stable release instead of upgrading it. When the dependency is consumed as an operating system package, take the distribution's patched build rather than maintaining a private patch.
 
