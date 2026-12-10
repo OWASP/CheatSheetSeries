@@ -80,6 +80,19 @@ Email ownership must be verified before enabling account use.
     - Time-limited
 - Do not activate accounts before verification is completed
 
+## Prevent Account Pre-Hijacking
+
+Proof of mailbox control does not establish who chose a password already stored for that address. An attacker can register someone else's address and leave an attacker-chosen password on the unverified account. If the owner later signs in through an email sign-in link or one-time code, setting the existing account's email as verified can make that password usable. [Better Auth's advisory](https://github.com/better-auth/better-auth/security/advisories/GHSA-qq9h-g4jm-xgf3) documents this failure even when password sign-in was blocked until verification.
+
+- Distinguish confirmation of the original registration from an independent email sign-in that encounters an existing, never-verified registration. Do not treat the independent proof of mailbox control as approval of that registration's password.
+- After validating the independent proof of mailbox control and before completing sign-in, invalidate the password and existing sessions from that pending registration. Remove its previously linked sign-in identities and additional recovery identifiers, revoke any other authentication tokens it holds (such as API keys), and cancel pending account changes and their confirmation tokens. Only then activate the account and issue the owner's session. Let the owner establish a new password through the authenticated password-management flow if needed. See [OWASP's pre-account hijacking remediation](https://wstg.owasp.org/latest/07-Identity_Management/05-Email_Address_Verification/#remediation) and the [USENIX study on pre-hijacked accounts](https://www.usenix.org/conference/usenixsecurity22/presentation/sudhodanan).
+- Apply the same cleanup when the owner claims a never-verified registration through password reset. A new password alone leaves earlier sessions, linked identities and pending changes in place.
+- Keep enough account lifecycle state to distinguish a never-verified registration from an established account with an unverified email address, including a pending replacement address. Do not use that email's verification status alone as a reason to remove legitimate credentials or bypass the established account's authentication requirements.
+
+For federated sign-in, follow [secure account linking](Authentication_Cheat_Sheet.md#secure-federated-account-linking). For an established account affected by compromise, follow [account recovery after suspected compromise](Forgot_Password_Cheat_Sheet.md#account-recovery-after-suspected-compromise).
+
+Verify that claiming a pending registration through independent email sign-in leaves its earlier password, sessions and linked sign-in methods unusable, and rejects previously issued account-change confirmation tokens. Also check that ordinary registration confirmation and sign-in to established accounts preserve their intended authentication behavior.
+
 ## Password Reset Flows
 
 Password reset is a high-risk operation. See the [Forgot Password Cheat Sheet](Forgot_Password_Cheat_Sheet.md) for recovery controls.
