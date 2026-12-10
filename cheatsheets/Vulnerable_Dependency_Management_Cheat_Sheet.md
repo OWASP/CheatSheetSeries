@@ -19,7 +19,7 @@ It's a good approach because it allows the development team to focus on the real
 This aspect is referenced in the following projects:
 
 - [OWASP Top 10:2025](https://owasp.org/Top10/2025/) under the point _[A03:2025 - Software Supply Chain Failures](https://owasp.org/Top10/2025/A03_2025-Software_Supply_Chain_Failures/)_.
-- [OWASP Application Security Verification Standard Project](https://owasp.org/www-project-application-security-verification-standard/) (version 5.0) under the section _V15.2 Security Architecture and Dependencies_.
+- [OWASP Application Security Verification Standard Project](https://owasp.org/www-project-application-security-verification-standard/) (version 5.0) under the section _[V15.2 Security Architecture and Dependencies](https://github.com/OWASP/ASVS/blob/v5.0.0_release/5.0/en/0x24-V15-Secure-Coding-and-Architecture.md#v152-security-architecture-and-dependencies)_.
 
 Based on this context, it's important for a project to ensure that all the third-party dependencies implemented are clean of any security issue, and if they happen to contain any security issues, the development team needs to be aware of it and apply the required mitigation measures to secure the affected application.
 
