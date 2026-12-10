@@ -131,6 +131,7 @@ Key management:
 - Do not reuse the key pair for another purpose (eg. for encryption).
 - Using the same key for authenticating different types of JWTs is fine as long as this does not introduce a risk of token type confusion.
 - Do not publish your private key!
+- When using RSA-based JWT signature algorithms (`RS256`, `RS384`, `RS512`, `PS256`, `PS384` or `PS512`), require an RSA modulus of at least 2048 bits, consistent with [NIST FIPS 186-5, Section 5.1](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.186-5.pdf), [RFC 7518, Section 3.3](https://datatracker.ietf.org/doc/html/rfc7518#section-3.3) and [RFC 7518, Section 3.5](https://datatracker.ietf.org/doc/html/rfc7518#section-3.5).
 
 #### MAC
 
