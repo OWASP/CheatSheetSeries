@@ -3640,6 +3640,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#cloud-iam-and-fail-closed-boundaries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cloud IAM and Fail-Closed Boundaries
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -5174,6 +5185,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#cloud-iam-and-fail-closed-boundaries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cloud IAM and Fail-Closed Boundaries
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -5612,6 +5634,16 @@ Therefore, enterprises must perform risk assessments, threat modeling activities
 <li>Keep production workloads off default groups. In older environments, check flow logs before you tighten rules.</li>
 </ul>
 <p>See also <a href="Network_Segmentation_Cheat_Sheet.html#network-security-policy">network security policies</a> and <a href="#east-west-traffic-inspection-and-tls-decryption">east-west traffic inspection</a>.</p>
+<h3 id="cloud-iam-and-fail-closed-boundaries">Cloud IAM and Fail-Closed Boundaries<a class="headerlink" href="#cloud-iam-and-fail-closed-boundaries" title="Permanent link">&para;</a></h3>
+<p>Positive allow-lists alone fail open as soon as someone attaches a broad managed policy during incident response or rapid setup. Design cloud Identity and Access Management (IAM) so high-risk actions fail closed even when a wide allow policy is added later.</p>
+<p>Watch out for overly broad built-in roles like <code>*FullAccess</code>, <code>Contributor</code>, or <a href="https://docs.cloud.google.com/iam/docs/roles-overview#basic">Google Cloud basic roles</a> (such as <code>Owner</code> and <code>Editor</code>). They bundle routine app access with resource creation, deletion, key administration, or secret reads. Start with high-leverage guardrails before layering on fine-grained custom policies:</p>
+<ul>
+<li>Put explicit deny guardrails (such as explicit <code>Deny</code> statements in IAM or resource policies, <a href="https://learn.microsoft.com/en-us/azure/governance/policy/concepts/effect-deny-action">Azure Policy <code>denyAction</code> effects</a>, or <a href="https://cloud.google.com/iam/docs/deny-overview">Google Cloud IAM deny policies</a>) over deleting critical data stores, backups, audit logs, or encryption keys and editing IAM policies, since <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html">explicit deny overrides allow</a>. For delegated or high-privilege roles, add <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html">AWS IAM permissions boundaries</a> to cap the maximum permissions a role can be granted.</li>
+<li>Retire broad roles in production in favor of <a href="https://learn.microsoft.com/en-us/azure/role-based-access-control/best-practices">job-function or task-scoped roles</a> where practical, and keep read-only troubleshooting roles (such as <code>ReadOnlyAccess</code> or <code>Reader</code>) from reading secrets or raw credentials.</li>
+<li>Manage routine infrastructure changes through Infrastructure as Code (IaC) pipelines, and gate destructive (<code>Delete*</code>, <code>Purge*</code>) or IAM changes behind break-glass roles with multi-factor authentication (MFA) and approval.</li>
+<li>Prefer explicit allow-lists over <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_notaction.html"><code>NotAction</code> exclusions</a>, and verify that <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_condition_operators.html">policy conditions</a> fail closed when a context key is missing.</li>
+</ul>
+<p>See also the <a href="Authorization_Cheat_Sheet.html">Authorization Cheat Sheet</a>, <a href="Workload_Identity_Federation_Cheat_Sheet.html">Workload Identity Federation Cheat Sheet</a>, and <a href="Infrastructure_as_Code_Security_Cheat_Sheet.html">Infrastructure as Code Security Cheat Sheet</a>.</p>
 <h2 id="trust-boundaries">Trust Boundaries<a class="headerlink" href="#trust-boundaries" title="Permanent link">&para;</a></h2>
 <p>Trust boundaries are connections between components within a system where a trust decision has to be made by the components. Another way to phrase it, this boundary is a point where two components with potentially different trust levels meet. These boundaries can range in scale, from the degrees of trust given to users interacting with an application, to trusting or verifying specific claims between code functions or components within a cloud architecture. Do not grant access merely because a component is internal or owned by the same organization. <a href="https://csrc.nist.gov/pubs/sp/800/207/final">NIST SP 800-207</a> requires explicit authentication and authorization for protected resources rather than trust based solely on network location or ownership. Identify these checks between cloud components as well as at connections to end users and other vendors.</p>
 <p>As an example, consider the architecture below. An API gateway connects to a compute instance (ephemeral or persistent), which then accesses a persistent storage resource. Separately, there exists a server which can verify the authentication, authorization and/or identity of the caller. This is a generic representation of an OAuth, IAM or directory system, which controls access to these resources. Additionally, there exists an Ephemeral IAM server which controls access for the stored resources (using an approach like the <a href="#iam-access">IAM Access</a> section above). As shown by the dotted lines, trust boundaries exist between each compute component, the API gateway and the auth/identity server, even though many or all of the elements could be in the same application.</p>
