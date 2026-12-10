@@ -88,6 +88,7 @@ There are a number of online tools that can be used to quickly validate the conf
 - [Observatory by Mozilla](https://observatory.mozilla.org)
 - [Scanigma](https://scanigma.com)
 - [Stellastra](https://stellastra.com/tls-cipher-suite-check)
+- [CertKit Post-Quantum TLS Checker](https://www.certkit.io/tools/post-quantum-tls-checker)
 - [OWASP PurpleTeam](https://purpleteam-labs.com/) `cloud`
 
 Additionally, there are a number of offline tools that can be used:
@@ -105,7 +106,7 @@ Additionally, there are a number of offline tools that can be used:
 
 ### Use Strong Keys and Protect Them
 
-Replace P-256 server and mutual TLS client keys. For classical endpoint certificates, use ECDSA P-384 or RSA with at least 2048 bits. Inspect certificate authority (CA) keys throughout the chain. [Chrome plans to distrust chains containing a P-256 CA key on March 15, 2027](https://blog.google/security/keeping-https-connections-safe-in-chrome/), even if the leaf key uses another algorithm. Obtain a replacement chain before that date.
+Replace P-256 server and mutual TLS client keys. For classical endpoint certificates, use ECDSA P-384 or RSA with at least 2048 bits. Inspect certificate authority (CA) keys throughout the chain, for example with `openssl s_client -showcerts` or an online [certificate chain checker](https://www.certkit.io/tools/certificate-chain-checker). [Chrome plans to distrust chains containing a P-256 CA key on March 15, 2027](https://blog.google/security/keeping-https-connections-safe-in-chrome/), even if the leaf key uses another algorithm. Obtain a replacement chain before that date.
 
 Hybrid key exchange protects session keys. Certificate authentication still depends on the peer's handshake signature and the validated chain. Under [NIST IR 8547, Table 2](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf), RSA and ECDSA signatures are deprecated after 2030 and disallowed after 2035. In a private PKI, plan for [ML-DSA certificates](https://www.rfc-editor.org/rfc/rfc9881.html) as peers gain support. For public sites, follow your CA and browsers' authentication rollout, including Chrome's planned Merkle Tree Certificates.
 
