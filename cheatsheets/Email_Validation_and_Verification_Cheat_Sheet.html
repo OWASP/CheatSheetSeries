@@ -1883,6 +1883,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#prevent-account-pre-hijacking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prevent Account Pre-Hijacking
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#password-reset-flows" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5105,6 +5116,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#prevent-account-pre-hijacking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prevent Account Pre-Hijacking
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#password-reset-flows" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5376,6 +5398,16 @@
 </li>
 <li>Do not activate accounts before verification is completed</li>
 </ul>
+<h2 id="prevent-account-pre-hijacking">Prevent Account Pre-Hijacking<a class="headerlink" href="#prevent-account-pre-hijacking" title="Permanent link">&para;</a></h2>
+<p>Proof of mailbox control does not establish who chose a password already stored for that address. An attacker can register someone else's address and leave an attacker-chosen password on the unverified account. If the owner later signs in through an email sign-in link or one-time code, setting the existing account's email as verified can make that password usable. <a href="https://github.com/better-auth/better-auth/security/advisories/GHSA-qq9h-g4jm-xgf3">Better Auth's advisory</a> documents this failure even when password sign-in was blocked until verification.</p>
+<ul>
+<li>Distinguish confirmation of the original registration from an independent email sign-in that encounters an existing, never-verified registration. Do not treat the independent proof of mailbox control as approval of that registration's password.</li>
+<li>After validating the independent proof of mailbox control and before completing sign-in, invalidate the password and existing sessions from that pending registration. Remove its previously linked sign-in identities and additional recovery identifiers, revoke any other authentication tokens it holds (such as API keys), and cancel pending account changes and their confirmation tokens. Only then activate the account and issue the owner's session. Let the owner establish a new password through the authenticated password-management flow if needed. See <a href="https://wstg.owasp.org/latest/07-Identity_Management/05-Email_Address_Verification/#remediation">OWASP's pre-account hijacking remediation</a> and the <a href="https://www.usenix.org/conference/usenixsecurity22/presentation/sudhodanan">USENIX study on pre-hijacked accounts</a>.</li>
+<li>Apply the same cleanup when the owner claims a never-verified registration through password reset. A new password alone leaves earlier sessions, linked identities and pending changes in place.</li>
+<li>Keep enough account lifecycle state to distinguish a never-verified registration from an established account with an unverified email address, including a pending replacement address. Do not use that email's verification status alone as a reason to remove legitimate credentials or bypass the established account's authentication requirements.</li>
+</ul>
+<p>For federated sign-in, follow <a href="Authentication_Cheat_Sheet.html#secure-federated-account-linking">secure account linking</a>. For an established account affected by compromise, follow <a href="Forgot_Password_Cheat_Sheet.html#account-recovery-after-suspected-compromise">account recovery after suspected compromise</a>.</p>
+<p>Verify that claiming a pending registration through independent email sign-in leaves its earlier password, sessions and linked sign-in methods unusable, and rejects previously issued account-change confirmation tokens. Also check that ordinary registration confirmation and sign-in to established accounts preserve their intended authentication behavior.</p>
 <h2 id="password-reset-flows">Password Reset Flows<a class="headerlink" href="#password-reset-flows" title="Permanent link">&para;</a></h2>
 <p>Password reset is a high-risk operation. See the <a href="Forgot_Password_Cheat_Sheet.html">Forgot Password Cheat Sheet</a> for recovery controls.</p>
 <h3 id="recommendations_4">Recommendations<a class="headerlink" href="#recommendations_4" title="Permanent link">&para;</a></h3>
