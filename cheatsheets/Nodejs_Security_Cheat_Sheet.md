@@ -254,18 +254,6 @@ process.on("uncaughtException", function(err) {
 
 In Node.js, an `EventEmitter` treats `'error'` events as a special case: if an `'error'` event is emitted when no listener is registered for `'error'`, Node.js throws the error, prints a stack trace, and terminates the process. Always register an `'error'` listener on emitters that may emit errors (such as streams, servers, or custom `EventEmitter` instances), and handle or report the error rather than silently ignoring it. See the [Node.js `EventEmitter` error events documentation](https://nodejs.org/api/events.html#error-events) for details.
 
-```javascript
-const { EventEmitter } = require('node:events');
-
-const emitter = new EventEmitter();
-
-emitter.on('error', (err) => {
-  console.error('Emitter error:', err);
-});
-
-emitter.emit('error', new Error('Operation failed'));
-```
-
 #### Handle errors in asynchronous calls
 
 Errors that occur within asynchronous callbacks are easy to miss. Therefore, as a general principle first argument to the asynchronous calls should be an Error object. Also, express routes handle errors itself, but it should be always remembered that errors occurred in asynchronous calls made within express routes are not handled, unless an Error object is sent as a first argument.
