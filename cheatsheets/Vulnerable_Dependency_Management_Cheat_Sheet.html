@@ -4243,6 +4243,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Remark about the security issue handling decision">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#prioritizing-which-issues-to-handle-first" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prioritizing which issues to handle first
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -5027,6 +5044,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Remark about the security issue handling decision">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#prioritizing-which-issues-to-handle-first" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prioritizing which issues to handle first
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -5366,8 +5400,8 @@
 <p>It's a good approach because it allows the development team to focus on the real application code supporting the expected business feature. The dependency brings forth an expected downside where the security posture of the real application is now resting on it.</p>
 <p>This aspect is referenced in the following projects:</p>
 <ul>
-<li><a href="https://owasp.org/www-project-top-ten/OWASP_Top_Ten_2017/">OWASP TOP 10 2017</a> under the point <em><a href="https://owasp.org/www-project-top-ten/OWASP_Top_Ten_2017/Top_10-2017_A9-Using_Components_with_Known_Vulnerabilities.html">A9 - Using Components with Known Vulnerabilities</a></em>.</li>
-<li><a href="https://owasp.org/www-project-application-security-verification-standard/">OWASP Application Security Verification Standard Project</a> under the section <em>V14.2 Dependency</em>.</li>
+<li><a href="https://owasp.org/Top10/2025/">OWASP Top 10:2025</a> under the point <em><a href="https://owasp.org/Top10/2025/A03_2025-Software_Supply_Chain_Failures/">A03:2025 - Software Supply Chain Failures</a></em>.</li>
+<li><a href="https://owasp.org/www-project-application-security-verification-standard/">OWASP Application Security Verification Standard Project</a> (version 5.0) under the section <em>V15.2 Security Architecture and Dependencies</em>.</li>
 </ul>
 <p>Based on this context, it's important for a project to ensure that all the third-party dependencies implemented are clean of any security issue, and if they happen to contain any security issues, the development team needs to be aware of it and apply the required mitigation measures to secure the affected application.</p>
 <p>It's highly recommended to perform automated analysis of the dependencies from the birth of the project. Indeed, if this task is added at the middle or end of the project, it can imply a huge amount of work to handle all the issues identified and that will in turn impose a huge burden on the development team and might to blocking the advancement of the project at hand.</p>
@@ -5390,6 +5424,15 @@
 <p>Here a CVE is not always created then the vulnerability is not always in the CVE global database causing the detection tools to be potentially blind about unless the tools use other input sources.</p>
 <h2 id="remark-about-the-security-issue-handling-decision">Remark about the security issue handling decision<a class="headerlink" href="#remark-about-the-security-issue-handling-decision" title="Permanent link">&para;</a></h2>
 <p>When a security issue is detected, it's possible to decide to accept the risk represented by the security issue. However, this decision must be taken by the <a href="https://en.wikipedia.org/wiki/Chief_risk_officer">Chief Risk Officer</a> (fallback possible to <a href="https://en.wikipedia.org/wiki/Chief_information_security_officer">Chief Information Security Officer</a>) of the company based on technical feedback from the development team that have analyzed the issue (see the <em><a href="#cases">Cases</a></em> section) as well as the CVEs <a href="https://www.first.org/cvss/user-guide">CVSS</a> score indicators.</p>
+<h3 id="prioritizing-which-issues-to-handle-first">Prioritizing which issues to handle first<a class="headerlink" href="#prioritizing-which-issues-to-handle-first" title="Permanent link">&para;</a></h3>
+<p>A CVSS score describes how severe a vulnerability is, not how likely it is to be exploited. When many issues are detected at once, use these signals together with severity to decide the order:</p>
+<ul>
+<li><strong>Known exploitation:</strong> handle first any vulnerability listed in the <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">CISA Known Exploited Vulnerabilities catalog</a>. See also the <a href="Legacy_Application_Management_Cheat_Sheet.html#vulnerability-management">Legacy Application Management Cheat Sheet</a>.</li>
+<li><strong>Exploit probability:</strong> the <a href="https://www.first.org/epss/">FIRST Exploit Prediction Scoring System (EPSS)</a> estimates the probability that a vulnerability will be exploited in the next 30 days. Use it to order issues of similar severity: a low score means later, not never.</li>
+<li><strong>Reachability and exposure:</strong> a vulnerable function that the application never calls, or that untrusted input cannot reach, is lower priority. Document this analysis and revisit it when the code changes.</li>
+<li><strong>VEX statements:</strong> verify a supplier's "not affected" statement before relying on it, as described in the <a href="Dependency_Graph_SBOM_Cheat_Sheet.html#use-inventory-for-vulnerability-response">Dependency Graph and SBOM Cheat Sheet</a>.</li>
+</ul>
+<p>These signals change the order of remediation. They do not remove the need to handle every issue, or to record a risk acceptance decision as described above.</p>
 <h2 id="cases">Cases<a class="headerlink" href="#cases" title="Permanent link">&para;</a></h2>
 <p>When a security issue is detected, the development team can meet one of the situations (named <em>Case</em> in the rest of the cheat sheet) presented in the sub sections below.</p>
 <p>If the vulnerably impact a <a href="https://en.wikipedia.org/wiki/Transitive_dependency">transitive dependency</a> then the action will be taken on the direct dependency of the project because acting on a transitive dependency often impact the stability of the application.</p>
@@ -5557,6 +5600,10 @@
 <li>Targets: container images, filesystems, and SBOMs produced by <a href="https://github.com/anchore/syft">Syft</a></li>
 </ul>
 </li>
+<li><a href="https://github.com/renovatebot/renovate">Renovate</a> opens pull requests to update outdated dependencies, and opens security update pull requests when vulnerability alerts (GitHub) or <code>osvVulnerabilityAlerts</code> are enabled.<ul>
+<li><a href="https://docs.renovatebot.com/modules/manager/">Full support</a> for many languages and package managers.</li>
+</ul>
+</li>
 </ul>
 </li>
 <li>Commercial<ul>
@@ -5568,15 +5615,11 @@
 <li><a href="https://jfrog.com/integration/">Full support</a> for many languages and package manager.</li>
 </ul>
 </li>
-<li><a href="https://renovatebot.com">Renovate</a> (allow to detect old dependencies):<ul>
-<li><a href="https://renovatebot.com/docs/">Full support</a> for many languages and package manager.</li>
-</ul>
-</li>
 </ul>
 </li>
 </ul>
 <h3 id="remediation-and-maintained-backports">Remediation and maintained backports<a class="headerlink" href="#remediation-and-maintained-backports" title="Permanent link">&para;</a></h3>
-<p>The tools above detect vulnerable dependencies, they do not fix them. When the fixed version cannot be adopted, the patch still has to come from somewhere: either the development team maintains it or someone else does.</p>
+<p>Most of the tools above detect vulnerable dependencies, they do not fix them. When the fixed version cannot be adopted, the patch still has to come from somewhere: either the development team maintains it or someone else does.</p>
 <p>Linux distribution security teams are the reference model for the second option. <a href="https://www.debian.org/security/faq">Debian</a> and <a href="https://access.redhat.com/security/updates/backporting">Red Hat</a> both backport security fixes into the version shipped in the stable release instead of upgrading it. When the dependency is consumed as an operating system package, take the distribution's patched build rather than maintaining a private patch.</p>
 <p>Language ecosystem packages are rarely covered that way, so the choice there is between maintaining the patch in-house and paying someone to maintain it. Judge either option on the same criteria as a detection tool, plus:</p>
 <ul>
