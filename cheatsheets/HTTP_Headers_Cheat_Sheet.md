@@ -416,6 +416,18 @@ app.use(
 );
 ```
 
+## Testing
+
+### Using curl to check security headers
+
+```bash
+# Check all security headers
+curl -I https://example.com | grep -iE "strict-transport-security|content-security-policy|x-frame-options|x-content-type-options|referrer-policy|permissions-policy"
+
+# Check for missing headers
+curl -sI https://example.com |   awk 'BEGIN{IGNORECASE=1} !/strict-transport-security|content-security-policy|x-frame-options|x-content-type-options|referrer-policy|permissions-policy/ && /^HTTP/ {print $0}'
+```
+
 ## Testing Proper Implementation of Security Headers
 
 ### Mozilla Observatory
