@@ -133,6 +133,19 @@ Watch out for defaults that let internal hosts talk freely to each other: the [A
 
 See also [network security policies](Network_Segmentation_Cheat_Sheet.md#network-security-policy) and [east-west traffic inspection](#east-west-traffic-inspection-and-tls-decryption).
 
+### Cloud IAM and Fail-Closed Boundaries
+
+Positive allow-lists alone fail open as soon as someone attaches a broad managed policy during incident response or rapid setup. Design cloud Identity and Access Management (IAM) so high-risk actions fail closed even when a wide allow policy is added later.
+
+Watch out for overly broad built-in roles like `*FullAccess`, `Contributor`, or [Google Cloud basic roles](https://docs.cloud.google.com/iam/docs/roles-overview#basic) (such as `Owner` and `Editor`). They bundle routine app access with resource creation, deletion, key administration, or secret reads. Start with high-leverage guardrails before layering on fine-grained custom policies:
+
+- Put explicit deny guardrails (such as explicit `Deny` statements in IAM or resource policies, [Azure Policy `denyAction` effects](https://learn.microsoft.com/en-us/azure/governance/policy/concepts/effect-deny-action), or [Google Cloud IAM deny policies](https://cloud.google.com/iam/docs/deny-overview)) over deleting critical data stores, backups, audit logs, or encryption keys and editing IAM policies, since [explicit deny overrides allow](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html). For delegated or high-privilege roles, add [AWS IAM permissions boundaries](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html) to cap the maximum permissions a role can be granted.
+- Retire broad roles in production in favor of [job-function or task-scoped roles](https://learn.microsoft.com/en-us/azure/role-based-access-control/best-practices) where practical, and keep read-only troubleshooting roles (such as `ReadOnlyAccess` or `Reader`) from reading secrets or raw credentials.
+- Manage routine infrastructure changes through Infrastructure as Code (IaC) pipelines, and gate destructive (`Delete*`, `Purge*`) or IAM changes behind break-glass roles with multi-factor authentication (MFA) and approval.
+- Prefer explicit allow-lists over [`NotAction` exclusions](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_notaction.html), and verify that [policy conditions](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_condition_operators.html) fail closed when a context key is missing.
+
+See also the [Authorization Cheat Sheet](Authorization_Cheat_Sheet.md), [Workload Identity Federation Cheat Sheet](Workload_Identity_Federation_Cheat_Sheet.md), and [Infrastructure as Code Security Cheat Sheet](Infrastructure_as_Code_Security_Cheat_Sheet.md).
+
 ## Trust Boundaries
 
 Trust boundaries are connections between components within a system where a trust decision has to be made by the components. Another way to phrase it, this boundary is a point where two components with potentially different trust levels meet. These boundaries can range in scale, from the degrees of trust given to users interacting with an application, to trusting or verifying specific claims between code functions or components within a cloud architecture. Do not grant access merely because a component is internal or owned by the same organization. [NIST SP 800-207](https://csrc.nist.gov/pubs/sp/800/207/final) requires explicit authentication and authorization for protected resources rather than trust based solely on network location or ownership. Identify these checks between cloud components as well as at connections to end users and other vendors.
