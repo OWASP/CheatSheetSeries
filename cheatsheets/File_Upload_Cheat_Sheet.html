@@ -5125,6 +5125,7 @@ to bypass such a check.</p>
 <ul>
 <li>For <strong>images</strong>, decode and re-encode to an allowed image format, explicitly <a href="https://imagemagick.org/command-line-options/#strip">removing unnecessary metadata</a>. Rewriting does not guarantee that all malicious content is removed, and the image processor itself handles untrusted input. Use an up-to-date library with <a href="https://imagemagick.org/security-policy/#other">restricted formats, resource limits, and sandboxing</a>. The <a href="Server_Side_Document_and_Media_Rendering_Cheat_Sheet.html">Server-Side Document and Media Rendering Cheat Sheet</a> covers hardening ImageMagick and other converters.</li>
 <li>For <strong>Microsoft documents</strong>, the usage of <a href="https://poi.apache.org/">Apache POI</a> helps validating the uploaded documents.</li>
+<li>For <strong>PDF files</strong>, extension and signature checks do not detect active content: the format allows JavaScript actions, launch actions and embedded files (<a href="https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf">ISO 32000-1, sections 7.11.4 and 12.6.4</a>). Remove them with CDR before other users can open the file.</li>
 <li><strong>ZIP files</strong> are not recommended since they can contain all types of files, and the attack vectors pertaining to them are numerous.</li>
 </ul>
 <p>The File Upload service should allow users to report illegal content, and copyright owners to report abuse.</p>
