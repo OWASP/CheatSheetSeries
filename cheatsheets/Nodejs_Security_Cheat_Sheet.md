@@ -252,23 +252,7 @@ process.on("uncaughtException", function(err) {
 
 #### Listen to errors when using EventEmitter
 
-When using EventEmitter, errors can occur anywhere in the event chain. Normally, if an error occurs in an EventEmitter object, an error event that has an Error object as an argument is called. However, if there are no attached listeners to that error event, the Error object that is sent as an argument is thrown and becomes an uncaught exception. In short, if you do not handle errors within an EventEmitter object properly, these unhandled errors may crash your application. Therefore, you should always listen to error events when using EventEmitter objects.
-
-```JavaScript
-const events = require('events');
-const myEventEmitter = function(){
-    events.EventEmitter.call(this);
-}
-require('util').inherits(myEventEmitter, events.EventEmitter);
-myEventEmitter.prototype.someFunction = function(param1, param2) {
-    //in case of an error
-    this.emit('error', err);
-}
-const emitter = new myEventEmitter();
-emitter.on('error', function(err){
-    //Perform necessary error handling here
-});
-```
+In Node.js, an `EventEmitter` treats `'error'` events as a special case: if an `'error'` event is emitted when no listener is registered for `'error'`, Node.js throws the error, prints a stack trace, and terminates the process. Always register an `'error'` listener on emitters that may emit errors (such as streams, servers, or custom `EventEmitter` instances), and handle or report the error rather than silently ignoring it. See the [Node.js `EventEmitter` error events documentation](https://nodejs.org/api/events.html#error-events) for details.
 
 #### Handle errors in asynchronous calls
 
