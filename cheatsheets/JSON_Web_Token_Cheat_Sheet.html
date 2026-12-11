@@ -5357,6 +5357,7 @@ redirect_from: ["/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html", "/cheat
 <li>Do not reuse the key pair for another purpose (eg. for encryption).</li>
 <li>Using the same key for authenticating different types of JWTs is fine as long as this does not introduce a risk of token type confusion.</li>
 <li>Do not publish your private key!</li>
+<li>When using RSA-based JWT signature algorithms (<code>RS256</code>, <code>RS384</code>, <code>RS512</code>, <code>PS256</code>, <code>PS384</code> or <code>PS512</code>), require an RSA modulus of at least 2048 bits, consistent with <a href="https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.186-5.pdf">NIST FIPS 186-5, Section 5.1</a>, <a href="https://datatracker.ietf.org/doc/html/rfc7518#section-3.3">RFC 7518, Section 3.3</a> and <a href="https://datatracker.ietf.org/doc/html/rfc7518#section-3.5">RFC 7518, Section 3.5</a>.</li>
 </ul>
 <h4 id="mac">MAC<a class="headerlink" href="#mac" title="Permanent link">&para;</a></h4>
 <table>
