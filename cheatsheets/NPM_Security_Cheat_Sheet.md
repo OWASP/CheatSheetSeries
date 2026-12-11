@@ -45,6 +45,7 @@ Apply these npm security best practices to minimize the malicious module attack 
 - Before upgrading, make sure to review changelog and release notes for the upgraded version.
 - When installing packages make sure to add the `--ignore-scripts` suffix to disable the execution of any scripts by third-party packages.
 - Consider adding `ignore-scripts=true` to your `.npmrc` project file, or to your global npm configuration.
+- In an npm workspaces monorepo, put this setting in the `.npmrc` at the repository root. npm [does not read](https://github.com/npm/cli/issues/4605) a `.npmrc` inside a workspace folder. A root `npm install` ignores that file without a warning. Commands run from inside the workspace only log `ignoring workspace config at <path>/.npmrc` ([source](https://github.com/npm/cli/blob/9741b645b011ae83c9dda66c9b0d5fe0dce9c766/workspaces/config/lib/index.js#L839)).
 
 ### Using an allowlist for lifecycle scripts
 
@@ -70,7 +71,7 @@ A fake job interview can hand a candidate a whole project and ask them to instal
 - Open the folder in [VS Code Restricted Mode](https://code.visualstudio.com/docs/editing/workspaces/workspace-trust), which blocks tasks until you trust the folder.
 - Check the project's [`.npmrc`](https://docs.npmjs.com/cli/v11/configuring-npm/npmrc) for `registry` lines, and in Yarn projects the [`.yarnrc.yml`](https://yarnpkg.com/configuration/yarnrc#npmRegistryServer) `npmRegistryServer` setting. These change where packages are fetched from. Also check `.yarnrc.yml` for [`yarnPath`](https://yarnpkg.com/configuration/yarnrc#yarnPath): Yarn runs that file instead of itself for any command in the project, so read it before you run `yarn` at all.
 - Check dependencies for [git URLs, tarball URLs and `file:` paths](https://docs.npmjs.com/cli/v11/configuring-npm/package-json), and in Yarn projects [`link:` paths](https://yarnpkg.com/protocol/link), which come from outside the registry. This only catches the visible cases: a typosquatted package name (see [section 10](#10-understanding-typosquatting-and-slopsquatting-attacks)) or a tampered lockfile is much harder to spot by hand.
-- Install with `npm install --ignore-scripts`, so the `preinstall`, `install`, `postinstall` and `prepare` scripts that a plain `npm install` [runs](https://docs.npmjs.com/cli/v11/using-npm/scripts) do not execute on the first install. This only postpones them: [`npm run`, `npm start` and `npm test`](https://docs.npmjs.com/cli/v11/using-npm/config#ignore-scripts) still run their scripts, and the app itself can be malicious. Yarn's [`enableScripts`](https://yarnpkg.com/configuration/yarnrc#enableScripts) setting does not cover this case: it skips scripts from third-party packages but still runs the project's own.
+- Install with `npm install --ignore-scripts`, so the `preinstall`, `install`, `postinstall` and `prepare` scripts that a plain `npm install` [runs](https://docs.npmjs.com/cli/v11/using-npm/scripts) do not execute on the first install. This only postpones them: [`npm run`, `npm start` and `npm test`](https://docs.npmjs.com/cli/v11/using-npm/config#ignore-scripts) still run their scripts, and the app itself can be malicious. On npm 10 and earlier the flag also misses dependencies installed from git: npm [runs their `prepare` script](https://docs.npmjs.com/cli/v10/configuring-npm/package-json#git-urls-as-dependencies) while it packs them, and only npm 11 [skips it under `--ignore-scripts`](https://github.com/npm/pacote/pull/407). Check `npm --version` and treat any git dependency as code that will run. Yarn's [`enableScripts`](https://yarnpkg.com/configuration/yarnrc#enableScripts) setting does not cover this case: it skips scripts from third-party packages but still runs the project's own.
 
 ## 4) Assess npm project health
 
@@ -139,7 +140,7 @@ Supply-chain attacks increasingly target build artifacts, registries and CI cred
   npx @cyclonedx/cyclonedx-npm --validate > sbom.json # Use the flag `--omit dev` to exclude dev dependencies from SBOM if needed
   ```
 
-- Sign artifacts and build provenance (for example, use Sigstore / cosign or similar signing tools) so consumers can verify integrity before installing.
+- Follow the [code signing guidance](Software_Supply_Chain_Security_Cheat_Sheet.md#enforce-code-signing) to sign artifacts and build provenance (for example, use Sigstore / cosign or similar signing tools) so consumers can verify integrity before installing.
 
   Illustrative [Sigstore 5 verification example](https://github.com/sigstore/sigstore-js/tree/main/packages/client#verifybundle-payload-options), assuming a [GitHub Actions signing workflow](https://docs.sigstore.dev/quickstart/verification-cheat-sheet/#verifying-a-signature-created-by-a-workflow). Replace the placeholder repository and workflow with your trusted release policy. Verify both the expected issuer and certificate identity; identity patterns are regular expressions, so anchor them and escape literal dots. Never derive this policy from the untrusted bundle.
 

@@ -65,6 +65,19 @@ URL Signing for object storage involves using some method or either statically o
 |                                     |  Visibility into full file system    |
 |                                     |     Accidentally leak stored info      |
 
+### Account and Project Isolation
+
+Virtual Private Clouds (VPCs) isolate network traffic, not the cloud control plane. Because IAM permissions, encryption keys, service quotas, and administrative APIs operate at the account, subscription, or project level, sharing an account across workloads lets a compromised role pivot across VPCs. As outlined in the [CISA Cloud Security Technical Reference Architecture](https://www.cisa.gov/sites/default/files/publications/Cloud%20Security%20Technical%20Reference%20Architecture.pdf), treat the account or project as the primary blast-radius boundary.
+
+Avoid over-fragmenting into one account per workload before your automation can govern it, as account sprawl and policy drift are hard to consolidate later. Start with a low-overhead baseline and expand incrementally:
+
+- Separate production from non-production and sandbox environments, and isolate centralized audit logs and backup vaults in dedicated security or logging accounts.
+- Create additional accounts or projects only when justified by independent ownership, compliance or data-sensitivity boundaries, or critical blast-radius isolation.
+- Enforce organization guardrails using [AWS Service Control Policies (SCPs)](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html), [Azure Management Groups](https://learn.microsoft.com/en-us/azure/governance/management-groups/overview) with [Azure Policy](https://learn.microsoft.com/en-us/azure/governance/policy/overview), or [Google Cloud Resource Hierarchy](https://cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy) with [Organization Policy](https://cloud.google.com/resource-manager/docs/organization-policy/overview) so account administrators cannot disable baselines such as region limits, public-storage blocks, audit-trail protection, or root lockdown.
+- Keep production and non-production deployment identities separate across accounts.
+
+See also the [Workload Identity Federation Cheat Sheet](Workload_Identity_Federation_Cheat_Sheet.md) and [Infrastructure as Code Security Cheat Sheet](Infrastructure_as_Code_Security_Cheat_Sheet.md).
+
 ### VPCs and Subnets
 
 Virtual Private Clouds (VPC) and public/private network subnets allow an application and its network to be segmented into distinct chunks, adding layers of security within a cloud system. Unlike other private vs public trade-offs, an application will likely incorporate most or all of these components in a mature architecture. Each is explained below.
@@ -73,7 +86,7 @@ Virtual Private Clouds (VPC) and public/private network subnets allow an applica
 
 VPC's are used to create network boundaries within an application, where-in components can talk to each other, much like a physical network in a data center. The VPC will be made up of some number of subnets, both public and private. VPCs can be used to:
 
-- Separate entire applications within the same cloud account.
+- Segment networks within an account or project (pair VPCs with separate accounts, subscriptions, or projects to isolate production from non-production or distinct administrative domains).
 - Separate large components of application into distinct VPCs with isolated networks.
 - Create separations between duplicate applications used for different customers or data sets.
 
@@ -106,6 +119,32 @@ Consider the simple architecture diagram below. A VPC will house all of the comp
 *Note: This diagram intentionally skips routing and IAM elements for subnet interfacing, for simplicity and to be service provider agnostic.*
 
 This architecture prevents less hardened backend components or higher risk services like databases from being exposed to the internet directly. It also provides common, public functionality access to the internet to avoid additional routing overhead. This architecture can be secured more easily by focusing on security at the entry points and separating functionality, putting non-public or sensitive information inside a private subnet where it will be harder to access by external parties.
+
+### Security Groups and Workload Role Scoping
+
+A private subnet stops direct internet routing, but it doesn't make a host safe. If an attacker compromises a web or API server behind your load balancer, they are now inside the VPC. So scope security groups (or cloud firewall rules) by exposure and workload role, not by subnet.
+
+Watch out for defaults that let internal hosts talk freely to each other: the [AWS default security group](https://docs.aws.amazon.com/vpc/latest/userguide/default-security-group.html), Azure's [`AllowVNetInBound`](https://learn.microsoft.com/en-us/azure/virtual-network/network-security-groups-overview#allowvnetinbound) rule, and the [`default-allow-internal`](https://docs.cloud.google.com/firewall/docs/firewalls#more_rules_default_vpc) rule in Google Cloud's default VPC. With rules like these, one compromised server can reach SSH, RDP, and SMB on every host those rules cover.
+
+- Keep internet-facing tiers in their own groups, separate from databases and admin hosts.
+- Don't add self-referencing allow rules to web or API servers that don't need to talk to each other, and override the platform's default internal-allow rules.
+- Where you can, allow traffic between tiers by referencing the source security group, tag, or service account rather than broad CIDR ranges.
+- Keep production workloads off default groups. In older environments, check flow logs before you tighten rules.
+
+See also [network security policies](Network_Segmentation_Cheat_Sheet.md#network-security-policy) and [east-west traffic inspection](#east-west-traffic-inspection-and-tls-decryption).
+
+### Cloud IAM and Fail-Closed Boundaries
+
+Positive allow-lists alone fail open as soon as someone attaches a broad managed policy during incident response or rapid setup. Design cloud Identity and Access Management (IAM) so high-risk actions fail closed even when a wide allow policy is added later.
+
+Watch out for overly broad built-in roles like `*FullAccess`, `Contributor`, or [Google Cloud basic roles](https://docs.cloud.google.com/iam/docs/roles-overview#basic) (such as `Owner` and `Editor`). They bundle routine app access with resource creation, deletion, key administration, or secret reads. Start with high-leverage guardrails before layering on fine-grained custom policies:
+
+- Put explicit deny guardrails (such as explicit `Deny` statements in IAM or resource policies, [Azure Policy `denyAction` effects](https://learn.microsoft.com/en-us/azure/governance/policy/concepts/effect-deny-action), or [Google Cloud IAM deny policies](https://cloud.google.com/iam/docs/deny-overview)) over deleting critical data stores, backups, audit logs, or encryption keys and editing IAM policies, since [explicit deny overrides allow](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html). For delegated or high-privilege roles, add [AWS IAM permissions boundaries](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html) to cap the maximum permissions a role can be granted.
+- Retire broad roles in production in favor of [job-function or task-scoped roles](https://learn.microsoft.com/en-us/azure/role-based-access-control/best-practices) where practical, and keep read-only troubleshooting roles (such as `ReadOnlyAccess` or `Reader`) from reading secrets or raw credentials.
+- Manage routine infrastructure changes through Infrastructure as Code (IaC) pipelines, and gate destructive (`Delete*`, `Purge*`) or IAM changes behind break-glass roles with multi-factor authentication (MFA) and approval.
+- Prefer explicit allow-lists over [`NotAction` exclusions](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_notaction.html), and verify that [policy conditions](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_condition_operators.html) fail closed when a context key is missing.
+
+See also the [Authorization Cheat Sheet](Authorization_Cheat_Sheet.md), [Workload Identity Federation Cheat Sheet](Workload_Identity_Federation_Cheat_Sheet.md), and [Infrastructure as Code Security Cheat Sheet](Infrastructure_as_Code_Security_Cheat_Sheet.md).
 
 ## Trust Boundaries
 
@@ -228,6 +267,18 @@ Cloud service providers offer a range of DDoS protection products, from simple t
 
 The decision to enable advanced DDoS protections for a specific application should be based off risk and business criticality of application, taking into account mitigating factors and cost (these services can be very inexpensive compared to large company budgets).
 
+### East-West Traffic Inspection and TLS Decryption
+
+Multi-VPC and landing-zone architectures often route internal (east-west) traffic through a centralized firewall or Intrusion Prevention System (IPS) between [network segments](Network_Segmentation_Cheat_Sheet.md). Because [TLS encrypts application data between endpoints](https://www.rfc-editor.org/rfc/rfc8446.html#section-1) and [TLS 1.3 forward secrecy prevents passive decryption](https://csrc.nist.gov/pubs/sp/1800/37/final), a firewall without active TLS inspection [cannot see inside the encrypted tunnel](https://learn.microsoft.com/en-us/azure/firewall/premium-features#tls-inspection). It enforces Layer 3 and Layer 4 rules on IP addresses and ports, but cannot inspect HTTPS payloads for application-layer lateral movement such as remote code execution or command-and-control traffic.
+
+Active TLS decryption (terminating and re-encrypting traffic at the firewall) restores Layer 7 visibility, but it is a trade-off rather than a default control. Every participating workload must trust the firewall's [inspection Certificate Authority (CA)](https://docs.aws.amazon.com/network-firewall/latest/developerguide/tls-inspection-configurations.html), so trust-store gaps or rotation mistakes can break internal calls. Decryption also increases latency and compute cost, can impose [protocol limitations on HTTP/2 or HTTP/3](https://docs.cloud.google.com/firewall/docs/about-tls-inspection), and breaks certificate pinning and mutual TLS (mTLS) client authentication (see the [Transport Layer Security Cheat Sheet](Transport_Layer_Security_Cheat_Sheet.md#client-certificates-and-mutual-tls)).
+
+Choose an approach that matches how your environment terminates TLS:
+
+- Enable firewall TLS decryption selectively at high-risk cross-zone or cross-account boundaries where mTLS and certificate pinning are not used, and maintain explicit bypass rules for incompatible flows.
+- Where mTLS, latency, or CA management rules out firewall decryption, treat the firewall strictly as a Layer 3/4 [network segmentation policy](Network_Segmentation_Cheat_Sheet.md#network-security-policy) control and rely on workload-level telemetry and [host-based intrusion detection and prevention systems (IDPS)](https://csrc.nist.gov/pubs/sp/800/94/final) to detect lateral movement on the host.
+- If the architecture already terminates TLS at internal API gateways or service-mesh proxies, enforce Layer 7 inspection and authorization at those endpoints instead of decrypting traffic again at a middlebox (see the [Microservices Security Cheat Sheet](Microservices_Security_Cheat_Sheet.md#service-to-service-authentication)).
+
 ## Shared Responsibility Model
 
 The Shared Responsibility Model is a framework for cloud service providers (CSPs) and those selling cloud based services to properly identify and segment the responsibilities of the developer and the provider. This is broken down into different levels of control, corresponding to different elements/layers of the technology stack. Generally, components like physical computing devices and data center space are the responsibility of the CSP. Depending on the level of [management](#self-managed-tooling), the developer could be responsible for the entire stack from operating system on up, or only for some ancillary functionality, code or administration.
@@ -337,3 +388,4 @@ Refer to the documentation provided by the cloud service provider to understand 
 
 - [CISA: Cloud Security Technical Reference Architecture](https://www.cisa.gov/sites/default/files/publications/Cloud%20Security%20Technical%20Reference%20Architecture.pdf)
 - [CISA: Zero Trust Maturity Model Version 2.0](https://www.cisa.gov/sites/default/files/2023-04/zero_trust_maturity_model_v2_508.pdf)
+- [NIST SP 1800-37: Addressing Visibility Challenges with TLS 1.3 within the Enterprise](https://csrc.nist.gov/pubs/sp/1800/37/final)

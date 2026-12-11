@@ -21,11 +21,11 @@ if err != nil {
 s := grpc.NewServer(grpc.Creds(creds))
 ```
 
-Configure TLS 1.2 or higher with strong cipher suites, and disable weak protocols and ciphers.
+Configure TLS 1.2 or higher with strong cipher suites, and disable weak protocols and ciphers. Prefer [TLS 1.3 with `X25519MLKEM768`](Transport_Layer_Security_Cheat_Sheet.md#set-the-appropriate-diffie-hellman-groups).
 
 ### Implement Mutual TLS (mTLS) for Service-to-Service Communication
 
-mTLS provides mutual authentication where both client and server verify each other's certificates, enabling zero-trust communication.
+Configure the server to require and verify client certificates. The client configuration below presents its certificate and verifies the server.
 
 ```go
 // Go - mTLS client configuration

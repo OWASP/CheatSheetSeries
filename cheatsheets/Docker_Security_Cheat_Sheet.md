@@ -14,6 +14,8 @@ To protect against known container escape vulnerabilities like [Leaky Vessels](h
 
 This is due to the fact that containers share the host's kernel. If the host's kernel is vulnerable, the containers are also vulnerable. For example, the kernel privilege escalation exploit, [Dirty COW](https://github.com/scumjr/dirtycow-vdso), executed inside a well-insulated container would still result in root access on a vulnerable host.
 
+Updating the host and Docker is not enough on its own. The software inside a container image (the base image, OS packages and application dependencies) is only patched when the image is rebuilt and redeployed; a running container is not updated in place ([NIST SP 800-190](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-190.pdf) §3.1.1). Have a defined process to rebuild images regularly and redeploy the updated versions. Also retire outdated images: [NIST SP 800-190](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-190.pdf) §4.2.2 recommends pruning vulnerable images from registries and deploying specific image versions, because stale images make accidental deployment of a known-vulnerable version more likely (§3.2.2). See [Rule \#9](#rule-9-integrate-container-scanning-tools-into-your-cicd-pipeline) and [Rule \#13](#rule-13-enhance-supply-chain-security) for detecting vulnerabilities in images.
+
 ### RULE \#1: Do not expose the Docker daemon socket (even to the containers)
 
 Docker socket _/var/run/docker.sock_ is the UNIX socket that Docker is listening to. This is the primary entry point for the Docker API. The owner of this socket is root. Giving someone access to it is equivalent to giving unrestricted root access to your host.
@@ -175,6 +177,18 @@ sudo ufw-docker allow mycontainer 8000/tcp
 
 Refer to the [Docker and iptables documentation](https://docs.docker.com/engine/network/packet-filtering-firewalls/) for a deeper explanation of how Docker interacts with the host firewall.
 
+#### Docker Swarm
+
+Option 1 does not apply to Swarm services: a port published with `docker service create --publish` or `docker stack deploy` cannot be bound to a single host IP ([moby/moby#26696](https://github.com/moby/moby/issues/26696)).
+
+- **Publishing:** with the default ingress routing mesh, the published port listens on every IP address of every node in the swarm ([Docker docs, routing mesh](https://docs.docker.com/engine/swarm/ingress/)); `mode=host` bypasses the routing mesh but still opens the port on all interfaces of the node that runs the task. A service that only needs to be reached by other services should not be published: attach it to an overlay network (optionally [`--internal`](https://docs.docker.com/reference/cli/docker/network/create/)) and reach it by service name.
+- **Firewall:** if a service must be published, the remaining control on the node is the host firewall. Inbound IPv4 traffic for both publishing modes is NATed, so filter it in the [`DOCKER-USER` chain](https://docs.docker.com/engine/network/firewall-iptables/#add-iptables-policies-before-dockers-rules) and match the published port with conntrack's `--ctorigdstport` ([match the original IP and ports](https://docs.docker.com/engine/network/firewall-iptables/#match-the-original-ip-and-ports-for-requests)), which works for both modes, or match the incoming interface or source. Do not rely on `--dport`: in `DOCKER-USER` it sees the container port for `mode=host` but the published port for the ingress routing mesh, which rewrites the port later inside the task's network namespace, so a rule written on the wrong port matches nothing and leaves the service exposed.
+- **IPv6:** the path depends on the task's network. If the network has no IPv6, the userland proxy serves a `mode=host` port on the host's IPv6 addresses ([port publishing](https://docs.docker.com/engine/network/port-publishing/)) and that traffic goes through the `INPUT` chain. If the network has IPv6 and `ip6tables` is enabled, Docker NATs it as well and it is filtered in the ip6tables `DOCKER-USER` chain. Check which path your hosts use (DNAT rules in `ip6tables -t nat -S`) and filter that one.
+- **Ports between nodes:** by default Swarm listens on 7946/tcp+udp (node discovery) and 4789/udp (overlay network traffic, VXLAN) on every node, and on 2377/tcp (cluster management) on manager nodes; 4789 can be changed with `docker swarm init --data-path-port` and 2377 with `--listen-addr`. Allow the ports your swarm actually uses only from the other Swarm nodes ([Docker docs, overlay network ports](https://docs.docker.com/engine/network/drivers/overlay/), [Swarm networking](https://docs.docker.com/engine/swarm/networking/)).
+- **Overlay encryption:** overlay traffic is not encrypted by default and VXLAN has no authentication, so an open 4789/udp lets anyone who can reach it inject Ethernet frames into overlay networks ([GHSA-vwm3-crmr-xfxw](https://github.com/moby/moby/security/advisories/GHSA-vwm3-crmr-xfxw)). When nodes communicate over untrusted links, create overlay networks with `--opt encrypted`, allow IP protocol 50 (ESP) between the nodes, and still never accept 4789/udp from untrusted sources.
+- **The `ingress` network is not covered:** `--opt encrypted` applies only to the network it is set on; the default `ingress` network used by the routing mesh stays unencrypted unless it is [recreated with encryption](https://docs.docker.com/engine/swarm/networking/#customize-ingress).
+- **Vulnerable versions:** before Docker Engine 23.0.3 and 20.10.24, encrypted overlay networks could silently accept cleartext VXLAN packets, for example when the `xt_u32` kernel module was missing or on a node with a single endpoint ([CVE-2023-28840](https://github.com/advisories/GHSA-232p-vwff-86mp), [CVE-2023-28842](https://github.com/advisories/GHSA-6wrf-mxfj-pf5p)).
+
 ### RULE \#6: Use Linux Security Module (seccomp, AppArmor, or SELinux) for Runtime Security
 
 **First of all, do not disable default security profile!** Always start with Docker’s or your host’s default profile as a baseline.
@@ -311,6 +325,8 @@ To detect misconfigurations in Docker Compose files before deployment:
 - [DockSec](https://github.com/OWASP/DockSec) (with `--compose`)
 - [KICS](https://github.com/Checkmarx/kics)
 
+A scan at build time only reflects what was known on that day. [NIST SP 800-190](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-190.pdf) recommends vulnerability management that covers the whole lifecycle of an image, from the build through the registry to runtime (§4.1.1), so also rescan images in your registry and in production. Define a policy for which findings must be fixed, and how quickly, by rebuilding and redeploying the image (see [Rule \#0](#rule-0-keep-host-and-docker-up-to-date)). Pinned base image versions keep builds reproducible but do not update themselves, so review and update them regularly.
+
 ### RULE \#10: Keep the Docker daemon logging level at `info`
 
 By default, the Docker daemon is configured to have a base logging level of `info`. This can be verified by checking the daemon configuration file `/etc/docker/daemon.json` for the`log-level` key. If the key is not present, the default logging level is `info`. Additionally, if the docker daemon is started with the `--log-level` option, the value of the `log-level` key in the configuration file will be overridden. To check if the Docker daemon is running with a different log level, you can use the following command:
@@ -368,9 +384,10 @@ Building on the principles in [Rule \#9](#rule-9-integrate-container-scanning-to
 
 - [Image Provenance](https://slsa.dev/spec/v1.0/provenance): Document the origin and history of container images to ensure traceability and integrity.
 - [SBOM Generation](https://cyclonedx.org/guides/CycloneDX%20One%20Pager.pdf): Create a Software Bill of Materials (SBOM) for each image, detailing all components, libraries, and dependencies for transparency and vulnerability management.
-- [Image Signing](https://github.com/notaryproject/notary): Digitally sign images to verify their integrity and authenticity, establishing trust in their security.
+- [Image Signing](https://github.com/notaryproject/notary): Sign images and verify their signatures before deployment. Follow the [code signing guidance](Software_Supply_Chain_Security_Cheat_Sheet.md#enforce-code-signing).
 - [Trusted Registry](https://snyk.io/learn/container-security/container-registry-security/): Store the documented, signed images with their SBOMs in a secure registry that enforces strict [access controls](Access_Control_Cheat_Sheet.md) and supports metadata management.
 - [Secure Deployment](https://www.openpolicyagent.org/docs/latest/#overview): Implement secure deployment polices, such as image validation, runtime security, and continuous monitoring, to ensure the security of the deployed images.
+- Continuous Vulnerability Management: Match the SBOM of each deployed image against newly disclosed vulnerabilities, and rebuild and redeploy patched images. See the [Vulnerable Dependency Management Cheat Sheet](Vulnerable_Dependency_Management_Cheat_Sheet.md).
 
 ## Podman as an alternative to Docker
 
@@ -379,6 +396,21 @@ Building on the principles in [Rule \#9](#rule-9-integrate-container-scanning-to
 1. Daemonless Architecture: Unlike Docker, which requires a central daemon (dockerd) to create, run, and manage containers, Podman directly employs the fork-exec model. When a user requests to start a container, Podman forks from the current process, then the child process execs into the container's runtime.
 2. Rootless Containers: The fork-exec model facilitates Podman's ability to run containers without requiring root privileges. When a non-root user initiates a container start, Podman forks and execs under the user's permissions.
 3. SELinux Integration: Podman is built to work with SELinux, which provides an additional layer of security by enforcing mandatory access controls on containers and their interactions with the host system.
+
+## Stronger isolation with VM-based containers
+
+Standard Linux containers share the host kernel, so a kernel vulnerability or container escape can expose the host and every other container on it. For workloads that need a strong isolation boundary, such as untrusted or multi-tenant code or code written and run by AI agents, run each container or pod in its own microVM so that it gets its own guest kernel:
+
+- [Kata Containers](https://katacontainers.io/) is an open source runtime that runs each container or pod in its own lightweight VM. It integrates with Kubernetes through containerd and CRI-O.
+- [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/architecture/) run a separate Docker daemon inside a microVM for each sandbox, aimed at isolating AI coding agents. Containers in the same sandbox share that VM's kernel.
+
+Keep the following considerations in mind:
+
+- A VM boundary limits the impact of a container escape: an attacker who compromises the guest kernel still has to break out of the hypervisor to reach the host.
+- When several containers share one VM, as in a single Docker Sandbox or a [Podman machine](https://docs.podman.io/en/latest/markdown/podman-machine.1.html), there is no VM boundary between them. Their isolation from each other still depends on container controls.
+- A VM does not protect what you share with it. A read-write host mount, an exposed credential, or allowed network access crosses the boundary by design, so keep these to the minimum and review files the workload changed before using them on the host (see [Docker Sandboxes isolation layers](https://docs.docker.com/ai/sandboxes/security/isolation/)).
+- VM isolation does not replace the other rules in this cheat sheet. Least privilege, read-only filesystems, image scanning, and secrets management still apply inside the VM.
+- The trade-offs are slower startup, higher memory use per workload, and some performance overhead, especially for I/O-heavy workloads. Nested virtualization may also be required, depending on the host.
 
 ## References
 

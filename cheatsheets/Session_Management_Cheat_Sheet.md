@@ -70,9 +70,9 @@ It is recommended to use the session ID created by your language or framework. I
 
 ## Session Management Implementation
 
-The session management implementation defines the exchange mechanism that will be used between the user and the web application to share and continuously exchange the session ID. There are multiple mechanisms available in HTTP to maintain session state within web applications, such as cookies (standard HTTP header), URL parameters (URL rewriting – [RFC2396](https://www.ietf.org/rfc/rfc2396.txt)), URL arguments on GET requests, body arguments on POST requests, such as hidden form fields (HTML forms), or proprietary HTTP headers.
+The session management implementation defines the exchange mechanism that will be used between the user and the web application to share and continuously exchange the session ID. There are multiple mechanisms available in HTTP to maintain session state within web applications, such as cookies (standard HTTP header), URL parameters (URL rewriting – [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986)), URL arguments on GET requests, body arguments on POST requests, such as hidden form fields (HTML forms), or proprietary HTTP headers.
 
-The preferred session ID exchange mechanism should allow defining advanced token properties, such as the token expiration date and time, or granular usage constraints. This is one of the reasons why cookies (RFCs [2109](https://www.ietf.org/rfc/rfc2109.txt) & [2965](https://www.ietf.org/rfc/rfc2965.txt) & [6265](https://www.ietf.org/rfc/rfc6265.txt)) are one of the most extensively used session ID exchange mechanisms, offering advanced capabilities not available in other methods.
+The preferred session ID exchange mechanism should allow defining advanced token properties, such as the token expiration date and time, or granular usage constraints. This is one of the reasons why cookies ([RFC 6265](https://www.rfc-editor.org/rfc/rfc6265), which obsoletes RFC 2965 and deprecates the `Cookie2` and `Set-Cookie2` header fields) are one of the most extensively used session ID exchange mechanisms, offering advanced capabilities not available in other methods.
 
 The usage of specific session ID exchange mechanisms, such as those where the ID is included in the URL, might disclose the session ID (in web links and logs, web browser history and bookmarks, the Referer header or search engines), as well as facilitate other attacks, such as the manipulation of the ID or [session fixation attacks](https://www.acrossecurity.com/papers/session_fixation.pdf).
 
@@ -309,6 +309,14 @@ In order to minimize the time period an attacker can launch attacks over active 
 The shorter the session interval is, the lesser the time an attacker has to use the valid session ID. The session expiration timeout values must be set accordingly with the purpose and nature of the web application, and balance security and usability, so that the user can comfortably complete the operations within the web application without the session frequently expiring.
 
 Both the idle and absolute timeout values are highly dependent on how critical the web application and its data are. Common idle timeouts ranges are 2-5 minutes for high-value applications and 15-30 minutes for low risk applications. Absolute timeouts depend on how long a user usually uses the application. If the application is intended to be used by an office worker for a full day, an appropriate absolute timeout range could be between 4 and 8 hours.
+
+These ranges are examples, not limits. [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b/aal/) sets upper bounds per authentication assurance level (AAL):
+
+- **AAL1**: the overall reauthentication timeout SHOULD be no more than 30 days. An inactivity timeout MAY be applied but is not required.
+- **AAL2**: the overall reauthentication timeout SHOULD be no more than 24 hours, and the inactivity timeout SHOULD be no more than 1 hour.
+- **AAL3**: the overall reauthentication timeout SHALL be no more than 12 hours, and the inactivity timeout SHOULD be no more than 15 minutes.
+
+Document the inactivity and absolute timeouts the application uses, and the reason for any value that goes past these bounds, as [ASVS 5.0 V7.1](https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md#v71-session-management-documentation) requires, and enforce both timeouts server-side as described in [ASVS 5.0 V7.3](https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md#v73-session-timeout).
 
 When a session expires, the web application must take active actions to invalidate the session on both sides, client and server. The latter is the most relevant and mandatory from a security perspective.
 

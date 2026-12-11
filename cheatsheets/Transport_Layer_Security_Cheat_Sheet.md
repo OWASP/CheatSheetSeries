@@ -37,51 +37,39 @@ If TLS 1.2 is still required, prefer AEAD‑based suites there as well and avoid
 - EXPORT ciphers (`TLS_*_EXPORT_*`);
 - RSA key transport (`TLS_RSA_*`) and static Diffie-Hellman key agreement (`TLS_DH_*`, `TLS_ECDH_*`), which [do not provide forward secrecy](https://www.rfc-editor.org/rfc/rfc9325.html#section-4.1).
 
-For TLS 1.2, prefer [ECDHE cipher suites with authenticated encryption](https://www.rfc-editor.org/rfc/rfc9325.html#section-4.2). Ephemeral Diffie-Hellman provides forward secrecy; finite-field DHE suites (`TLS_DHE_*`) are nevertheless discouraged in TLS 1.2 because of construction and parameter-negotiation weaknesses, as explained in [RFC 9325 Section 4.1](https://www.rfc-editor.org/rfc/rfc9325.html#section-4.1).
+For TLS 1.2, prefer [ECDHE cipher suites with authenticated encryption](https://www.rfc-editor.org/rfc/rfc9325.html#section-4.2). Ephemeral Diffie-Hellman provides forward secrecy; finite-field DHE suites (`TLS_DHE_*`) are nevertheless discouraged in TLS 1.2 because of construction and parameter-negotiation weaknesses, as explained in [RFC 9325 Section 4.1](https://www.rfc-editor.org/rfc/rfc9325.html#section-4.1). The hybrid groups in [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html) require TLS 1.3.
 
 The Mozilla Foundation provides an [easy-to-use secure configuration generator](https://ssl-config.mozilla.org/) for web, database and mail servers. This tool allows site administrators to select the software they are using and receive a configuration file that is optimized to balance security and compatibility for a wide variety of browser versions and server software.
 
 ### Set the appropriate Diffie-Hellman groups
 
-The practice of earlier than TLS 1.3 protocol versions of Diffie-Hellman parameter generation for use by the ephemeral Diffie-Hellman key exchange (signified by the "DHE" or "EDH" strings in the cipher suite name) had practical issues. For example, the client had no say in the selection of server parameters, meaning it could only unconditionally accept or drop, and the random parameter generation often resulted to denial of service attacks (CVE-2022-40735, CVE-2002-20001).
+Offer `X25519MLKEM768` first and allow `secp384r1` (P-384) where classical fallback is acceptable. Retire standalone P-256, X25519 and X448 as described in the [PQC migration guidance](Post_Quantum_Cryptography_Cheat_Sheet.md#stage-2-prioritize-migration-work). Clients supporting neither offered group cannot connect. Measure negotiated groups and handshake failures during rollout. Give any [isolated legacy endpoint](#only-support-strong-protocols) an owner and retirement date.
 
-The `supported_groups` extension is used to negotiate which Diffie-Hellman group are supported:
+On an OpenSSL 3.5 or later server, use [separate preference groups](https://docs.openssl.org/3.5/man3/SSL_CTX_set1_curves/#description) in the active TLS configuration section of `openssl.cnf`:
 
-- the available Finite Field Diffie-Hellman groups are `ffdhe2048`, `ffdhe3072`, `ffdhe4096`, `ffdhe6144`, `ffdhe8192` as specified in [RFC7919](https://www.rfc-editor.org/rfc/rfc7919);
-- Elliptic Curve Diffie-Hellman groups include `x25519`, `prime256v1`, `x448`, `secp384r1`;
-- for post-quantum cryptography, `X25519MLKEM768` it currently used (though it is not a group, proper).
-
-For OpenSSL, the list of enabled groups can be configured ins in `openssl.cnf`. For example
-
-```text
-openssl_conf = openssl_init
-[openssl_init]
-ssl_conf = ssl_module
-[ssl_module]
-system_default = tls_system_default
-[tls_system_default]
-Groups = X25519MLKEM768:x25519:prime256v1:x448:ffdhe2048:ffdhe3072
+```ini
+Groups = X25519MLKEM768/secp384r1
 ```
 
-An Apache configuration would look like
+The slash makes the server request a hybrid share if the client advertises hybrid support but sends only a P-384 share. With a colon the server can accept that classical share. For servers using OpenSSL, see [NGINX configuration commands](https://nginx.org/en/docs/http/ngx_http_ssl_module.html#ssl_conf_command) or [Apache mod_ssl](https://httpd.apache.org/docs/2.4/mod/mod_ssl.html#sslopensslconfcmd). Check the OpenSSL version the server uses and test both hybrid-capable and P-384-only clients. Also test clients that offer only retired groups (standalone X25519, P-256 or X448), and verify that fresh TLS 1.3 handshakes without PSK fail ([RFC 9846, Section 4.2.1](https://www.rfc-editor.org/rfc/rfc9846.html#section-4.2.1)). Upgrade for hybrid exchange, or configure only P-384 if classical exchange is acceptable.
 
-```text
-SSLOpenSSLConfCmd Curves X25519MLKEM768:X25519:prime256v1:secp384r1
-```
-
-The same group on NGINX would look like the following
-
-```text
-ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;
-```
-
-For TLS 1.2 or earlier versions it is recommended not to set Diffie-Hellman parameters.
+Where post-quantum confidentiality is required, enforce TLS 1.3 with only hybrid groups and verify that classical-only clients fail. Disable early data (0-RTT). Disable session resumption or invalidate pre-cutover tickets and require a fresh hybrid key share on every resumed handshake. Test resumed connections explicitly: [PSK-only resumption](https://www.rfc-editor.org/rfc/rfc9846.html#section-4.3.9) skips fresh key exchange.
 
 ### Disable Compression
 
 TLS compression should be disabled in order to protect against a vulnerability (nicknamed [CRIME](https://threatpost.com/crime-attack-uses-compression-ratio-tls-requests-side-channel-hijack-secure-sessions-091312/77006/)) which could potentially allow sensitive information such as session cookies to be recovered by an attacker.
 
 TLS compression is not available in TLS v1.3 for this reason.
+
+### Be Careful With TLS 1.3 Early Data (0-RTT)
+
+TLS 1.3 lets a client that resumes a session send application data in its first flight, called early data or 0-RTT. Unlike the rest of the connection, early data is not protected against replay across connections ([RFC 8446 section 2.3](https://www.rfc-editor.org/rfc/rfc8446.html#section-2.3), [section 8](https://www.rfc-editor.org/rfc/rfc8446.html#section-8)), so an attacker who captures it can send it again and a request with side effects may run twice.
+
+- Leave early data disabled unless the latency gain is needed. For example, nginx's [`ssl_early_data`](https://nginx.org/en/docs/http/ngx_http_ssl_module.html#ssl_early_data) is off by default.
+- Clients only send [safe methods](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.1) such as `GET` in early data unless they know more ([RFC 8470 section 4](https://www.rfc-editor.org/rfc/rfc8470.html#section-4)), so the main defense is making sure safe methods have no side effects. A `GET` that changes state, such as a logout or confirmation link, is what a replay can trigger.
+- If some requests aren't safe to replay, reject them in early data with [`425 Too Early`](https://www.rfc-editor.org/rfc/rfc8470.html#section-5.2) so the client retries after the handshake completes. Where TLS terminates at a proxy or CDN, make sure it adds the [`Early-Data: 1`](https://www.rfc-editor.org/rfc/rfc8470.html#section-5.1) header so the application can tell which requests arrived in early data.
+
+This only prevents replay of early data at the TLS layer. It does not protect against an attacker or client resending a complete request after the handshake, which still needs application-level controls such as idempotency keys.
 
 ### Patch Cryptographic Libraries
 
@@ -117,7 +105,9 @@ Additionally, there are a number of offline tools that can be used:
 
 ### Use Strong Keys and Protect Them
 
-The private key used to generate the cipher key must be sufficiently strong for the anticipated lifetime of the private key and corresponding certificate. The current best practice is to select a key size of at least 2048 bits when using RSA keys. Additional information on key lifetimes and comparable key strengths can be found in [NIST SP 800-57](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57pt1r5.pdf).
+Replace P-256 server and mutual TLS client keys. For classical endpoint certificates, use ECDSA P-384 or RSA with at least 2048 bits. Inspect certificate authority (CA) keys throughout the chain. [Chrome plans to distrust chains containing a P-256 CA key on March 15, 2027](https://blog.google/security/keeping-https-connections-safe-in-chrome/), even if the leaf key uses another algorithm. Obtain a replacement chain before that date.
+
+Hybrid key exchange protects session keys. Certificate authentication still depends on the peer's handshake signature and the validated chain. Under [NIST IR 8547, Table 2](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf), RSA and ECDSA signatures are deprecated after 2030 and disallowed after 2035. In a private PKI, plan for [ML-DSA certificates](https://www.rfc-editor.org/rfc/rfc9881.html) as peers gain support. For public sites, follow your CA and browsers' authentication rollout, including Chrome's planned Merkle Tree Certificates.
 
 The private key should also be protected from unauthorized access using filesystem permissions and other technical and administrative controls.
 
@@ -167,6 +157,17 @@ For internal applications, an internal CA can be used. This means that the FQDN 
 ### Use CAA Records to Restrict Which CAs can Issue Certificates
 
 Certification Authority Authorization (CAA) DNS records can be used to define which CAs are permitted to issue certificates for a domain. The records contains a list of CAs, and any CA who is not included in that list should refuse to issue a certificate for the domain. This can help to prevent an attacker from obtaining unauthorized certificates for a domain through a less-reputable CA. Where it is applied to all subdomains, it can also be useful from an administrative perspective by limiting which CAs administrators or developers are able to use, and by preventing them from obtaining unauthorized wildcard certificates.
+
+### Plan for Shorter Certificate Lifetimes and Automate Renewal
+
+The maximum validity of publicly trusted TLS certificates is shrinking. [CA/Browser Forum Baseline Requirements §6.3.2](https://cabforum.org/working-groups/server/baseline-requirements/documents/CA-Browser-Forum-TLS-BR-2.3.0.pdf) caps subscriber certificates at 200 days when issued on or after 2026-03-15, 100 days from 2027-03-15 and 47 days from 2029-03-15. Chrome requires CAs in its root store to follow the Baseline Requirements ([Chrome Root Program Policy §1.1.1](https://googlechrome.github.io/chromerootprogram/crp/policy/#111-baseline-requirements)) and expects routine issuance and renewal to need no human input outside identity checks for Organization Validated (OV) and Extended Validation (EV) certificates ([§1.3.3.1](https://googlechrome.github.io/chromerootprogram/crp/policy/#1331-automation-support)).
+
+At these lifetimes manual renewal is error-prone, so:
+
+- Automate issuance and renewal, for example with [ACME](https://www.rfc-editor.org/rfc/rfc8555.html), and alert on certificates that are close to expiry.
+- Make sure each service reloads the renewed certificate without a manual step, and keep a list of every system that uses a given certificate.
+
+See the [Key Management Cheat Sheet](Key_Management_Cheat_Sheet.md#cryptoperiods-and-rotation) for certificate renewal and automated rotation.
 
 ### Consider the Certificate’s Validation Type
 
@@ -244,5 +245,6 @@ However, public key pinning can still provide security benefits for mobile appli
 
 ## References
 
+- [RFC 10024: Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for TLS 1.3](https://www.rfc-editor.org/rfc/rfc10024.html)
 - [TLS Reference: Server-Side TLS](https://docs.tlsref.org/server-side-tls.html)
 - [SP 800-52 Rev. 2 Guidelines for the Selection, Configuration, and Use of Transport Layer Security (TLS) Implementations](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-52r2.pdf)

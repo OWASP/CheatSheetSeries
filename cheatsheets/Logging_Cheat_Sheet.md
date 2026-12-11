@@ -192,6 +192,8 @@ The following should usually not be recorded directly in the logs, but instead s
 - Access tokens
 - Sensitive personal data and some forms of personally identifiable information (PII) e.g. health, government identifiers, vulnerable people
 - Authentication passwords
+- [URL userinfo (username and password) and sensitive query parameter values](https://opentelemetry.io/docs/specs/semconv/url/#sensitive-information). Strip userinfo and redact sensitive query values before browser telemetry libraries export network spans or logs
+- Sensitive form fields, including framework-controlled `input` and `textarea` elements. [Mask their values or exclude the fields](https://rrweb.com/docs/guide#privacy) when recording session replays
 - Database connection strings
 - Encryption keys and other primary secrets
 - Bank account or payment card holder data
@@ -248,6 +250,7 @@ Logging functionality and systems must be included in code review, application t
 - Ensure the logging is working correctly and as specified
 - Check that events are being classified consistently and the field names, types and lengths are correctly defined to an agreed standard
 - Ensure logging is implemented and enabled during application security, fuzz, penetration, and performance testing
+- During security testing, inspect exported browser telemetry and [session replay payloads](https://petsymposium.org/popets/2020/popets-2020-0070.php) directly rather than relying only on SDK defaults, and verify that test values placed in sensitive URL components and form fields are absent
 - Test the mechanisms are not susceptible to injection attacks
 - Ensure there are no unwanted side-effects when logging occurs
 - Check the effect on the logging mechanisms when external network connectivity is lost (if this is usually required)

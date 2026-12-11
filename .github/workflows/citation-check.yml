@@ -33,6 +33,31 @@ jobs:
             exit 0
           fi
 
+          # Print "line<TAB>text" for each H2 heading, skipping fenced code
+          # blocks so that "## " comments in code are not read as headings.
+          h2_headings() {
+            awk '
+              {
+                s = $0
+                sub(/^[ \t]+/, "", s)
+                sub(/\r$/, "", s)
+                c = substr(s, 1, 1)
+                if (c == "`" || c == "~") {
+                  n = 0
+                  while (substr(s, n + 1, 1) == c) n++
+                  rest = substr(s, n + 1)
+                  if (!infence && n >= 3 && !(c == "`" && index(rest, "`"))) {
+                    infence = 1; fc = c; fn = n; next
+                  }
+                  if (infence && c == fc && n >= fn && rest ~ /^[ \t]*$/) {
+                    infence = 0; next
+                  }
+                }
+                if (!infence && /^## /) print NR "\t" $0
+              }
+            ' "$1"
+          }
+
           fail=0
 
           for f in "${files[@]}"; do
@@ -43,11 +68,19 @@ jobs:
 
             [ "${#added_h2_lines[@]}" -eq 0 ] && continue
 
+            headings=$(h2_headings "$f")
+
             for heading in "${added_h2_lines[@]}"; do
-              start=$(grep -nFx "$heading" "$f" | head -1 | cut -d: -f1 || true)
+              start=$(printf '%s\n' "$headings" | HEADING="$heading" awk '
+                !found && substr($0, index($0, "\t") + 1) == ENVIRON["HEADING"] {
+                  print substr($0, 1, index($0, "\t") - 1); found = 1
+                }')
               [ -z "$start" ] && continue
 
-              next=$(awk -v s="$start" 'NR>s && /^## / {print NR; exit}' "$f")
+              next=$(printf '%s\n' "$headings" | awk -v s="$start" '
+                !found && substr($0, 1, index($0, "\t") - 1) + 0 > s + 0 {
+                  print substr($0, 1, index($0, "\t") - 1); found = 1
+                }')
               if [ -z "$next" ]; then
                 section=$(awk -v s="$start" 'NR>=s' "$f")
               else

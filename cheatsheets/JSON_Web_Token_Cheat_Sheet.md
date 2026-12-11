@@ -96,7 +96,7 @@ When using a digital signature:
 - The audience of the token only need public information to validate the token authenticity which removes the risk of secret leakage by the audience.
 - Because the public key does not need to be secret, it can easily be distributed (eg. by publishing it at a public HTTPS URI).
 - This makes key rotation simpler as well.
-- Traditional digital signature schemes might be [broken by post quantum computers](https://datatracker.ietf.org/doc/html/rfc9958#name-asymmetric-cryptography) in the future. They would need to be replaced with post-quantum digital signature schemes which [heavier](https://datatracker.ietf.org/doc/html/rfc9958#name-impact-on-constrained-devic) are traditional signature schemes.
+- Plan for [signature algorithm changes](#public-key-signatures) across issuers and verifiers.
 
 When using a MAC:
 
@@ -113,19 +113,18 @@ Using a MAC may be interesting in the following cases:
 
 | Signature scheme      | Identifier                      | Type         | Status
 |-----------------------|---------------------------------|--------------|---------
-| EdDSA                 | EdDSA, Ed448, Ed25519           | Traditional  | Recommended, limited support
-| ECDSA                 | ES256, ES384, ES512             | Traditional  | Recommended
-| RSASSA-PSS            | PS256, PS384, PS512             | Traditional  | Recommended
+| EdDSA | EdDSA, Ed448, Ed25519 | Traditional | Not recommended. Deprecated by this series; see the [PQC migration guidance](Post_Quantum_Cryptography_Cheat_Sheet.md#stage-2-prioritize-migration-work).
+| ECDSA | ES256 | Traditional | Not recommended. P-256 is treated as broken; replace now.
+| ECDSA | ES384, ES512 | Traditional | Prefer ES384 where classical interoperability is required.
+| RSASSA-PSS            | PS256, PS384, PS512             | Traditional  | Classical fallback
 | RSASSA-PKCS1-v1_5     | RS256, RS384, RS512             | Traditional  | Not recommended
-| Hybrid ML-DSA / EdDSA | ML-DSA-44-Ed25519, etc.         | PQ/T hybrid  | [Draft](https://ietf-wg-jose.github.io/draft-ietf-jose-pq-composite-sigs/draft-ietf-jose-pq-composite-sigs.html)
-| Hybrid ML-DSA / ECDSA | ML-DSA-44-ES256, etc.           | PQ/T hybrid  | [Draft](https://ietf-wg-jose.github.io/draft-ietf-jose-pq-composite-sigs/draft-ietf-jose-pq-composite-sigs.html)
-| ML-DSA                | ML-DSA-44, ML-DSA-65, ML-DSA-87 | Post-quantum | Very limited support at best
+| ML-DSA | ML-DSA-44, ML-DSA-65, ML-DSA-87 | Post-quantum | Standardized for JOSE and COSE in [RFC 9964](https://www.rfc-editor.org/rfc/rfc9964.html). Check support at every verifier.
 
 Explanations:
 
-- Support for EdDSA in JWT implementations is currently limited.
-- Generating ECDSA signatures may be dangerous on embedded systems where the quality of the randomness may be problematic. In this case, you the implementation must use deterministic ECDA as defined in [RFC 6979](https://datatracker.ietf.org/doc/html/rfc6979).
-- Post-quantum signatures ([ML-DSA](https://datatracker.ietf.org/doc/html/rfc9964)) or [hybrid post quantum signatures](https://ietf-wg-jose.github.io/draft-ietf-jose-pq-composite-sigs/draft-ietf-jose-pq-composite-sigs.html) are designed to be resistant against quantum computers. However, they produce very large signatures, resulting in very large JWTs. Their usage is probably not justified at the moment unless you need signatures with a long validity.
+- Retire ES256 even for short-lived tokens. Under [NIST IR 8547, Table 2](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf), classical RSA and ECDSA signatures are deprecated after 2030 and disallowed after 2035.
+- Generating ECDSA signatures may be dangerous on embedded systems where the quality of the randomness may be problematic. In this case, the implementation must use deterministic ECDSA as defined in [RFC 6979](https://datatracker.ietf.org/doc/html/rfc6979).
+- Publish each issuer key with its own `kid` and intended `alg` in the JSON Web Key Set (JWKS). Allowlist algorithms per issuer and key. Deploy replacement verification first, switch issuance, then remove ES256 from every verifier on a near-term deadline. Reissue affected tokens if they need to remain usable past cutover. For ML-DSA, test the larger tokens against transport and storage limits.
 
 Key management:
 
@@ -255,7 +254,7 @@ This threat is also called “key confusion” or “algorithm confusion”.
 Example of legitimate token issuance:
 
 ```python
-token = jwt.encode(claims, private_key_bytes, algorithm="ES256")
+token = jwt.encode(claims, private_key_bytes, algorithm="ES384")
 ```
 
 Example of attacker forging a token based on key type confusion:
@@ -282,22 +281,16 @@ Mitigations (at validation):
 Example of validation not vulnerable because MAC algorithms are not accepted:
 
 ```python
-decoded = jwt.decode(token, public_key_bytes, algorithms=["ES256"])
+decoded = jwt.decode(token, public_key_bytes, algorithms=["ES384"])
 ```
 
-Illustrative signature verification using [joserfc's typed key import](https://jose.authlib.org/en/guide/jwk/#import-keys) and a trusted EC public key. [Claim validation](https://jose.authlib.org/en/guide/jwt/#validate-claims) is still required before accepting the token. Replace the example key with your issuer's trusted public key; `encoded` is the received token string.
+Illustrative signature verification using [joserfc's typed key import](https://jose.authlib.org/en/guide/jwk/#import-keys) and a trusted EC public key. [Claim validation](https://jose.authlib.org/en/guide/jwt/#validate-claims) is still required before accepting the token. Load the P-384 public key from your issuer's trusted configuration; `encoded` is the received token string.
 
 ```python
 from joserfc import jwt, jwk
 
-public_jwk = {
-    "kty": "EC",
-    "crv": "P-256",
-    "x": "f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU",
-    "y": "x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0",
-}
-public_key = jwk.import_key(public_jwk)
-decoded = jwt.decode(encoded, public_key, algorithms=["ES256"])
+public_key = jwk.import_key(trusted_issuer_p384_jwk)
+decoded = jwt.decode(encoded, public_key, algorithms=["ES384"])
 ```
 
 References:
@@ -362,7 +355,7 @@ signing_key = jwks_client.get_signing_key_from_jwt(token)
 decoded_payload = jwt.decode(
     token,
     signing_key,
-    algorithms=["ES256"],
+    algorithms=["ES384"],
     issuer=ISSUER,
     audience=AUDIENCE,
     options={"require": ["exp", "iss", "aud"]},
@@ -398,7 +391,7 @@ import jwt
 decoded = jwt.decode_complete(
     token,
     public_key,
-    algorithms=["ES256"],
+    algorithms=["ES384"],
     audience="https://api.example.com",
     issuer="https://auth.example.com",
     options={"require": ["exp", "iss", "aud"]},
@@ -501,7 +494,7 @@ TLS prevents the token from being read in transit, but the claims remain exposed
 
 When claims must be kept confidential, use [JSON Web Encryption (JWE)](https://datatracker.ietf.org/doc/html/rfc7516). JWE uses two algorithms:
 
-- **`alg`:** the key management algorithm, which [encrypts or agrees upon](https://datatracker.ietf.org/doc/html/rfc7518#section-4.1) the Content Encryption Key (CEK) for the intended recipient (for example `RSA-OAEP-256` or `ECDH-ES+A256KW`).
+- **`alg`:** the key management algorithm, which [encrypts or agrees upon](https://datatracker.ietf.org/doc/html/rfc7518#section-4.1) the Content Encryption Key (CEK) for the intended recipient (for example `RSA-OAEP-256` or `ECDH-ES+A256KW`). Both examples use quantum-vulnerable key management. For classical ECDH interoperability, allow only P-384 or P-521 and verify that the ephemeral public key uses the recipient key's curve. Keep [long-lived sensitive claims](Post_Quantum_Cryptography_Cheat_Sheet.md#stage-2-prioritize-migration-work) server-side.
 - **`enc`:** the content encryption algorithm, which encrypts the payload using authenticated encryption (for example `A256GCM`).
 
 JWE provides confidentiality and ciphertext integrity, **not** issuer authentication. With a public-key `alg`, anyone holding the recipient's public key can produce a token that decrypts successfully, so never make authorization decisions on claims from an unsigned JWE.

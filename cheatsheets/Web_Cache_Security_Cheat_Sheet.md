@@ -53,7 +53,7 @@ Every request input that can change a cacheable response must either be represen
 - Do not use `Vary: Cookie` as a general authorization boundary. Prefer disabling shared caching for personalized responses.
 - Derive tenant and user identifiers from trusted, authenticated server-side context, not directly from an untrusted header or query parameter.
 - Apply the same URL normalization and parameter handling at the CDN, reverse proxy, and origin.
-- Reject ambiguous requests, including conflicting host information, duplicate parameters with inconsistent meanings, and malformed path encodings.
+- Reject ambiguous requests, including conflicting host information, duplicate parameters with inconsistent meanings, and malformed path encodings. For ambiguous message framing between the cache and the origin, see the [HTTP Request Smuggling Prevention Cheat Sheet](HTTP_Request_Smuggling_Prevention_Cheat_Sheet.md).
 
 For an application-level cache, use a structured, versioned key:
 
@@ -70,7 +70,7 @@ Do not put session tokens, API keys, or other secrets in cache keys because keys
 - Cache only routes that are explicitly intended to be shared.
 - Do not let unkeyed headers or a body on a `GET` request alter a cacheable response.
 - Trust `Forwarded` and `X-Forwarded-*` headers only when they were added or replaced by a trusted proxy.
-- Canonicalize the host and scheme before using them to generate links, redirects, or security-sensitive headers.
+- Canonicalize the host and scheme before using them to generate links, redirects, or security-sensitive headers. For validating `Host` and forwarded headers in general, see [Input Validation: Host and Forwarded Headers](Input_Validation_Cheat_Sheet.md#host-and-forwarded-headers).
 - Do not reflect unvalidated request metadata into cached HTML, JSON, redirects, or response headers.
 - Separate static assets and dynamic application routes by hostname or an unambiguous path namespace where practical.
 - If poisoning occurs, purge every affected cache layer and fix the key or origin behavior before re-enabling caching.

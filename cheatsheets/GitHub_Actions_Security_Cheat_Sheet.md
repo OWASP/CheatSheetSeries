@@ -159,6 +159,15 @@ Check that the code is stable and safe to use, and that the action does not requ
 Check that the used commit belongs to the specified organization/repository. This will prevent dependency confusion attacks, as currently GitHub resolves the commit SHA,
 finds a matching object and executes it regardless of which fork it originated from. This check can be automated with the Zizmor `impostor-commit` [rule](https://docs.zizmor.sh/audits/#impostor-commit).
 
+#### Use workflow dependency lockfiles to pin action dependencies
+
+As an alternative to writing commit SHAs into workflow files, use [workflow dependency lockfiles](https://docs.github.com/actions/concepts/security/workflow-dependency-lockfiles). The [`gh actions-lock`](https://github.com/github/gh-actions-lock) extension generates `.github/workflows/actions.lock`, which records the exact commit each action reference resolves to, including transitive dependencies (actions used by your actions). Workflows keep readable tag references, but each run uses the locked commit even if the tag moves.
+
+- At runtime, GitHub rejects a locked commit that exists only in a fork or is no longer reachable from its recorded tag or branch. This also blocks impostor commits for locked actions.
+- Lockfiles do **not** pin reusable workflow calls (`jobs.<job_id>.uses`). Keep pinning those to a full commit SHA.
+- A lockfile controls only which action code runs. It does not cover inputs, secrets, or the runner image, and it does not tell you whether a dependency is safe. Review an action before you lock it.
+- Enforce adoption with the **Require lockfile** policy at the enterprise, organization, or repository level, and fail CI when the lockfile is out of date. Dependabot updates lockfile entries in its version-update pull requests ([GitHub changelog](https://github.blog/changelog/2026-10-28-github-actions-workflow-lockfiles-are-generally-available/)).
+
 #### Use automated dependency update tools
 
 - Use tools such as Dependabot or Renovate to keep third-party GitHub Actions up to date.

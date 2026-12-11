@@ -88,6 +88,6 @@ Even with proper validation and logic, monitoring is crucial for detecting abuse
 
 ## References
 
-- [OWASP WSTG: Payment Functionality](https://wstg.owasp.org/latest/4-Web_Application_Security_Testing/10-Business_Logic/10-Payment_Functionality/)
+- [OWASP WSTG: Payment Functionality](https://wstg.owasp.org/latest/14-Business_Logic/10-Payment_Functionality/)
 - [Adyen: API idempotency](https://docs.adyen.com/development-resources/api-idempotency)
 - [Adyen: Verify HMAC signatures](https://docs.adyen.com/development-resources/webhooks/secure-webhooks/verify-hmac-signatures)

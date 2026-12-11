@@ -63,6 +63,8 @@ With at least two CA pins, the app keeps working when one intermediate is retire
 
 To pin the public key, pin the SHA-256 hash of the `SubjectPublicKeyInfo`. This is the format expected by [Android's Network Security Configuration](https://developer.android.com/privacy-and-security/security-config#CertificatePinning), [Apple's `NSPinnedDomains`](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity/nspinneddomains), and third-party networking libraries, and it matches the pin format defined in [RFC 7469](https://datatracker.ietf.org/doc/html/rfc7469).
 
+If a pinned leaf or CA public key uses P-256, ship a backup pin for the actual replacement key before switching chains. Moving to [ML-DSA](https://www.rfc-editor.org/rfc/rfc9881.html) or [composite ML-DSA](https://www.rfc-editor.org/rfc/rfc10073.html) also changes the SubjectPublicKeyInfo (SPKI) pin. Test the new chain and pin on deployed clients. After cutover, remove the retired P-256 pin and any corresponding app-specific trust anchor. Verify that clients reject the retired chain.
+
 ## Examples of Pinning
 
 This section covers public key pinning on Android, iOS, .NET, OpenSSL, and Electron. Code is omitted for brevity; the key points for each platform are highlighted.

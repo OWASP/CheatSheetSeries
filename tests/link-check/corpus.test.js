@@ -239,28 +239,38 @@ test("only the canonical origin is local and generated aliases check canonical a
     assert.equal(result.target, "cheatsheets/Logging_Vocabulary_Cheat_Sheet.md");
   }
   assert.equal(resolve("Application_Logging_Vocabulary_Cheat_Sheet.html#absent").category, "missing-anchor");
-  for (const alias of corpus.EXTERNAL_SITE_ALIASES) assert.equal(resolve(`/${alias}`).scope, "external");
 });
 
-test("alias mapping covers every generated redirect and records platform divergence", () => {
+test("legacy JWT cheat sheet URLs resolve to the renamed page", (t) => {
+  const snapshot = snapshotOf(t, { "cheatsheets/JSON_Web_Token_Cheat_Sheet.md": "# JWT\n\n## Introduction\n" });
+  const resolve = (href) => corpus.resolveLink(snapshot, "cheatsheets/JSON_Web_Token_Cheat_Sheet.md", href);
+  for (const alias of ["JSON_Web_Token_for_Java_Cheat_Sheet.html", "JSON_Web_Token_Cheat_Sheet_for_Java.html"]) {
+    for (const href of [`${alias}#introduction`, `https://cheatsheetseries.owasp.org/cheatsheets/${alias}#introduction`]) {
+      const result = resolve(href);
+      assert.equal(result.scope, "local", href);
+      assert.equal(result.outcome, "healthy", href);
+      assert.equal(result.target, "cheatsheets/JSON_Web_Token_Cheat_Sheet.md", href);
+    }
+    assert.equal(resolve(`${alias}#absent`).category, "missing-anchor", alias);
+  }
+});
+
+test("alias mapping covers every generated redirect on both platforms", () => {
   const script = fs.readFileSync(path.join(repoRoot, "scripts/Generate_Site_mkDocs.sh"), "utf8");
   const redirects = new Map();
-  for (const line of script.split("\n")) {
-    const match = line.match(/redirect_from:.*?(\/cheatsheets\/[^\\"\s]+\.html).*?\$GENERATED_SITE\/([^"\s]+\.html)/);
-    if (match) {
-      const alias = match[1].slice(1);
-      if (!redirects.has(alias)) redirects.set(alias, new Set());
-      redirects.get(alias).add(match[2].replace(/\.html$/, ".md"));
+  // Each redirect_from declaration (one line on Linux, several on macOS) is
+  // paired with the page it is inserted into; aliases are the quoted paths.
+  for (const [, declaration, target] of script.matchAll(/redirect_from:([\s\S]*?)\$GENERATED_SITE\/([^"\s]+\.html)/g)) {
+    for (const [, aliasPath] of declaration.matchAll(/\\"(\/cheatsheets\/[^\\"]+\.html)\\"/g)) {
+      const alias = aliasPath.slice(1);
+      if (!redirects.has(alias)) redirects.set(alias, []);
+      redirects.get(alias).push(target.replace(/\.html$/, ".md"));
     }
   }
-  // macOS multi-line declarations are paired with their following target.
-  const mac = [...script.matchAll(/redirect_from:.*?(\/cheatsheets\/[^\\"\s]+\.html)[\s\S]*?\$GENERATED_SITE\/([^"\s]+\.html)/g)];
-  for (const [, aliasPath, target] of mac) {
-    const alias = aliasPath.slice(1);
-    if (!redirects.has(alias)) redirects.set(alias, new Set());
-    redirects.get(alias).add(target.replace(/\.html$/, ".md"));
+  assert.deepEqual([...redirects.keys()].sort(), [...corpus.SITE_ALIASES.keys()].sort());
+  for (const [alias, target] of corpus.SITE_ALIASES) {
+    // One declaration for macOS and one for Linux, both pointing at the same page.
+    assert.deepEqual(redirects.get(alias), [target, target], alias);
+    assert.ok(fs.existsSync(path.join(repoRoot, target)), `${alias} redirects to missing ${target}`);
   }
-  assert.deepEqual([...redirects.keys()].sort(), [...corpus.SITE_ALIASES.keys(), ...corpus.EXTERNAL_SITE_ALIASES].sort());
-  for (const [alias, target] of corpus.SITE_ALIASES) assert.deepEqual([...redirects.get(alias)], [target]);
-  assert.equal(redirects.get("cheatsheets/JSON_Web_Token_Cheat_Sheet_for_Java.html").size, 2);
 });
