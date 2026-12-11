@@ -143,6 +143,8 @@ An overview of the default ports used in Kubernetes is provided below. Make sure
 
 The first line of defense of Kubernetes against attackers is limiting and securing access to API requests, because those requests are used to control the Kubernetes platform. For more information, refer to the documentation at <https://kubernetes.io/docs/reference/access-authn-authz/controlling-access/>.
 
+Disable anonymous authentication to the API server (`--anonymous-auth=false`), or if something genuinely needs it, use an [authentication configuration file](https://kubernetes.io/docs/reference/access-authn-authz/authentication/#anonymous-authenticator-configuration) to limit anonymous requests to the health endpoints `/healthz`, `/livez` and `/readyz` instead of the whole API.
+
 This part contains the following topics:
 
 - How Kubernetes handles API authorization
@@ -196,6 +198,10 @@ For detailed examples of utilizing RBAC, refer to Kubernetes documentation at <h
 ### Limiting access to the Kubelets
 
 Kubelets expose HTTPS endpoints which grant powerful control over the node and containers. By default Kubelets allow unauthenticated access to this API. Production clusters should enable Kubelet authentication and authorization.
+
+Do not grant the `nodes/proxy` catch-all permission to users or workloads, even with just `get`: Kubernetes warns that it authorizes command execution in any container on the node and recommends the granular subresources (`nodes/log`, `nodes/metrics`, `nodes/stats`, and `nodes/pods` where [fine-grained kubelet authorization](https://kubernetes.io/docs/reference/access-authn-authz/kubelet-authn-authz/#fine-grained-authorization) is enabled) instead (<https://kubernetes.io/docs/concepts/security/api-server-bypass-risks/#mitigations>). Because the subresource is cluster-scoped, a namespaced `Role` cannot grant it; if it must be granted, scope a `ClusterRole` with a `ClusterRoleBinding`, limit it with `resourceNames` to the nodes that need it, and list only the verbs required.
+
+Requests sent straight to the kubelet never reach the API server, so they are not audited and bypass admission control (<https://kubernetes.io/docs/concepts/security/api-server-bypass-risks/#kubelet-api>). Restrict network access to the kubelet port instead of relying on audit logs.
 
 For more information, refer to Kubelet authentication/authorization documentation at <https://kubernetes.io/docs/reference/access-authn-authz/kubelet-authn-authz/>
 
@@ -649,6 +655,8 @@ Kubernetes does not provide a native persistent log storage solution. Applicatio
 #### Enable audit logging
 
 [Kubernetes audit logging](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/) records requests to the kube-apiserver according to an audit policy: who made the request, what was requested, and when. Enable audit logging and ship the audit log to a secure, append-only destination outside the cluster so that an attacker who gains cluster access cannot tamper with the audit trail.
+
+Audit logging covers requests to the API server only. The `nodes/proxy` permission gives [rights to the kubelet API that bypass audit logging and admission control](https://kubernetes.io/docs/concepts/security/rbac-good-practices/#access-to-proxy-subresource-of-nodes): a request sent straight to the kubelet never appears in the audit log. Do not rely on audit logs to detect commands run this way; avoid granting the proxy permission and restrict network access to the kubelet port (see [Limiting access to the Kubelets](#limiting-access-to-the-kubelets)).
 
 Monitor audit logs for authorization failures (`responseStatus.code` 403, reason `Forbidden`). A spike in authorization failures may indicate an attacker testing stolen or overly broad credentials.
 
