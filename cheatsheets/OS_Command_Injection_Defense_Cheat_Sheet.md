@@ -100,6 +100,8 @@ These additional defenses are:
 
 - Applications should run using the lowest privileges that are required to accomplish the necessary tasks.
 - If possible, create isolated accounts with limited privileges that are only used for a single task.
+- Detect unexpected commands at runtime. Record every process the application starts, compare it with the list of commands the application is meant to run, and alert on anything else. Detection supplements the primary defenses above and does not replace them.
+    - In Python 3.8 and later, a hook registered with [`sys.addaudithook()`](https://docs.python.org/3/library/sys.html#sys.addaudithook) receives the `subprocess.Popen`, `os.system`, `os.exec`, and `os.posix_spawn` [audit events](https://docs.python.org/3/library/audit_events.html) with the command and its arguments before the command runs. Treat the hook as a logging and detection aid, not as a security boundary: [PEP 578](https://peps.python.org/pep-0578/#why-not-a-sandbox) describes its purpose as logging rather than sandboxing, and the `sys.addaudithook()` documentation warns that malicious code running in the same process can disable or bypass hooks added this way. A hook can raise an exception to abort the call, but do not rely on that to block a command. Native code that starts a process without these Python APIs raises none of these events.
 
 ## Code examples
 
