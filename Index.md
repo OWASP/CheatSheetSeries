@@ -1,6 +1,6 @@
 # Index Alphabetical
 
-**144** cheat sheets available.
+**145** cheat sheets available.
 
 *Icons beside the cheat sheet name indicate in which language(s) code snippet(s) are provided.*
 
@@ -249,6 +249,8 @@
 [SAML Security Cheat Sheet](cheatsheets/SAML_Security_Cheat_Sheet.md)
 
 [SQL Injection Prevention Cheat Sheet](cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.md) ![Java](assets/Index_Java.svg)
+
+[SSH Security Cheat Sheet](cheatsheets/SSH_Security_Cheat_Sheet.md)
 
 [Secrets Management Cheat Sheet](cheatsheets/Secrets_Management_Cheat_Sheet.md)
 
