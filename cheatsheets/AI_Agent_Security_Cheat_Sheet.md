@@ -112,6 +112,7 @@ Please refer to the [LLM Prompt Injection Prevention Cheat Sheet](LLM_Prompt_Inj
 
 - Validate and sanitize data before storing in agent memory.
 - Implement memory isolation between users/sessions.
+- Authorize every memory read and write against an authenticated principal, scoped to that user and session.
 - Set memory expiration and size limits.
 - Audit memory contents for sensitive data before persistence.
 - Use cryptographic integrity checks for long-term memory.
@@ -129,6 +130,8 @@ def save_memory(agent, user_message, assistant_response):
 ```
 
 #### Good: Validated and isolated memory
+
+The example below assumes a trusted service layer that owns the memory store. That service must derive the caller's identity from the authenticated session, never from a request parameter, and check that the caller may read and write the memory of the target user and session on every call. The class itself only validates content, checks integrity and isolates instances; it is not an authorization boundary. See the [Authorization Cheat Sheet](Authorization_Cheat_Sheet.md).
 
 ```python
 import hashlib
