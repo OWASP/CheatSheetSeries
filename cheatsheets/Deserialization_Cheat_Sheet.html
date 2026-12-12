@@ -1637,6 +1637,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#when-pickle-cannot-be-removed-yet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When pickle cannot be removed yet
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -4997,6 +5008,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#when-pickle-cannot-be-removed-yet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When pickle cannot be removed yet
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -5272,6 +5294,13 @@
 <p>Uses of <a href="https://jsonpickle.readthedocs.io/en/latest/api.html#jsonpickle.decode"><code>jsonpickle.decode()</code></a> with untrusted input.</p>
 </li>
 </ol>
+<h4 id="when-pickle-cannot-be-removed-yet">When pickle cannot be removed yet<a class="headerlink" href="#when-pickle-cannot-be-removed-yet" title="Permanent link">&para;</a></h4>
+<p>Moving to a data-only format such as JSON remains the preferred fix. Never unpickle untrusted data. If a legacy application must continue using pickle with data from a trusted source, the following measures can reduce risk as defense in depth:</p>
+<ul>
+<li><strong>Restrict global resolution:</strong> Load pickles only through an <code>Unpickler</code> subclass that overrides <code>find_class()</code> to allow a short, explicit list of expected types and raises <code>pickle.UnpicklingError</code> for everything else. See Python's <a href="https://docs.python.org/3/library/pickle.html#restricting-globals">Restricting Globals</a> guidance. Review the allow-list carefully; this restriction reduces risk but does not make untrusted pickle data safe.</li>
+<li><strong>Audit class and function resolution:</strong> On Python 3.8 and later, register a hook with <a href="https://docs.python.org/3/library/sys.html#sys.addaudithook"><code>sys.addaudithook()</code></a> to record the <code>pickle.find_class</code> audit event, which includes the module and name being resolved. These events can help inventory the application's class and function lookups before introducing a restricted <code>find_class()</code> override. However, an override that returns allowed objects directly bypasses the default implementation and does not emit this audit event. If monitoring is required after introducing such an override, explicitly record the resolution and rejection decisions inside it. Audit hooks are intended primarily for monitoring and are not a security boundary or sandbox; do not rely on them to make untrusted pickle data safe.</li>
+</ul>
+<p>Treat these measures as defense in depth alongside authenticating the data before deserialization (see <a href="#only-deserialize-signed-data">Only Deserialize Signed Data</a>), not as a reason to accept pickles from untrusted sources.</p>
 <h3 id="java">Java<a class="headerlink" href="#java" title="Permanent link">&para;</a></h3>
 <p>For historical research on Java deserialization and defensive allowlisting, see <a href="../assets/Deserialization_Cheat_Sheet_GOD16Deserialization.pdf">Java Deserialization Attacks — German OWASP Day 2016</a>.</p>
 <p>The following techniques can reduce risks when using <a href="https://docs.oracle.com/javase/7/docs/api/java/io/Serializable.html">Java's Serializable format</a>.</p>
