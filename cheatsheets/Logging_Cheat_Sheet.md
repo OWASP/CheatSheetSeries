@@ -404,8 +404,8 @@ What downtime is acceptable?
 
 Who is responsible for harm?
 
-- An attacker prevent writes in order to cover their tracks.
-- An attacker prevent damages the log in order to cover their tracks.
+- An attacker prevents writes in order to cover their tracks.
+- An attacker damages the log in order to cover their tracks.
 - An attacker causes the wrong identity to be logged in order to conceal the responsible party.
 
 ## References
