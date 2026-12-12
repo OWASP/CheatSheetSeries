@@ -40,6 +40,15 @@ Review the following APIs for untrusted input:
 
 3. Uses of [`jsonpickle.decode()`](https://jsonpickle.readthedocs.io/en/latest/api.html#jsonpickle.decode) with untrusted input.
 
+#### When pickle cannot be removed yet
+
+Moving to a data-only format such as JSON remains the preferred fix. Never unpickle untrusted data. If a legacy application must continue using pickle with data from a trusted source, the following measures can reduce risk as defense in depth:
+
+- **Restrict global resolution:** Load pickles only through an `Unpickler` subclass that overrides `find_class()` to allow a short, explicit list of expected types and raises `pickle.UnpicklingError` for everything else. See Python's [Restricting Globals](https://docs.python.org/3/library/pickle.html#restricting-globals) guidance. Review the allow-list carefully; this restriction reduces risk but does not make untrusted pickle data safe.
+- **Audit class and function resolution:** On Python 3.8 and later, register a hook with [`sys.addaudithook()`](https://docs.python.org/3/library/sys.html#sys.addaudithook) to record the `pickle.find_class` audit event, which includes the module and name being resolved. These events can help inventory the application's class and function lookups before introducing a restricted `find_class()` override. However, an override that returns allowed objects directly bypasses the default implementation and does not emit this audit event. If monitoring is required after introducing such an override, explicitly record the resolution and rejection decisions inside it. Audit hooks are intended primarily for monitoring and are not a security boundary or sandbox; do not rely on them to make untrusted pickle data safe.
+
+Treat these measures as defense in depth alongside authenticating the data before deserialization (see [Only Deserialize Signed Data](#only-deserialize-signed-data)), not as a reason to accept pickles from untrusted sources.
+
 ### Java
 
 For historical research on Java deserialization and defensive allowlisting, see [Java Deserialization Attacks — German OWASP Day 2016](../assets/Deserialization_Cheat_Sheet_GOD16Deserialization.pdf).
