@@ -1,0 +1,369 @@
+# SSH Security Cheat Sheet
+
+## Introduction
+
+Secure Shell (SSH) provides remote login and file transfer. SSH access often gives full control of a machine. This cheat sheet covers [OpenSSH](https://man.openbsd.org/ssh) for administration, deployments, continuous integration runners, and Git.
+
+The algorithm advice follows the migration policy of this series. See the [Post-Quantum Cryptography Cheat Sheet](Post_Quantum_Cryptography_Cheat_Sheet.md) for the shared background. Recommendations may change as OpenSSH releases add support.
+
+Before you change anything on a server:
+
+- Debian's default `sshd_config` starts with an `Include` line for `/etc/ssh/sshd_config.d/*.conf`. OpenSSH uses the first value it reads for most settings. Check the effective configuration with `sudo sshd -T`.
+- Test the configuration with `sudo sshd -t` and keep a second session open when you reload `sshd`, so a mistake does not lock you out.
+
+## Key Exchange
+
+Key exchange decides how an SSH session's encryption keys are agreed. Prioritize it in your migration. In a "harvest now, decrypt later" attack, an attacker records a session today and decrypts its contents later if they can break the key exchange. [OpenSSH post-quantum guidance](https://www.openssh.org/pq.html).
+
+Post-quantum key exchange protects against later decryption of recorded traffic. You still need host verification and user authentication. See [Authentication: User Keys](#authentication-user-keys).
+
+### Recommended
+
+- Use `mlkem768x25519-sha256`. It combines ML-KEM-768 (Module-Lattice-Based Key-Encapsulation Mechanism) with X25519 to protect the session secret even if an attacker breaks X25519. OpenSSH added it in 9.9 and made it the preferred default in 10.0. [RFC 10042 (Informational), Section 2.3.3](https://www.rfc-editor.org/rfc/rfc10042.html#section-2.3.3), [OpenSSH 9.9 release notes](https://www.openssh.org/txt/release-9.9), [OpenSSH 10.0 release notes](https://www.openssh.org/txt/release-10.0).
+- Use `mlkem1024nistp384-sha384` only where policy requires P-384 (a standard elliptic curve) and both peers support it. Check support with `ssh -Q kex`. OpenSSH 10.6p2 lacks support for this method.
+- Set `KexAlgorithms` explicitly. OpenSSH's default list still includes classical-only methods such as `curve25519-sha256` and `ecdh-sha2-nistp256`, so the defaults do not fail closed.
+- Where post-quantum confidentiality is required, offer only the algorithms above. If the other end cannot negotiate one, the connection fails. Upgrade or reconfigure that endpoint instead of falling back.
+
+### Exceptions
+
+- Where post-quantum confidentiality is optional, allow classical `ecdh-sha2-nistp384` only as a per-host exception with a named owner and an expiry date.
+- Put exceptions in the client configuration, for a client that must reach a server that cannot do post-quantum key exchange yet. The owner of that server should upgrade it.
+- A server cannot make the same exception for only some clients: `sshd_config` does not allow `KexAlgorithms` inside a `Match` block, so offering a classical method on the server offers it to every client.
+- Traffic recorded while an exception is active stays exposed to future quantum decryption.
+
+### Do not use
+
+- Classical-only methods in the global list.
+- `mlkem768nistp256-sha256`.
+- Legacy Diffie-Hellman methods.
+
+### Example configuration
+
+Client (`~/.ssh/config`). The first value found for each option wins, so put exceptions first:
+
+```text
+# Exception: owner: ops-team, expires: 2027-06-30
+Match host legacy-db.example.com
+    KexAlgorithms ecdh-sha2-nistp384
+
+Host *
+    KexAlgorithms mlkem768x25519-sha256
+```
+
+Server (`/etc/ssh/sshd_config`):
+
+```text
+KexAlgorithms mlkem768x25519-sha256
+```
+
+### Verify
+
+- List what your build supports: `ssh -Q kex`
+- Show a server's effective setting: `sudo sshd -T | grep -i kexalgorithms`
+- Show what a client will offer for a host: `ssh -G example.com | grep -i kexalgorithms`
+- Check what a real connection negotiated: `ssh -v example.com` and read the `kex: algorithm:` line.
+- Keep the warning about non-post-quantum key exchange enabled on OpenSSH 10.1 and later. Silence it only per host, with `WarnWeakCrypto no-pq-kex`. [OpenSSH 10.1 release notes](https://www.openssh.org/txt/release-10.1), [OpenSSH post-quantum guidance](https://www.openssh.org/pq.html).
+
+## Authentication: User Keys
+
+Authentication proves who is logging in. Classical login keys remain vulnerable to a sufficiently powerful quantum computer even when post-quantum key exchange protects against later decryption of recorded traffic. See [Key Exchange](#key-exchange).
+
+### Recommended
+
+- Generate a non-exportable P-384 key on a hardware token. Require a PIN and a touch for use. Keeping the private key on the token prevents workstation malware from copying the key material.
+- Use FIDO (Fast Identity Online) `ecdsa384-sk` when the client, server and authenticator all support it. Check `ssh -Q key`. On 10.6p2, use a PIV (Personal Identity Verification) P-384 key through Public-Key Cryptography Standards #11 (PKCS#11).
+- Set the PIN and touch policy on the token when the key is generated, with the token vendor's tool. The `verify-required` and `no-touch-required` options of `ssh-keygen` apply only to FIDO key types.
+- Fallback: a hardware-generated Rivest-Shamir-Adleman (RSA) key of 3072 bits or more, signing with `rsa-sha2-256` or `rsa-sha2-512`. Keep `ssh-rsa` (Secure Hash Algorithm 1, SHA-1) disabled.
+- Always pass the key type to `ssh-keygen`. Without `-t`, OpenSSH 10.6p2 creates an Ed25519 key.
+
+### Existing keys
+
+- FIDO P-256 and Ed25519 keys already in use: no new enrollment.
+- Any exception needs a named owner and an expiry date.
+- Test the replacement login before revoking the old key.
+- For FIDO keys that are still allowed, set `PubkeyAuthOptions touch-required verify-required`. Separate options with spaces. A comma list is rejected with `unsupported PubkeyAuthOptions option`. sshd already requires a touch by default, and `touch-required` stops an `authorized_keys` entry from waiving it. `verify-required` requires the signature to attest user verification, typically by PIN. Keys that can only attest touch will be refused. These options apply only to FIDO keys. Enforce PIN and touch for PIV and RSA keys on the token. [Server configuration manual](https://man.openbsd.org/sshd_config#PubkeyAuthOptions).
+
+### Do not use
+
+- `ssh-mldsa44-ed25519`: not recommended, because its classical half is Ed25519.
+- Software keys, even `ssh-keygen -t ecdsa -b 384`, for new enrollment: the private key is a file that can be copied.
+- `ssh-rsa` (SHA-1 signatures) and RSA keys under 3072 bits.
+
+### Watch for
+
+- Watch for `ssh-mldsa87-p384` in a release after 10.6p2.
+
+### Example configuration
+
+Server (`/etc/ssh/sshd_config`):
+
+```text
+PubkeyAcceptedAlgorithms ecdsa-sha2-nistp384,rsa-sha2-512,rsa-sha2-256
+RequiredRSASize 3072
+```
+
+This list rejects existing FIDO P-256 and Ed25519 keys. To keep them working for a named user for a limited time, use a `Match` block. The keywords in a `Match` block override the global values:
+
+```text
+# Exception for existing FIDO keys. Owner: ops-team. Expires: 2027-06-30.
+Match User alice
+    PubkeyAcceptedAlgorithms ecdsa-sha2-nistp384,rsa-sha2-512,rsa-sha2-256,sk-ecdsa-sha2-nistp256@openssh.com,sk-ssh-ed25519@openssh.com
+    PubkeyAuthOptions touch-required verify-required
+```
+
+Write the full list in the `Match` block. A list starting with `+` extends OpenSSH's defaults, which include Ed25519 and P-256. Checks with `sshd -T -C` on 10.6p2 confirmed that Alice gets the exception list and other users keep the global list.
+
+If you use SSH certificates, also list the matching certificate algorithms (for example `ecdsa-sha2-nistp384-cert-v01@openssh.com`). The defaults include them, and a replacement list does not.
+
+Client (`~/.ssh/config`), PIV token:
+
+```text
+Host *
+    PKCS11Provider /path/to/pkcs11-library.so
+```
+
+Replace `/path/to/pkcs11-library.so` with the path to the PKCS#11 library for your token.
+
+### Verify
+
+- Supported key types: `ssh -Q key`
+- Supported signature algorithms: `ssh -Q sig`
+- Public keys on a PKCS#11 token: `ssh-keygen -D /path/to/pkcs11-library.so`
+- Server's effective values: `sudo sshd -T | grep -iE 'pubkeyaccepted|requiredrsasize'`
+
+## Host Keys and Host Verification
+
+Host keys let a client check that it is talking to the intended server. A client that accepts an unknown or changed host key can be redirected to an attacker's server, which then sees the user's session.
+
+### Host key type
+
+- Prefer `ecdsa-sha2-nistp384` for host keys. For compatibility, allow RSA keys of at least 3072 bits with `rsa-sha2-256` or `rsa-sha2-512`. Exclude `ssh-mldsa44-ed25519` for host and user keys.
+- On OpenSSH 10.6p2, `ssh-keygen -A` creates a P-256 Elliptic Curve Digital Signature Algorithm (ECDSA) host key when the ECDSA host key file is missing. Generate the P-384 key at a new path with `ssh-keygen -t ecdsa -b 384 -f /etc/ssh/ssh_host_ecdsa_p384_key -N ""` and follow the [staged rotation steps](#rotating-host-keys). List the allowed key files with `HostKey` and restrict what the server offers with `HostKeyAlgorithms`. [Server configuration manual](https://man.openbsd.org/sshd_config#HostKey).
+- Keep private host key files owned by root with no group or world access (mode `0600`). sshd refuses a private host key file that is group or world accessible.
+- Do not accept a host key type that your policy excludes just because it is the default. The server's default `HostKeyAlgorithms` list contains Ed25519, P-256 and `ssh-mldsa44-ed25519` entries. Check what your client will accept with `ssh -G host | grep -i hostkeyalgorithms`.
+- After authenticating the server with an already trusted plain key from `UserKnownHostsFile`, the client can add the server's other host keys. Look for `Learned new hostkey` in verbose output. OpenSSH 10.6p2 filters additional keys against the client's `HostKeyAlgorithms` list before accepting them. Set `UpdateHostKeys no` to disable learning additional keys. [Client configuration manual](https://man.openbsd.org/ssh_config#UpdateHostKeys).
+
+### Verifying a host
+
+- Do not accept a fingerprint you were not given through a trusted channel. Get the fingerprint from the server itself (`ssh-keygen -l -f /etc/ssh/ssh_host_ecdsa_p384_key.pub`) or from your provider's console, and compare it with what the client shows.
+- Set `StrictHostKeyChecking yes` for production hosts. For plain-key verification, add the host key to `known_hosts` through a verified channel before the first connection, or it will fail. The default, `ask`, depends on each user answering the prompt correctly, and `accept-new` accepts any key on first connection.
+- Never set `StrictHostKeyChecking no`. It lets a client continue after a host key has changed (with some restrictions).
+- Investigate unexpected host key changes. Confirm the new fingerprint through a trusted channel before updating `known_hosts`.
+- `HashKnownHosts yes` stores hashes instead of plaintext hostnames in new `known_hosts` entries. Guessed names can still be tested, and hashing can break hostname completion.
+- Generate SSH fingerprint (SSHFP) records with `ssh-keygen -r host.example.com. -f /etc/ssh/ssh_host_ecdsa_p384_key.pub` and check them with `dig -t SSHFP host.example.com`. With `VerifyHostKeyDNS yes`, the client trusts host keys that match a secure fingerprint from DNS and handles insecure fingerprints as it would with `ask`. With `ask`, the client reports the match and follows `StrictHostKeyChecking` for confirmation. The manual leaves the criteria for a secure fingerprint unspecified. [Client configuration manual](https://man.openbsd.org/ssh_config#VerifyHostKeyDNS).
+- `VisualHostKey yes` shows an ASCII picture of the host key at each login. A different picture signals a changed key, but similar pictures are not proof that the key is the same.
+- List the fingerprints and pictures of all known hosts with `ssh-keygen -lv -f ~/.ssh/known_hosts`.
+
+### Rotating host keys
+
+- Add the new host key first and keep the old one for a while. With `UpdateHostKeys`, a client can learn the new key before you remove the old one. It defaults to off if you override `UserKnownHostsFile` or enable `VerifyHostKeyDNS`.
+- `UpdateHostKeys` does not work when the host authenticated with a certificate or via `GlobalKnownHostsFile`. In those cases, ship the new key or certificate through your normal distribution.
+- Distribute and verify the new key before removing the old one. Clients that lack a trusted key may warn or refuse to connect.
+
+### Revoking host keys
+
+- Use `RevokedHostKeys` on the client with a file or Key Revocation List (KRL). If that file is missing or unreadable, host authentication is refused for all hosts, so deploy it atomically and monitor it.
+
+### Example configuration
+
+Server (`/etc/ssh/sshd_config`):
+
+```text
+HostKey /etc/ssh/ssh_host_ecdsa_p384_key
+HostKeyAlgorithms ecdsa-sha2-nistp384
+```
+
+Client (`~/.ssh/config`):
+
+`RequiredRSASize 3072` makes the client refuse RSA host keys smaller than 3072 bits.
+
+```text
+Host *
+    StrictHostKeyChecking yes
+    HostKeyAlgorithms ecdsa-sha2-nistp384,rsa-sha2-512,rsa-sha2-256
+    RequiredRSASize 3072
+```
+
+### Verify
+
+- Host key types your build supports: `ssh -Q HostKeyAlgorithms`
+- Server's effective setting: `sudo sshd -T | grep -iE 'hostkey'`
+- Fingerprint of a host key file: `ssh-keygen -l -f /etc/ssh/ssh_host_ecdsa_p384_key.pub`
+- Key a server presented: `ssh -v host` and read the `Server host key:` line.
+
+## SSH Certificates
+
+### Recommended
+
+- An OpenSSH certificate binds a public key to an identity, principals, and usage options under a certificate authority (CA) signature. Trust the CA to verify many keys. OpenSSH uses its own certificate format, distinct from X.509. [Certificate manual](https://man.openbsd.org/ssh-keygen#CERTIFICATES).
+- Keep the CA private key off ordinary servers. Anyone who can sign with a trusted CA key can issue credentials within that CA's trust scope. Sign using a CA key on a PKCS#11 token (`ssh-keygen -D`) or in a dedicated `ssh-agent` (`ssh-keygen -U`). With either option, pass the CA public key to `-s`. Keep signing access limited. Post-quantum key exchange leaves classical CA signatures vulnerable to a sufficiently powerful quantum computer. [Certificate signing](https://man.openbsd.org/ssh-keygen#CERTIFICATES), [OpenSSH post-quantum guidance](https://www.openssh.org/pq.html).
+- Prefer a P-384 CA key. If issuing certificates with an RSA CA key, require at least 3072 bits at issuance. `CASignatureAlgorithms` controls the signature algorithms only. Set `CASignatureAlgorithms ecdsa-sha2-nistp384,rsa-sha2-512,rsa-sha2-256` on the server for user certificates and on the client for host certificates. [Server option](https://man.openbsd.org/sshd_config#CASignatureAlgorithms), [client option](https://man.openbsd.org/ssh_config#CASignatureAlgorithms).
+
+### Example configuration
+
+Issue short-lived certificates. Set an explicit expiry with `ssh-keygen -V` based on the access window or renewal schedule. Set the maximum lifetime for your deployment. [Validity option in ssh-keygen(1)](https://man.openbsd.org/ssh-keygen#V).
+
+Give each certificate a principal (`-n`), an ID for audit (`-I`), and a distinct serial number per CA (`-z`). Use `-h` for a host certificate. Start user certificates with `-O clear` and enable only the permissions needed. `verify-required` and `no-touch-required` apply only to FIDO keys. The lifetimes below are illustrative. [Certificate signing options](https://man.openbsd.org/ssh-keygen#CERTIFICATES).
+
+```text
+ssh-keygen -s ca -I alice-access -n alice -V +1h -z 1 -O clear -O permit-pty user.pub
+ssh-keygen -s ca -I example-host -h -n example.com -V +1d -z 2 host.pub
+```
+
+- **Trust user certificates.** Point `TrustedUserCAKeys` at a file containing the public keys of trusted user CAs, one per line. If you configure an `AuthorizedPrincipalsFile`, at least one certificate principal must appear in that account's file. With no principals file or command configured, the login username must appear in the certificate. [Trusted user CAs](https://man.openbsd.org/sshd_config#TrustedUserCAKeys), [authorized principals](https://man.openbsd.org/sshd_config#AuthorizedPrincipalsFile).
+- **Trust host certificates.** Set `HostCertificate` to the host certificate file and make sure its public key matches a configured `HostKey`. In the client's `known_hosts`, use an `@cert-authority` entry with the permitted hostnames or patterns and the CA public key. If `StrictHostKeyChecking` is off, the client can continue after an `@revoked` match (observed on OpenSSH 10.6p2). For fail-closed revocation, use `RevokedHostKeys` with an atomically replaced file. [Known hosts format](https://man.openbsd.org/sshd#SSH_KNOWN_HOSTS_FILE_FORMAT), [client revocation setting](https://man.openbsd.org/ssh_config#RevokedHostKeys).
+- **Allow the certificate algorithms.** List permitted certificate variants explicitly in any replacement `PubkeyAcceptedAlgorithms` or `HostKeyAlgorithms` list, including client host allowlists and applicable user `Match` lists. Exclude `ssh-mldsa44-ed25519-cert`. [Server user algorithms](https://man.openbsd.org/sshd_config#PubkeyAcceptedAlgorithms), [server host algorithms](https://man.openbsd.org/sshd_config#HostKeyAlgorithms), [client host algorithms](https://man.openbsd.org/ssh_config#HostKeyAlgorithms).
+
+Place `HostCertificate`, `TrustedUserCAKeys`, `AuthorizedPrincipalsFile` and `RevokedKeys` before the first `Match` block to apply them globally. `HostCertificate` is rejected inside `Match`. Replace the global algorithm lists with the certificate-capable lists below.
+
+```text
+# Server: /etc/ssh/sshd_config
+TrustedUserCAKeys /etc/ssh/user_ca.pub
+AuthorizedPrincipalsFile /etc/ssh/auth_principals/%u
+RevokedKeys /etc/ssh/revoked.krl
+HostCertificate /etc/ssh/ssh_host_ecdsa_p384_key-cert.pub
+HostKeyAlgorithms ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp384
+PubkeyAcceptedAlgorithms ecdsa-sha2-nistp384-cert-v01@openssh.com,rsa-sha2-512-cert-v01@openssh.com,rsa-sha2-256-cert-v01@openssh.com,ecdsa-sha2-nistp384,rsa-sha2-512,rsa-sha2-256
+
+# Client: ~/.ssh/known_hosts
+@cert-authority example.com ecdsa-sha2-nistp384 <base64-ca-public-key>
+```
+
+### Revoke certificates
+
+Use a KRL. In `ssh-keygen`, use `-k` to create a KRL and `-k -u` to update a staging copy. To revoke a certificate by serial number or key ID, specify its CA public key with `-s` and supply a file with a `serial:` or `id:` entry. Distribute the KRL through `RevokedKeys` on servers and `RevokedHostKeys` on clients. Replace the configured file atomically. If it is unreadable, server public-key authentication fails for all users, or client host authentication fails for all hosts. Keep lifetimes short to limit how long a certificate can be used if revocation distribution fails. [KRL manual](https://man.openbsd.org/ssh-keygen#KEY_REVOCATION_LISTS), [server revocation setting](https://man.openbsd.org/sshd_config#RevokedKeys), [client revocation setting](https://man.openbsd.org/ssh_config#RevokedHostKeys).
+
+### Verify
+
+Inspect the certificate's principals, validity, serial, and extensions. Query the certificate itself to verify a serial-based revocation. Query the public key to check whether the underlying key was revoked.
+
+```text
+ssh-keygen -L -f user-cert.pub
+ssh-keygen -Q -f krl user-cert.pub
+ssh-keygen -Q -f krl user.pub
+```
+
+## Hardening
+
+### Server
+
+- Before disabling password or root login or enabling `AllowGroups`, verify a key-based login in a new session as a non-root user in an allowed group. Keep the existing session open until the new settings work.
+- Allow only key-based login. Set `PasswordAuthentication no` and `KbdInteractiveAuthentication no`. With pluggable authentication modules (PAM), keyboard-interactive authentication can still prompt for an account password. Disable both methods to enforce key-only login. [Server configuration manual](https://man.openbsd.org/sshd_config#KbdInteractiveAuthentication).
+- Set `AuthenticationMethods publickey` so that no other method is offered.
+- Disable direct root login with `PermitRootLogin no`. The default is `prohibit-password`, which still allows root to log in with a key.
+- Limit who can log in with `AllowUsers` or `AllowGroups`.
+- Forwarding: if nobody needs it, set `DisableForwarding yes`. It turns off X11, agent, TCP and Unix-socket forwarding in one setting. TCP and agent forwarding are allowed by default, and the tested Debian package sets `X11Forwarding yes` in its default configuration. `PermitTunnel` controls tunnel device forwarding separately. It defaults to `no` and is allowed in `Match`.
+- For restricted accounts, limit shell access as well. Users with a shell can run their own forwarders.
+- Check what is in effect with `sudo sshd -T`, because a drop-in file in `/etc/ssh/sshd_config.d/` can override the main file.
+
+### Agent forwarding
+
+- Keep `ForwardAgent no` (the default). Anyone who can access the forwarded agent socket on the remote host can use the loaded identities, subject to confirmation and destination constraints.
+- Use `ProxyJump` to reach a host through a jump host. The jump host forwards the TCP connection, and your client handles target authentication locally. [SSH client manual](https://man.openbsd.org/ssh#J).
+- If you automatically add file-based keys to your agent, use `AddKeysToAgent confirm` to require approval for each use. Add a lifetime, as in `AddKeysToAgent confirm 1h`, to remove the key after that interval. [Client configuration manual](https://man.openbsd.org/ssh_config#AddKeysToAgent).
+
+### Port and X11 forwarding
+
+- Keep `GatewayPorts no` (the default) on the server to restrict remote TCP listeners to loopback. The client setting of the same name defaults to `no` for local listeners.
+- If forwarding is needed for some users, limit it per user in a `Match` block. `PermitOpen host:port` limits where TCP forwardings may connect, `PermitListen` limits where remote forwardings may listen, and `none` for either prohibits all of that kind. `DisableForwarding` is also allowed in `Match`.
+- Close idle forwarded TCP channels with `ChannelTimeout direct-tcpip=5m forwarded-tcpip=5m`. This closes the idle channels. The client can still open another forwarding channel.
+- Set `Compression no` on the server unless you need it. The [server configuration manual](https://man.openbsd.org/sshd_config#Compression) recommends keeping compression off when trusted and untrusted traffic share a connection because compression can reveal information about session contents. The server default is `yes` after authentication, and the client default is `no`. OpenSSH 10.6 disabled LZ77 dictionary compression to mitigate leaks between channels sharing a connection. Set `Compression` globally outside `Match` blocks. [OpenSSH 10.6 release notes](https://www.openssh.org/txt/release-10.6).
+- Keep `ForwardX11 no` on the client (the default). Debian sets `ForwardX11Trusted yes`. If you need X11 forwarding, set `ForwardX11Trusted no` to limit remote applications' access to the local display. This is the upstream default. [Client configuration manual](https://man.openbsd.org/ssh_config#ForwardX11Trusted).
+
+### Client defaults worth setting
+
+```text
+Host *
+    PasswordAuthentication no
+    ForwardAgent no
+    ForwardX11 no
+    StrictHostKeyChecking yes
+```
+
+### Verify
+
+- Client's effective settings for a host: `ssh -G host.example.com`
+- Server's effective settings: `sudo sshd -T`
+- Test a configuration file before using it: `sudo sshd -t`
+
+## Key Lifecycle
+
+### Rotate keys
+
+Generate a new hardware-backed key, enroll it, and test a new login with it. Revoke the old key after the test succeeds. Give each existing-key exception a named owner and an expiry date. Review it on that date and remove it when the replacement works.
+
+### Audit access
+
+- Check each path in `AuthorizedKeysFile`. The 10.6p2 defaults are `~/.ssh/authorized_keys` and `~/.ssh/authorized_keys2`. List fingerprints from each file, for example with `ssh-keygen -l -f ~/.ssh/authorized_keys`, and check which account and owner still need each key. [Authorized key paths](https://man.openbsd.org/sshd_config#AuthorizedKeysFile), [fingerprint command](https://man.openbsd.org/ssh-keygen#l).
+- Apply per-entry limits where you keep plain keys. Use `restrict` to turn off forwarding, terminal allocation, and user startup scripts for keys that do not need them. Use `from=` to limit where a key can be used when the source address is predictable. Prefer short-lived certificates to long-lived per-key entries where you can operate a CA. [Authorized keys format](https://man.openbsd.org/sshd#AUTHORIZED_KEYS_FILE_FORMAT).
+- Use distinct certificate key IDs to tie issuance records to authentication events. sshd logs the certificate ID when the certificate is used for authentication. Check your deployment's log output before relying on a specific fingerprint or log format. [Certificate key IDs](https://man.openbsd.org/ssh-keygen#CERTIFICATES), [server logging](https://man.openbsd.org/sshd_config#LogLevel).
+
+### Offboard users
+
+- Revoke the outgoing user's key or certificate in the KRL. Check for other issued certificates that are still within their validity periods and revoke those too.
+- Remove the user's `authorized_keys` and certificate principal entries from the applicable files.
+- Confirm the replacement KRL was deployed atomically, is readable by the verifier, and reports the intended keys and certificates as revoked.
+
+## Complete Example Configuration
+
+These examples target OpenSSH 10.6p2 and use plain keys. Verify both sides before deploying. A global `PubkeyAcceptedAlgorithms` list without Ed25519 and the FIDO `sk-*` algorithms rejects users who still rely on them. Migrate and test existing users first. Use `sshd -t` for syntax and key checks, `sshd -T -C` for effective server settings, and `ssh -G -F` for effective client settings. [Server test modes](https://man.openbsd.org/sshd), [client configuration check](https://man.openbsd.org/ssh#G).
+
+### Server example
+
+```text
+HostKey /etc/ssh/ssh_host_ecdsa_p384_key
+HostKeyAlgorithms ecdsa-sha2-nistp384
+KexAlgorithms mlkem768x25519-sha256
+PubkeyAcceptedAlgorithms ecdsa-sha2-nistp384,rsa-sha2-512,rsa-sha2-256
+RequiredRSASize 3072
+AuthenticationMethods publickey
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+# Create ssh-users and add your account before applying this, or nobody can log in.
+AllowGroups ssh-users
+LogLevel VERBOSE
+DisableForwarding yes
+PermitTunnel no
+Compression no
+
+# Existing FIDO exception. Owner: ops-team. Expires: 2027-06-30.
+Match User alice
+    PubkeyAcceptedAlgorithms ecdsa-sha2-nistp384,rsa-sha2-512,rsa-sha2-256,sk-ecdsa-sha2-nistp256@openssh.com,sk-ssh-ed25519@openssh.com
+    PubkeyAuthOptions touch-required verify-required
+```
+
+### Client example
+
+Place the host-specific exception first. Set `PKCS11Provider` for the hosts where you use a PIV token and replace the example library path with the path for your token.
+
+`RequiredRSASize 3072` makes the client refuse RSA host keys smaller than 3072 bits.
+
+```text
+# Classical key exchange exception. Owner: ops-team. Expires: 2027-06-30.
+Match host legacy-db.example.com
+    KexAlgorithms ecdh-sha2-nistp384
+
+Host example.com
+    PKCS11Provider /path/to/pkcs11-library.so
+
+Host *
+    HostKeyAlgorithms ecdsa-sha2-nistp384,rsa-sha2-512,rsa-sha2-256
+    RequiredRSASize 3072
+    KexAlgorithms mlkem768x25519-sha256
+    StrictHostKeyChecking yes
+    # Distribute new host keys manually when UpdateHostKeys is disabled.
+    UpdateHostKeys no
+    PasswordAuthentication no
+    KbdInteractiveAuthentication no
+    ForwardAgent no
+    ForwardX11 no
+    Compression no
+```
+
+## References
+
+- [RFC 10042 (Informational), SSH hybrid key exchange with ML-KEM](https://www.rfc-editor.org/rfc/rfc10042.html#section-2.3.3)
+- OpenSSH release notes for [9.9](https://www.openssh.org/txt/release-9.9), [10.0](https://www.openssh.org/txt/release-10.0), [10.1](https://www.openssh.org/txt/release-10.1), and [10.6p2](https://www.openssh.org/txt/release-10.6p2)
+- OpenSSH manuals for [ssh](https://man.openbsd.org/ssh), [sshd](https://man.openbsd.org/sshd), [ssh_config](https://man.openbsd.org/ssh_config), [sshd_config](https://man.openbsd.org/sshd_config), and [ssh-keygen](https://man.openbsd.org/ssh-keygen)
+- [Post-Quantum Cryptography Cheat Sheet](Post_Quantum_Cryptography_Cheat_Sheet.md)
