@@ -2,7 +2,7 @@
 
 ## Introduction
 
-Secure Shell (SSH) provides remote login and file transfer. SSH access often gives full control of a machine. This cheat sheet covers [OpenSSH](https://man.openbsd.org/ssh) for administration, deployments, continuous integration runners, and Git.
+Secure Shell (SSH) provides remote login and file transfer. SSH access often gives full control of a machine. This cheat sheet covers [OpenSSH](https://man.openbsd.org/ssh) for interactive administration and Git access. Unattended automation needs a separate credential policy.
 
 The algorithm advice follows the migration policy of this series. See the [Post-Quantum Cryptography Cheat Sheet](Post_Quantum_Cryptography_Cheat_Sheet.md) for the shared background. Recommendations may change as OpenSSH releases add support.
 
@@ -13,7 +13,7 @@ Before you change anything on a server:
 
 ## Key Exchange
 
-Key exchange decides how an SSH session's encryption keys are agreed. Prioritize it in your migration. In a "harvest now, decrypt later" attack, an attacker records a session today and decrypts its contents later if they can break the key exchange. [OpenSSH post-quantum guidance](https://www.openssh.org/pq.html).
+Key exchange decides how the parties agree on an SSH session's encryption keys. Prioritize it in your migration. In a "harvest now, decrypt later" attack, an attacker records a session today and decrypts its contents later if they can break the key exchange. [OpenSSH post-quantum guidance](https://www.openssh.org/pq.html).
 
 Post-quantum key exchange protects against later decryption of recorded traffic. You still need host verification and user authentication. See [Authentication: User Keys](#authentication-user-keys).
 
@@ -70,7 +70,7 @@ Authentication proves who is logging in. Classical login keys remain vulnerable 
 
 ### Recommended
 
-- Generate a non-exportable P-384 key on a hardware token. Require a PIN and a touch for use. Keeping the private key on the token prevents workstation malware from copying the key material.
+- Generate a non-exportable P-384 key on a hardware token. Require a personal identification number (PIN) and a touch for use. The private key stays on the token, where malware cannot copy it. Malware can still request signatures while the token's policy permits them.
 - Use FIDO (Fast Identity Online) `ecdsa384-sk` when the client, server and authenticator all support it. Check `ssh -Q key`. On 10.6p2, use a PIV (Personal Identity Verification) P-384 key through Public-Key Cryptography Standards #11 (PKCS#11).
 - Set the PIN and touch policy on the token when the key is generated, with the token vendor's tool. The `verify-required` and `no-touch-required` options of `ssh-keygen` apply only to FIDO key types.
 - Fallback: a hardware-generated Rivest-Shamir-Adleman (RSA) key of 3072 bits or more, signing with `rsa-sha2-256` or `rsa-sha2-512`. Keep `ssh-rsa` (Secure Hash Algorithm 1, SHA-1) disabled.
@@ -150,7 +150,7 @@ Host keys let a client check that it is talking to the intended server. A client
 - Never set `StrictHostKeyChecking no`. It lets a client continue after a host key has changed (with some restrictions).
 - Investigate unexpected host key changes. Confirm the new fingerprint through a trusted channel before updating `known_hosts`.
 - `HashKnownHosts yes` stores hashes instead of plaintext hostnames in new `known_hosts` entries. Guessed names can still be tested, and hashing can break hostname completion.
-- Generate SSH fingerprint (SSHFP) records with `ssh-keygen -r host.example.com. -f /etc/ssh/ssh_host_ecdsa_p384_key.pub` and check them with `dig -t SSHFP host.example.com`. With `VerifyHostKeyDNS yes`, the client trusts host keys that match a secure fingerprint from DNS and handles insecure fingerprints as it would with `ask`. With `ask`, the client reports the match and follows `StrictHostKeyChecking` for confirmation. The manual leaves the criteria for a secure fingerprint unspecified. [Client configuration manual](https://man.openbsd.org/ssh_config#VerifyHostKeyDNS).
+- Generate SSH fingerprint (SSHFP) records with `ssh-keygen -r host.example.com. -f /etc/ssh/ssh_host_ecdsa_p384_key.pub` and check them with `dig -t SSHFP host.example.com`. With `VerifyHostKeyDNS yes`, the client trusts a matching fingerprint without a prompt, even with `StrictHostKeyChecking yes`, if the resolver reports that DNS Security Extensions (DNSSEC) validated it. Use a trusted local validating resolver or an authenticated connection to a trusted validating resolver. Otherwise, use `VerifyHostKeyDNS ask` with `StrictHostKeyChecking yes` and a verified `known_hosts` entry, or use host certificates. [Client configuration manual](https://man.openbsd.org/ssh_config#VerifyHostKeyDNS), [SSHFP trust requirements](https://www.rfc-editor.org/rfc/rfc4255.html#section-2.4).
 - `VisualHostKey yes` shows an ASCII picture of the host key at each login. A different picture signals a changed key, but similar pictures are not proof that the key is the same.
 - List the fingerprints and pictures of all known hosts with `ssh-keygen -lv -f ~/.ssh/known_hosts`.
 
@@ -210,7 +210,7 @@ ssh-keygen -s ca -I alice-access -n alice -V +1h -z 1 -O clear -O permit-pty use
 ssh-keygen -s ca -I example-host -h -n example.com -V +1d -z 2 host.pub
 ```
 
-- **Trust user certificates.** Point `TrustedUserCAKeys` at a file containing the public keys of trusted user CAs, one per line. If you configure an `AuthorizedPrincipalsFile`, at least one certificate principal must appear in that account's file. With no principals file or command configured, the login username must appear in the certificate. [Trusted user CAs](https://man.openbsd.org/sshd_config#TrustedUserCAKeys), [authorized principals](https://man.openbsd.org/sshd_config#AuthorizedPrincipalsFile).
+- **Trust user certificates.** Point `TrustedUserCAKeys` at a file containing the public keys of trusted user CAs, one per line. For these CAs, if you configure an `AuthorizedPrincipalsFile`, at least one certificate principal must appear in that account's file. With no principals file or command configured, the login username must appear in the certificate. Audit `cert-authority` entries in `authorized_keys` and use `principals=` on those entries to restrict their CAs separately. Where trust must be centrally managed, keep the authorized keys files and their parent directories unwritable by users. [Trusted user CAs](https://man.openbsd.org/sshd_config#TrustedUserCAKeys), [authorized principals](https://man.openbsd.org/sshd_config#AuthorizedPrincipalsFile), [authorized keys format](https://man.openbsd.org/sshd#AUTHORIZED_KEYS_FILE_FORMAT).
 - **Trust host certificates.** Set `HostCertificate` to the host certificate file and make sure its public key matches a configured `HostKey`. In the client's `known_hosts`, use an `@cert-authority` entry with the permitted hostnames or patterns and the CA public key. If `StrictHostKeyChecking` is off, the client can continue after an `@revoked` match (observed on OpenSSH 10.6p2). For fail-closed revocation, use `RevokedHostKeys` with an atomically replaced file. [Known hosts format](https://man.openbsd.org/sshd#SSH_KNOWN_HOSTS_FILE_FORMAT), [client revocation setting](https://man.openbsd.org/ssh_config#RevokedHostKeys).
 - **Allow the certificate algorithms.** List permitted certificate variants explicitly in any replacement `PubkeyAcceptedAlgorithms` or `HostKeyAlgorithms` list, including client host allowlists and applicable user `Match` lists. Exclude `ssh-mldsa44-ed25519-cert`. [Server user algorithms](https://man.openbsd.org/sshd_config#PubkeyAcceptedAlgorithms), [server host algorithms](https://man.openbsd.org/sshd_config#HostKeyAlgorithms), [client host algorithms](https://man.openbsd.org/ssh_config#HostKeyAlgorithms).
 
@@ -295,7 +295,7 @@ Generate a new hardware-backed key, enroll it, and test a new login with it. Rev
 ### Audit access
 
 - Check each path in `AuthorizedKeysFile`. The 10.6p2 defaults are `~/.ssh/authorized_keys` and `~/.ssh/authorized_keys2`. List fingerprints from each file, for example with `ssh-keygen -l -f ~/.ssh/authorized_keys`, and check which account and owner still need each key. [Authorized key paths](https://man.openbsd.org/sshd_config#AuthorizedKeysFile), [fingerprint command](https://man.openbsd.org/ssh-keygen#l).
-- Apply per-entry limits where you keep plain keys. Use `restrict` to turn off forwarding, terminal allocation, and user startup scripts for keys that do not need them. Use `from=` to limit where a key can be used when the source address is predictable. Prefer short-lived certificates to long-lived per-key entries where you can operate a CA. [Authorized keys format](https://man.openbsd.org/sshd#AUTHORIZED_KEYS_FILE_FORMAT).
+- Apply per-entry limits where you keep plain keys. Use `restrict` to turn off forwarding, terminal allocation, and user startup scripts for keys that do not need them. It leaves command execution available. For single-purpose keys, also use `command=` or another forced-command mechanism. Use `from=` to limit where a key can be used when the source address is predictable. Prefer short-lived certificates to long-lived per-key entries where you can operate a CA. [Authorized keys format](https://man.openbsd.org/sshd#AUTHORIZED_KEYS_FILE_FORMAT).
 - Use distinct certificate key IDs to tie issuance records to authentication events. sshd logs the certificate ID when the certificate is used for authentication. Check your deployment's log output before relying on a specific fingerprint or log format. [Certificate key IDs](https://man.openbsd.org/ssh-keygen#CERTIFICATES), [server logging](https://man.openbsd.org/sshd_config#LogLevel).
 
 ### Offboard users
@@ -303,10 +303,11 @@ Generate a new hardware-backed key, enroll it, and test a new login with it. Rev
 - Revoke the outgoing user's key or certificate in the KRL. Check for other issued certificates that are still within their validity periods and revoke those too.
 - Remove the user's `authorized_keys` and certificate principal entries from the applicable files.
 - Confirm the replacement KRL was deployed atomically, is readable by the verifier, and reports the intended keys and certificates as revoked.
+- Revoking credentials leaves existing sessions, multiplexed connections, and forwarding channels open. End the user's active sessions and connections as appropriate. [Revoked keys](https://man.openbsd.org/sshd_config#RevokedKeys), [connection sharing](https://man.openbsd.org/ssh_config#ControlMaster).
 
 ## Complete Example Configuration
 
-These examples target OpenSSH 10.6p2 and use plain keys. Verify both sides before deploying. A global `PubkeyAcceptedAlgorithms` list without Ed25519 and the FIDO `sk-*` algorithms rejects users who still rely on them. Migrate and test existing users first. Use `sshd -t` for syntax and key checks, `sshd -T -C` for effective server settings, and `ssh -G -F` for effective client settings. [Server test modes](https://man.openbsd.org/sshd), [client configuration check](https://man.openbsd.org/ssh#G).
+These examples target OpenSSH 10.6p2 and use plain keys. Verify both sides before deploying. A global `PubkeyAcceptedAlgorithms` list without Ed25519 and the FIDO `sk-*` algorithms rejects users who still rely on them. Migrate and test existing users first. Finish [host key migration](#rotating-host-keys) before narrowing `HostKeyAlgorithms` to the final list. Use `sshd -t` for syntax and key checks, `sshd -T -C` for effective server settings, and `ssh -G -F` for effective client settings. [Server test modes](https://man.openbsd.org/sshd), [client configuration check](https://man.openbsd.org/ssh#G).
 
 ### Server example
 
