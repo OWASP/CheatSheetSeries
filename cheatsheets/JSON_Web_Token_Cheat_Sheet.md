@@ -79,7 +79,7 @@ base64url(
 
 Before using JWTs to solve your problems, you should consider if they are really necessary for your use case.
 
-JWTs are often suggested for “stateless” user sessions. However, if you use JWTs for user sessions, you will need a solution for managing session invalidation. This can be achieved using a deny list of revoked sessions/tokens. If your application implements such a deny list, user sessions won't be completely stateless anymore which might defeat the benefits of stateless sessions. You might want to consider using a plain session system and follow the advices from the dedicated [session management cheat sheet](Session_Management_Cheat_Sheet.md).
+JWTs are often suggested for “stateless” user sessions. However, if you use JWTs for user sessions, you will need a solution for managing session invalidation. This can be achieved using a deny list of revoked sessions/tokens. If your application implements such a deny list, user sessions won't be completely stateless anymore which might defeat the benefits of stateless sessions. You might want to consider using a plain session system and follow the advice from the dedicated [session management cheat sheet](Session_Management_Cheat_Sheet.md).
 
 ### Public-key Signatures vs. MAC
 
@@ -93,16 +93,16 @@ The two approaches differ on how credentials are managed.
 When using a digital signature:
 
 - The issuer can reuse the same public key for many different audiences.
-- The audience of the token only need public information to validate the token authenticity which removes the risk of secret leakage by the audience.
+- The audience of the token only needs public information to validate the token authenticity which removes the risk of secret leakage by the audience.
 - Because the public key does not need to be secret, it can easily be distributed (eg. by publishing it at a public HTTPS URI).
 - This makes key rotation simpler as well.
 - Plan for [signature algorithm changes](#public-key-signatures) across issuers and verifiers.
 
 When using a MAC:
 
-- A different secret must be used for each (issuer, audience) pair. If, for example, the same secret is reused for difference audiences, one audience can forge a token (impersonating the issuer).
+- A different secret must be used for each (issuer, audience) pair. If, for example, the same secret is reused for different audiences, one audience can forge a token (impersonating the issuer).
 - Secret keys must obviously not be published at a public HTTPS URI. Some solution for secret distribution and rotation must be found.
-- MAC are much faster than digital signatures (but this is usually negligible in practice).
+- MACs are much faster than digital signatures (but this is usually negligible in practice).
 
 Using a MAC may be interesting in the following cases:
 
@@ -190,8 +190,8 @@ The following table lists some important JWT (JOSE) header parameters for securi
 |-----------------|----------------------------------------|----------------
 | `alg`           | Signature algorithm                    | Signature algorithm used, risk of key type confusion
 | `typ`           | Media type                             | Protection against token type confusion
-| `jku`           | Verification key (URL to the JWK)      | Risk of untrusted key usage, risk or SSRF
-| `x5u`           | Verification key (URL to certificate)  | Risk of untrusted key usage, risk or SSRF
+| `jku`           | Verification key (URL to the JWK)      | Risk of untrusted key usage, risk of SSRF
+| `x5u`           | Verification key (URL to certificate)  | Risk of untrusted key usage, risk of SSRF
 | `jwk`           | Verification key (JWK)                 | Risk of untrusted key usage
 | `kid`           | Verification key (key ID)              | Risk of untrusted key usage
 | `x5c`           | Verification key (certificate chain)   | Risk of untrusted key usage
@@ -230,7 +230,7 @@ The following table lists some important JWT claims for security purpose.
 
 See the [JSON Web Token Claims subregistry](https://www.iana.org/assignments/jwt/jwt.xhtml) for a list of standard JWT claims.
 
-Many implementation have built-in support for validating core JWT claims such as `nbf`, `exp`, `iss` and `aud`.
+Many implementations have built-in support for validating core JWT claims such as `nbf`, `exp`, `iss` and `aud`.
 
 ## Threats on JWTs
 
@@ -238,7 +238,7 @@ See [RFC 8725](https://datatracker.ietf.org/doc/html/rfc8725#name-threats-and-vu
 
 ### Unsecured JWTs
 
-Some JWT libraries, [used to accept unsecured JWTs by default](https://auth0.com/blog/critical-vulnerabilities-in-json-web-token-libraries/) (`"alg":"none"`). In this case, an attacker would be able to forge their own JWTs: depending on the application, they might be able to impersonate arbitrary users, obtains arbitrary authorizations, etc.
+Some JWT libraries [used to accept unsecured JWTs by default](https://auth0.com/blog/critical-vulnerabilities-in-json-web-token-libraries/) (`"alg":"none"`). In this case, an attacker would be able to forge their own JWTs: depending on the application, they might be able to impersonate arbitrary users, obtain arbitrary authorizations, etc.
 
 This issue should now be fixed in JWT libraries.
 
@@ -271,12 +271,12 @@ Example of validation potentially vulnerable to key type confusion:
 decoded = jwt.decode(token, public_key_bytes, algorithms=jwt.algorithms.get_default_algorithms())
 ```
 
-Note: this issue is [mitigated](https://github.com/jpadilla/pyjwt/commit/9c528670c455b8d948aff95ed50e22940d1ad3fc) in recent versions of the PyJWT library by detecting whether a MAC key appears to be a public key (in PEM of SSH format).
+Note: this issue is [mitigated](https://github.com/jpadilla/pyjwt/commit/9c528670c455b8d948aff95ed50e22940d1ad3fc) in recent versions of the PyJWT library by detecting whether a MAC key appears to be a public key (in PEM or SSH format).
 
 Mitigations (at validation):
 
 - use a library which is not vulnerable to the issue (eg. strong-typing of the type of key);
-- chose the key depending on the requested signature algorithm or validate that the key used for validation is consistent with the signature algorithm;
+- choose the key depending on the requested signature algorithm or validate that the key used for validation is consistent with the signature algorithm;
 - if possible, hardcode the accepted algorithms and do not mix public-key digital signatures algorithms and MAC algorithms.
 
 Example of validation not vulnerable because MAC algorithms are not accepted:
@@ -420,7 +420,7 @@ If revocation of the JWTs by the issuer is needed, the [Token Status Lists](http
 - the TSL aggregates the revocation status of several tokens in compressed form;
 - the consumer of the token can fetch the TSL to obtain the revocation status of the JWT.
 
-The issuer includes a `status` claim in the JWT. This claims contains the URI of the associated TSL and the index of the status of the JWT within this list:
+The issuer includes a `status` claim in the JWT. This claim contains the URI of the associated TSL and the index of the status of the JWT within this list:
 
 ```json
 {
@@ -442,9 +442,9 @@ The issuer includes a `status` claim in the JWT. This claims contains the URI of
 
 ### JWT denylist
 
-In some cases, the consumer of the token might want to maintain a JWT denylist. This might be for example used a simple form of JWT replay protection or as a workaround for the “stateless session” invalidation problem.
+In some cases, the consumer of the token might want to maintain a JWT denylist. This might for example be used as a simple form of JWT replay protection or as a workaround for the “stateless session” invalidation problem.
 
-A JWT deny list can typically be implemented based on the  `jti` and `iss` claims:
+A JWT deny list can typically be implemented based on the `jti` and `iss` claims:
 
 ```python
 def revoke_token(claims):
@@ -477,7 +477,7 @@ def unsafe_revoke_token(claims):
 Before implementing such a JWT denylist, you should consider whether there is a better solution for your problem:
 
 - Token Status List is a scalable solution for revocation of the JWT by the issuer.
-- Freshness and replay protection can often by implementing by using a `nonce` bound to the session in the JWT claims. This approach is [used in OpenID Connect](https://openid.net/specs/openid-connect-core-1_0.html#NonceNotes).
+- Freshness and replay protection can often be implemented by using a `nonce` bound to the session in the JWT claims. This approach is [used in OpenID Connect](https://openid.net/specs/openid-connect-core-1_0.html#NonceNotes).
 - Token reuse can be mitigated by using short expiration time in the JWT.
 - Sender-constrained access tokens, such as [DPoP-bound tokens](https://datatracker.ietf.org/doc/html/rfc9449#section-2) or [mutual-TLS certificate-bound tokens](https://www.rfc-editor.org/rfc/rfc8705.html#section-3), limit an attacker's ability to use a stolen token without its associated private key. They do not prevent token disclosure. Protect tokens and keys, use HTTPS, and prevent [untrusted code from using the client's signing key](https://datatracker.ietf.org/doc/html/rfc9449#section-11.4).
 
