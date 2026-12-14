@@ -132,7 +132,8 @@ def save_memory(agent, user_message, assistant_response):
 
 ```python
 import hashlib
-from datetime import datetime, timedelta
+import re
+from datetime import datetime, timedelta, timezone
 
 class SecureAgentMemory:
     MAX_MEMORY_ITEMS = 100
@@ -160,7 +161,7 @@ class SecureAgentMemory:
         entry = {
             "content": content,
             "type": memory_type,
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "user_id": self.user_id,
             "checksum": self._compute_checksum(content)
         }
@@ -171,7 +172,7 @@ class SecureAgentMemory:
     def get_context(self) -> list:
         """Retrieve valid, non-expired memories."""
         valid_memories = []
-        cutoff = datetime.utcnow() - timedelta(hours=self.MEMORY_TTL_HOURS)
+        cutoff = datetime.now(timezone.utc) - timedelta(hours=self.MEMORY_TTL_HOURS)
         
         for mem in self.memories:
             mem_time = datetime.fromisoformat(mem["timestamp"])
@@ -340,8 +341,8 @@ For elapsed-time windows, use [Python's `timedelta.total_seconds()`](https://doc
 ```python
 import structlog
 from dataclasses import dataclass, field
-from typing import List, Dict, Any
-from datetime import datetime
+from typing import List, Dict, Any, Optional
+from datetime import datetime, timezone
 
 logger = structlog.get_logger()
 
@@ -382,7 +383,7 @@ class AgentMonitor:
             agent_id=self.agent_id,
             session_id=session_id,
             user_id=user_id,
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
             tool_name=tool_name,
             details={
                 "parameters": safe_params,
@@ -402,7 +403,7 @@ class AgentMonitor:
             agent_id=self.agent_id,
             session_id=session_id,
             user_id=user_id,
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
             details=details
         )
         
@@ -418,7 +419,7 @@ class AgentMonitor:
             "total_cost": 0.0,
         })
         
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
         metrics["tool_calls"].append(now)
         
         # Check tool call rate
