@@ -442,7 +442,7 @@ The issuer includes a `status` claim in the JWT. This claim contains the URI of 
 
 ### JWT denylist
 
-In some cases, the consumer of the token might want to maintain a JWT denylist. This might for example be used as a simple form of JWT replay protection or as a workaround for the “stateless session” invalidation problem.
+In some cases, the consumer of the token might want to maintain a JWT denylist. This might, for example, be used as a simple form of JWT replay protection or as a workaround for the “stateless session” invalidation problem.
 
 A JWT deny list can typically be implemented based on the `jti` and `iss` claims:
 
