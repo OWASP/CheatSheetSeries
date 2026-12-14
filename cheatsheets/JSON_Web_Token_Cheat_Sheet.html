@@ -5270,7 +5270,7 @@ redirect_from: ["/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html", "/cheat
 <h2 id="considerations-about-using-jwts">Considerations about using JWTs<a class="headerlink" href="#considerations-about-using-jwts" title="Permanent link">&para;</a></h2>
 <h3 id="not-using-jwts">Not using JWTs<a class="headerlink" href="#not-using-jwts" title="Permanent link">&para;</a></h3>
 <p>Before using JWTs to solve your problems, you should consider if they are really necessary for your use case.</p>
-<p>JWTs are often suggested for “stateless” user sessions. However, if you use JWTs for user sessions, you will need a solution for managing session invalidation. This can be achieved using a deny list of revoked sessions/tokens. If your application implements such a deny list, user sessions won't be completely stateless anymore which might defeat the benefits of stateless sessions. You might want to consider using a plain session system and follow the advices from the dedicated <a href="Session_Management_Cheat_Sheet.html">session management cheat sheet</a>.</p>
+<p>JWTs are often suggested for “stateless” user sessions. However, if you use JWTs for user sessions, you will need a solution for managing session invalidation. This can be achieved using a deny list of revoked sessions/tokens. If your application implements such a deny list, user sessions won't be completely stateless anymore which might defeat the benefits of stateless sessions. You might want to consider using a plain session system and follow the advice from the dedicated <a href="Session_Management_Cheat_Sheet.html">session management cheat sheet</a>.</p>
 <h3 id="public-key-signatures-vs-mac">Public-key Signatures vs. MAC<a class="headerlink" href="#public-key-signatures-vs-mac" title="Permanent link">&para;</a></h3>
 <p>A signed JWT can be authenticated using either a digital signature or a MAC:</p>
 <ul>
@@ -5281,16 +5281,16 @@ redirect_from: ["/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html", "/cheat
 <p>When using a digital signature:</p>
 <ul>
 <li>The issuer can reuse the same public key for many different audiences.</li>
-<li>The audience of the token only need public information to validate the token authenticity which removes the risk of secret leakage by the audience.</li>
+<li>The audience of the token only needs public information to validate the token authenticity which removes the risk of secret leakage by the audience.</li>
 <li>Because the public key does not need to be secret, it can easily be distributed (eg. by publishing it at a public HTTPS URI).</li>
 <li>This makes key rotation simpler as well.</li>
 <li>Plan for <a href="#public-key-signatures">signature algorithm changes</a> across issuers and verifiers.</li>
 </ul>
 <p>When using a MAC:</p>
 <ul>
-<li>A different secret must be used for each (issuer, audience) pair. If, for example, the same secret is reused for difference audiences, one audience can forge a token (impersonating the issuer).</li>
+<li>A different secret must be used for each (issuer, audience) pair. If, for example, the same secret is reused for different audiences, one audience can forge a token (impersonating the issuer).</li>
 <li>Secret keys must obviously not be published at a public HTTPS URI. Some solution for secret distribution and rotation must be found.</li>
-<li>MAC are much faster than digital signatures (but this is usually negligible in practice).</li>
+<li>MACs are much faster than digital signatures (but this is usually negligible in practice).</li>
 </ul>
 <p>Using a MAC may be interesting in the following cases:</p>
 <ul>
@@ -5437,12 +5437,12 @@ redirect_from: ["/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html", "/cheat
 <tr>
 <td><code>jku</code></td>
 <td>Verification key (URL to the JWK)</td>
-<td>Risk of untrusted key usage, risk or SSRF</td>
+<td>Risk of untrusted key usage, risk of SSRF</td>
 </tr>
 <tr>
 <td><code>x5u</code></td>
 <td>Verification key (URL to certificate)</td>
-<td>Risk of untrusted key usage, risk or SSRF</td>
+<td>Risk of untrusted key usage, risk of SSRF</td>
 </tr>
 <tr>
 <td><code>jwk</code></td>
@@ -5591,11 +5591,11 @@ redirect_from: ["/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html", "/cheat
 </tbody>
 </table>
 <p>See the <a href="https://www.iana.org/assignments/jwt/jwt.xhtml">JSON Web Token Claims subregistry</a> for a list of standard JWT claims.</p>
-<p>Many implementation have built-in support for validating core JWT claims such as <code>nbf</code>, <code>exp</code>, <code>iss</code> and <code>aud</code>.</p>
+<p>Many implementations have built-in support for validating core JWT claims such as <code>nbf</code>, <code>exp</code>, <code>iss</code> and <code>aud</code>.</p>
 <h2 id="threats-on-jwts">Threats on JWTs<a class="headerlink" href="#threats-on-jwts" title="Permanent link">&para;</a></h2>
 <p>See <a href="https://datatracker.ietf.org/doc/html/rfc8725#name-threats-and-vulnerabilities">RFC 8725</a> for a discussion on threats and vulnerabilities related to JWT.</p>
 <h3 id="unsecured-jwts">Unsecured JWTs<a class="headerlink" href="#unsecured-jwts" title="Permanent link">&para;</a></h3>
-<p>Some JWT libraries, <a href="https://auth0.com/blog/critical-vulnerabilities-in-json-web-token-libraries/">used to accept unsecured JWTs by default</a> (<code>"alg":"none"</code>). In this case, an attacker would be able to forge their own JWTs: depending on the application, they might be able to impersonate arbitrary users, obtains arbitrary authorizations, etc.</p>
+<p>Some JWT libraries <a href="https://auth0.com/blog/critical-vulnerabilities-in-json-web-token-libraries/">used to accept unsecured JWTs by default</a> (<code>"alg":"none"</code>). In this case, an attacker would be able to forge their own JWTs: depending on the application, they might be able to impersonate arbitrary users, obtain arbitrary authorizations, etc.</p>
 <p>This issue should now be fixed in JWT libraries.</p>
 <p>Mitigation:</p>
 <ul>
@@ -5614,11 +5614,11 @@ redirect_from: ["/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html", "/cheat
 <div class="highlight"><pre><span></span><code><span class="c1"># If the token is using a MAC, the library might interpret the public key bytes as a MAC secret:</span>
 <span class="n">decoded</span> <span class="o">=</span> <span class="n">jwt</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">token</span><span class="p">,</span> <span class="n">public_key_bytes</span><span class="p">,</span> <span class="n">algorithms</span><span class="o">=</span><span class="n">jwt</span><span class="o">.</span><span class="n">algorithms</span><span class="o">.</span><span class="n">get_default_algorithms</span><span class="p">())</span>
 </code></pre></div>
-<p>Note: this issue is <a href="https://github.com/jpadilla/pyjwt/commit/9c528670c455b8d948aff95ed50e22940d1ad3fc">mitigated</a> in recent versions of the PyJWT library by detecting whether a MAC key appears to be a public key (in PEM of SSH format).</p>
+<p>Note: this issue is <a href="https://github.com/jpadilla/pyjwt/commit/9c528670c455b8d948aff95ed50e22940d1ad3fc">mitigated</a> in recent versions of the PyJWT library by detecting whether a MAC key appears to be a public key (in PEM or SSH format).</p>
 <p>Mitigations (at validation):</p>
 <ul>
 <li>use a library which is not vulnerable to the issue (eg. strong-typing of the type of key);</li>
-<li>chose the key depending on the requested signature algorithm or validate that the key used for validation is consistent with the signature algorithm;</li>
+<li>choose the key depending on the requested signature algorithm or validate that the key used for validation is consistent with the signature algorithm;</li>
 <li>if possible, hardcode the accepted algorithms and do not mix public-key digital signatures algorithms and MAC algorithms.</li>
 </ul>
 <p>Example of validation not vulnerable because MAC algorithms are not accepted:</p>
@@ -5735,7 +5735,7 @@ redirect_from: ["/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html", "/cheat
 <li>the TSL aggregates the revocation status of several tokens in compressed form;</li>
 <li>the consumer of the token can fetch the TSL to obtain the revocation status of the JWT.</li>
 </ul>
-<p>The issuer includes a <code>status</code> claim in the JWT. This claims contains the URI of the associated TSL and the index of the status of the JWT within this list:</p>
+<p>The issuer includes a <code>status</code> claim in the JWT. This claim contains the URI of the associated TSL and the index of the status of the JWT within this list:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">    </span><span class="nt">"iss"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://issuer.example/"</span><span class="p">,</span>
 <span class="w">    </span><span class="nt">"sub"</span><span class="p">:</span><span class="w"> </span><span class="s2">"NsxuACbpJ9N7Ix96aWrYxHX-EZ4"</span><span class="p">,</span>
@@ -5752,8 +5752,8 @@ redirect_from: ["/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html", "/cheat
 </code></pre></div>
 <h2 id="replay-protection">Replay protection<a class="headerlink" href="#replay-protection" title="Permanent link">&para;</a></h2>
 <h3 id="jwt-denylist">JWT denylist<a class="headerlink" href="#jwt-denylist" title="Permanent link">&para;</a></h3>
-<p>In some cases, the consumer of the token might want to maintain a JWT denylist. This might be for example used a simple form of JWT replay protection or as a workaround for the “stateless session” invalidation problem.</p>
-<p>A JWT deny list can typically be implemented based on the  <code>jti</code> and <code>iss</code> claims:</p>
+<p>In some cases, the consumer of the token might want to maintain a JWT denylist. This might for example be used as a simple form of JWT replay protection or as a workaround for the “stateless session” invalidation problem.</p>
+<p>A JWT deny list can typically be implemented based on the <code>jti</code> and <code>iss</code> claims:</p>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">revoke_token</span><span class="p">(</span><span class="n">claims</span><span class="p">):</span>
     <span class="n">jti</span> <span class="o">=</span> <span class="n">claims</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"jti"</span><span class="p">)</span>
     <span class="n">iss</span> <span class="o">=</span> <span class="n">claims</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"iss"</span><span class="p">)</span>
@@ -5780,7 +5780,7 @@ redirect_from: ["/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html", "/cheat
 <p>Before implementing such a JWT denylist, you should consider whether there is a better solution for your problem:</p>
 <ul>
 <li>Token Status List is a scalable solution for revocation of the JWT by the issuer.</li>
-<li>Freshness and replay protection can often by implementing by using a <code>nonce</code> bound to the session in the JWT claims. This approach is <a href="https://openid.net/specs/openid-connect-core-1_0.html#NonceNotes">used in OpenID Connect</a>.</li>
+<li>Freshness and replay protection can often be implemented by using a <code>nonce</code> bound to the session in the JWT claims. This approach is <a href="https://openid.net/specs/openid-connect-core-1_0.html#NonceNotes">used in OpenID Connect</a>.</li>
 <li>Token reuse can be mitigated by using short expiration time in the JWT.</li>
 <li>Sender-constrained access tokens, such as <a href="https://datatracker.ietf.org/doc/html/rfc9449#section-2">DPoP-bound tokens</a> or <a href="https://www.rfc-editor.org/rfc/rfc8705.html#section-3">mutual-TLS certificate-bound tokens</a>, limit an attacker's ability to use a stolen token without its associated private key. They do not prevent token disclosure. Protect tokens and keys, use HTTPS, and prevent <a href="https://datatracker.ietf.org/doc/html/rfc9449#section-11.4">untrusted code from using the client's signing key</a>.</li>
 </ul>
