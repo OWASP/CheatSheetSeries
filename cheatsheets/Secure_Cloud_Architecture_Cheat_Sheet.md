@@ -133,6 +133,18 @@ Watch out for defaults that let internal hosts talk freely to each other: the [A
 
 See also [network security policies](Network_Segmentation_Cheat_Sheet.md#network-security-policy) and [east-west traffic inspection](#east-west-traffic-inspection-and-tls-decryption).
 
+### Outbound Access and Centralized Egress
+
+Cloud security groups allow all outbound traffic (`0.0.0.0/0`) by default, and even centralized NAT gateways in a landing zone lack fine-grained controls. An unprivileged webshell or a constrained RCE payload has limited local reach on its own; attackers rely on outbound access for [Ingress Tool Transfer (MITRE ATT&CK T1105)](https://attack.mitre.org/techniques/T1105/) and persistent C2 tunnels to escalate privileges and move laterally. Layer 3/4 rules (IPs and ports) cannot tell HTTPS on port `443` apart from a tunnel, restrict protocols, or follow rotating SaaS IPs.
+
+Pair baseline egress lockdown with application-layer controls:
+
+- Remove default `0.0.0.0/0` outbound rules from workload security groups and omit direct internet gateways from internal VPCs. Allow outbound traffic only to required internal tiers, private endpoints, and the designated egress path.
+- Where internet access is needed, prefer a centralized Layer 7 egress firewall or explicit proxy (such as [AWS Network Firewall domain filtering](https://docs.aws.amazon.com/network-firewall/latest/developerguide/stateful-rule-groups-domain-names.html), [Azure Firewall](https://learn.microsoft.com/en-us/azure/firewall/overview), or [Google Cloud Secure Web Proxy](https://docs.cloud.google.com/secure-web-proxy/docs/overview)) over plain NAT gateways. Despite added cost and proxy maintenance, it adds an essential defense-in-depth layer via FQDN allow-lists, protocol controls (blocking raw TCP, SSH tunnels, and direct DNS), and per-workload logging. Workloads without external dependencies can block internet egress entirely.
+- Route cloud API and storage traffic over private endpoints (such as [AWS PrivateLink](https://docs.aws.amazon.com/vpc/latest/privatelink/what-is-privatelink.html), [Azure Private Link](https://learn.microsoft.com/en-us/azure/private-link/private-link-overview), or [Google Cloud Private Service Connect](https://docs.cloud.google.com/vpc/docs/private-service-connect)) rather than internet egress.
+
+See also [network security policies](Network_Segmentation_Cheat_Sheet.md#network-security-policy), [SSRF prevention](Server_Side_Request_Forgery_Prevention_Cheat_Sheet.md), [Kubernetes network policies](Kubernetes_Security_Cheat_Sheet.md#use-kubernetes-network-policies-to-control-traffic-between-pods-and-clusters), and [east-west traffic inspection](#east-west-traffic-inspection-and-tls-decryption).
+
 ### Cloud IAM and Fail-Closed Boundaries
 
 Positive allow-lists alone fail open as soon as someone attaches a broad managed policy during incident response or rapid setup. Design cloud Identity and Access Management (IAM) so high-risk actions fail closed even when a wide allow policy is added later.
