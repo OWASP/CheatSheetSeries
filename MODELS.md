@@ -16,17 +16,19 @@ An explicitly requested full run overrides the focused exception. A failed invoc
 
 | Step | Model | Job |
 |---|---|---|
-| 1. Build | Astra 6.2 (`gpt-6.2-astra`, through Codex) | Coordinates one approved issue or scoped fix on a clean branch from `master`. Writes concise guidance and commits the candidate for the second build. |
+| 1. Build | Astra 6.3 (`gpt-6.3-astra`, through Codex) | Coordinates one approved issue or scoped fix on a clean branch from `master`. Writes concise guidance and commits the candidate for the second build. |
 | 2. Second build | Opus 5.5 (`claude-opus-5-5`, through the Claude Code CLI) | Reads Astra's actual change and primary sources. Corrects mistakes, fills gaps in scope, and cuts unnecessary prose and code. Commit any edits before review; a documented no-change result is valid. |
 | 3. Review | Sol 6.2 (`gpt-6.2-sol`, through Codex) | Independently reviews the commit from step 2 for correctness, regressions, missing controls, and practical developer guidance. |
 | 3. Review | Sol 6 with Daybreak Blue (`gpt-6-sol`, through the Codex CLI) | Independently reviews the same commit for threat-model errors and control bypasses when account access permits. Record failures as unavailable. |
 | 3. Review | Opus 5.5 (`claude-opus-5-5`, through the Claude Code CLI) | Independently reviews the same commit for concision, duplication, placement, and plain US English. Proposes specific cuts while preserving controls and caveats. |
 | 3. Review | [Mythos 5.2](https://platform.claude.com/docs/en/models/mythos-5-2/overview) (`claude-mythos-5-2`, through the Claude Code CLI with verified organization access) | Checks security claims against primary sources and flags missing assumptions or limits on what a control protects. |
-| 4. Decide and ship | Astra 6.2 (`gpt-6.2-astra`, through Codex) | Reads all reviewer results, resolves findings against evidence, obtains re-review for fixes, and checks the final commit. Gives the operator a decision or merges only when authorized. |
+| 4. Decide and ship | Astra 6.3 (`gpt-6.3-astra`, through Codex) | Reads all reviewer results, resolves findings against evidence, obtains re-review for fixes, and checks the final commit. Gives the operator a decision or merges only when authorized. |
 
 ## Invoke models explicitly
 
-Use `standard` for the Astra 6.2 and Sol 6.2 stages. The Daybreak reviewer uses `gpt-6-sol` with `daybreak_blue`. Check these model and access-program pairs in the installed Codex catalog. See the [OpenAI model catalog](https://developers.openai.com/api/docs/models) and [Daybreak access requirements](https://developers.openai.com/api/docs/guides/daybreak).
+Use `standard` for Astra 6.3 and Sol 6.2. Keep the Daybreak Blue review on `gpt-6-sol` with `daybreak_blue`. [Daybreak access requirements](https://developers.openai.com/api/docs/guides/daybreak) allow Sol 6 with Blue access, while Sol 6.2 requires Red access for that program. Verify each pair in the installed Codex catalog.
+
+When updating the lineup, check the [OpenAI model catalog](https://developers.openai.com/api/docs/models) and [Claude model IDs](https://platform.claude.com/docs/en/models/overview). Update the table, commands, and identity checks together.
 
 Check the installed interfaces with `codex exec --help`, `claude --help`, and `codex debug models`. The catalog reports supported access programs; a catalog entry alone does not prove that a request completed. Record CLI versions with `codex --version` and `claude --version`.
 
@@ -35,7 +37,7 @@ The following command templates select each model and capture results. Run them 
 Build and second build:
 
 ```bash
-codex exec --model gpt-6.2-astra --cyber-access-program standard \
+codex exec --model gpt-6.3-astra --cyber-access-program standard \
   --sandbox workspace-write --json - < "$run_dir/build.prompt.txt" \
   > "$run_dir/astra-build.jsonl" 2> "$run_dir/astra-build.stderr"
 
@@ -72,7 +74,7 @@ claude -p --model claude-mythos-5-2 --permission-mode dontAsk \
 Astra's decision prompt must contain all reviewer results and the commit they cover. A decision-only turn can remain read-only; any subsequent edits require a new commit and re-review.
 
 ```bash
-codex exec --model gpt-6.2-astra --cyber-access-program standard \
+codex exec --model gpt-6.3-astra --cyber-access-program standard \
   --sandbox read-only --json - < "$run_dir/decision.prompt.txt" \
   > "$run_dir/astra-decision.jsonl" 2> "$run_dir/astra-decision.stderr"
 ```
