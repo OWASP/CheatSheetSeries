@@ -5752,7 +5752,7 @@ redirect_from: ["/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html", "/cheat
 </code></pre></div>
 <h2 id="replay-protection">Replay protection<a class="headerlink" href="#replay-protection" title="Permanent link">&para;</a></h2>
 <h3 id="jwt-denylist">JWT denylist<a class="headerlink" href="#jwt-denylist" title="Permanent link">&para;</a></h3>
-<p>In some cases, the consumer of the token might want to maintain a JWT denylist. This might for example be used as a simple form of JWT replay protection or as a workaround for the “stateless session” invalidation problem.</p>
+<p>In some cases, the consumer of the token might want to maintain a JWT denylist. This might, for example, be used as a simple form of JWT replay protection or as a workaround for the “stateless session” invalidation problem.</p>
 <p>A JWT deny list can typically be implemented based on the <code>jti</code> and <code>iss</code> claims:</p>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">revoke_token</span><span class="p">(</span><span class="n">claims</span><span class="p">):</span>
     <span class="n">jti</span> <span class="o">=</span> <span class="n">claims</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"jti"</span><span class="p">)</span>
