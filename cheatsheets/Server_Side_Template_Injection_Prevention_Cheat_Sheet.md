@@ -12,7 +12,7 @@ Untrusted input crosses into template code in three ways:
 
 Do not try to filter template syntax out of input. Syntax differs between engines and contexts, so a denylist will miss payloads.
 
-This cheat sheet covers prevention. To test a running application, use the [OWASP Web Security Testing Guide (WSTG-INJT-15)](https://wstg.owasp.org/latest/11-Injection/15-Server-side_Template_Injection/).
+This cheat sheet covers prevention. To test a running application, use the [OWASP Web Security Testing Guide (WSTG-INJT-07)](https://wstg.owasp.org/latest/11-Injection/07-Server-side_Template_Injection/).
 
 ## Prevention
 
