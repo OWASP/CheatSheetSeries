@@ -129,8 +129,12 @@ Don't assume WebSocket connection equals unlimited access. Check authorization f
 
 ```javascript
 ws.on('message', (data) => {
-  const message = JSON.parse(data);
-  
+  const message = parseMessage(data); // See "Input Validation"
+  if (!message) {
+    ws.close(1008, 'Invalid message');
+    return;
+  }
+
   // Check authorization for each action
   if (message.action === 'delete_user' && !user.hasRole('admin')) {
     ws.send(JSON.stringify({type: 'error', message: 'Access denied'}));
@@ -151,33 +155,39 @@ Treat all WebSocket messages as untrusted input. WebSocket messages can carry in
 
 ```javascript
 ws.on('message', (data, isBinary) => {
-  if (isBinary) {
-    // Validate binary data
-    if (data.length > MAX_BINARY_SIZE) {
-      ws.close(1009, 'Message too large');
-      return;
-    }
-    
-    // Check file type by magic numbers
-    if (!isValidFileType(data)) {
-      ws.close(1008, 'Invalid file type');
-      return;
-    }
+  // Reject text messages, otherwise they would skip the checks below
+  if (!isBinary) {
+    ws.close(1003, 'Binary messages only');
+    return;
   }
-  
+
+  // Validate binary data
+  if (data.length > MAX_BINARY_SIZE) {
+    ws.close(1009, 'Message too large');
+    return;
+  }
+
+  // Check file type by magic numbers
+  if (!isValidFileType(data)) {
+    ws.close(1008, 'Invalid file type');
+    return;
+  }
+
   processBinaryData(data);
 });
 ```
+
+The sender chooses whether a message is text or binary, so never let that choice decide whether validation runs. Status code 1003 means the endpoint [received a type of data it cannot accept](https://www.rfc-editor.org/rfc/rfc6455.html#section-7.4.1).
 
 **To prevent message replay attacks** include timestamps or nonces in messages and reject duplicates to ensure old messages cannot be maliciously resent.
 
 ```javascript
 ws.on('message', (data) => {
-  const message = JSON.parse(data);
-  
+  const message = parseMessage(data);
+
   // Check timestamp or nonce to prevent replay
-  if (!isValidNonce(message.nonce)) {
-    ws.close(1008, 'Replay detected');
+  if (!message || !isValidNonce(message.nonce)) {
+    ws.close(1008, 'Invalid or replayed message');
     return;
   }
 
@@ -187,12 +197,18 @@ ws.on('message', (data) => {
 
 **Always use `JSON.parse()` instead of `eval()`** for JSON processing - `eval()` enables code execution from untrusted input.
 
-```javascript
-// Safe
-const message = JSON.parse(data);
+**Handle messages that fail to parse.** `JSON.parse()` [throws on invalid JSON](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/parse#exceptions), and by default Node.js [exits on an uncaught exception](https://nodejs.org/api/process.html#event-uncaughtexception). Without error handling, one malformed message can stop the server for every client.
 
-// Dangerous - enables code execution
-// const message = eval('(' + data + ')');
+```javascript
+// Returns null instead of throwing, so the caller can close only the offending connection
+function parseMessage(data) {
+  try {
+    const message = JSON.parse(data);
+    return isValidMessage(message) ? message : null; // Schema validation
+  } catch {
+    return null;
+  }
+}
 ```
 
 See the [Input Validation Cheat Sheet](Input_Validation_Cheat_Sheet.md), [Cross Site Scripting Prevention Cheat Sheet](Cross_Site_Scripting_Prevention_Cheat_Sheet.md), and [SQL Injection Prevention Cheat Sheet](SQL_Injection_Prevention_Cheat_Sheet.md) for more details.
