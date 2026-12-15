@@ -112,7 +112,7 @@ Please refer to the [LLM Prompt Injection Prevention Cheat Sheet](LLM_Prompt_Inj
 
 - Validate and sanitize data before storing in agent memory.
 - Implement memory isolation between users/sessions.
-- Authorize every memory read and write against an authenticated principal, scoped to that user and session.
+- Enforce access control for every memory read and write against an authenticated principal, scoped to that user and session.
 - Set memory expiration and size limits.
 - Audit memory contents for sensitive data before persistence.
 - Use cryptographic integrity checks for long-term memory.
