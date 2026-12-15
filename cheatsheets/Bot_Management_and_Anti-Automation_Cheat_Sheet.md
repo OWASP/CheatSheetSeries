@@ -199,6 +199,7 @@ Build dashboards for: requests-per-second by endpoint, 4xx/5xx rate, fail rate b
 import json, hashlib, time
 
 def log_decision(req, score, decision, rule):
+    sid = req.cookies.get("sid")
     record = {
         "ts": int(time.time() * 1000),
         "route": req.path,
@@ -206,9 +207,10 @@ def log_decision(req, score, decision, rule):
         "asn": req.headers.get("X-ASN"),  # set by your edge
         "ja4": req.headers.get("X-TLS-JA4"),
         "ua": req.headers.get("User-Agent"),
-        "session": hashlib.sha256(
-            (req.cookies.get("sid") or "").encode()
-        ).hexdigest()[:16],
+        "session": (
+            hashlib.sha256(sid.encode()).hexdigest()[:16]
+            if sid else None
+        ),
         "score": score,
         "decision": decision,   # allow | challenge | tarpit | block
         "rule": rule,
