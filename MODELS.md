@@ -26,7 +26,7 @@ An explicitly requested full run overrides the focused exception. A failed invoc
 
 ## Invoke models explicitly
 
-Use `standard` for Astra 6.3 and Sol 6.2. Keep the Daybreak Blue review on `gpt-6-sol` with `daybreak_blue`. [Daybreak access requirements](https://developers.openai.com/api/docs/guides/daybreak) allow Sol 6 with Blue access, while Sol 6.2 requires Red access for that program. Verify each pair in the installed Codex catalog.
+Use `standard` for Astra 6.3 and Sol 6.2. Use `gpt-6-sol` with `daybreak_blue` for the Daybreak Blue review. Check the [Daybreak access requirements](https://developers.openai.com/api/docs/guides/daybreak) and verify each pair in the installed Codex catalog.
 
 When updating the lineup, check the [OpenAI model catalog](https://developers.openai.com/api/docs/models) and [Claude model IDs](https://platform.claude.com/docs/en/models/overview). Update the table, commands, and identity checks together.
 
@@ -54,7 +54,7 @@ codex exec --model gpt-6.2-sol --cyber-access-program standard \
   --sandbox read-only --json - < "$run_dir/sol.prompt.txt" \
   > "$run_dir/sol.jsonl" 2> "$run_dir/sol.stderr"
 
-codex exec --model gpt-6-sol --cyber-access-program daybreak_blue \
+codex exec --model gpt-6-sol -c daybreak=true --cyber-access-program daybreak_blue \
   --sandbox read-only --json - < "$run_dir/daybreak.prompt.txt" \
   > "$run_dir/daybreak.jsonl" 2> "$run_dir/daybreak.stderr"
 
@@ -85,7 +85,7 @@ Record each command's exit status immediately. Exit zero alone is insufficient: 
 
 For every Daybreak attempt, retain the requested model ID, explicit access program, exit status, completion or error event, and session identifier. Codex's saved `turn_context` records the selected `model` and `cyber_access_program`; use runtime evidence rather than asking the model what it is. Claude's JSON `modelUsage` provides corresponding model-usage evidence for Claude stages.
 
-OpenAI [deprecated the Daybreak Blue alias](https://developers.openai.com/api/docs/models/gpt-daybreak-blue-latest). The pinned Sol model supports both `standard` and `daybreak_blue`. When testing the Daybreak route, use a harmless prompt and confirm it completes with the saved turn recording `gpt-6-sol` with `daybreak_blue`. Leave safeguards and account permissions in place when testing.
+Sol 6 supports both `standard` and `daybreak_blue`, so select Blue explicitly. When testing the Daybreak route, use a harmless prompt and confirm it completes with the saved turn recording `gpt-6-sol` with `daybreak_blue`. Leave safeguards and account permissions in place when testing.
 
 For Mythos, check that Claude Code's JSON records `claude-mythos-5-2` in `modelUsage` and that the review completed. If access is denied or another model supplies the review, record Mythos as **unavailable**.
 
