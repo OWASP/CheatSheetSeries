@@ -427,6 +427,17 @@ The [Mozilla Observatory](https://observatory.mozilla.org/) is an online tool wh
 [SmartScanner](https://www.thesmartscanner.com/) has a dedicated [test profile](https://www.thesmartscanner.com/docs/configuring-security-tests) for testing security of HTTP headers.
 Online tools usually test the homepage of the given address. But SmartScanner scans the whole website. So, you can make sure all of your web pages have the right HTTP Headers in place.
 
+### curl
+
+On a site you are authorized to test, use the first command to see the headers on the initial HTTPS response. Use the second to follow redirects and display the headers at each hop.
+
+```sh
+curl -sI https://example.com/
+curl -sIL https://example.com/
+```
+
+Check the status and header values on the final response for the page you intend to protect. If a header appears to be missing, check the response to a normal browser GET as well; a HEAD response can differ. If the header is still absent, review the configuration for that route. An absent header by itself does not prove exploitability.
+
 ## References
 
 - [MDN Web Docs: X-Content-Type-Options](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options)
