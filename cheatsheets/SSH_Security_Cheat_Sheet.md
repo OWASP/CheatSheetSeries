@@ -128,13 +128,23 @@ Replace `/path/to/pkcs11-library.so` with the path to the PKCS#11 library for yo
 
 ### FIDO P-384 on supported builds
 
-Before adding the algorithm, check that `ssh -Q key` lists `sk-ecdsa-sha2-nistp384@openssh.com` in both OpenSSH builds. OpenSSH 10.6p2 rejects an allowlist containing it with `Bad key types`. On supported builds with a compatible authenticator, enroll with `ssh-keygen -t ecdsa384-sk -O verify-required`.
+Before adding the algorithm, check that `ssh -Q key` lists `sk-ecdsa-sha2-nistp384@openssh.com` on both the client and the server. On supported builds with a compatible authenticator, enroll with `ssh-keygen -t ecdsa384-sk -O verify-required`. The examples below were not run on OpenSSH 10.6p2 because it rejects this algorithm with `Bad key types`.
 
-FIDO P-384 uses a distinct algorithm name. Add it to every applicable `PubkeyAcceptedAlgorithms` list, including the global list and each applicable `Match` list. A matching list replaces the global list. For example, update Alice's existing exception as shown and retain its `PubkeyAuthOptions` line. [Key types](https://man.openbsd.org/ssh-keygen#t), [accepted algorithms](https://man.openbsd.org/sshd_config#PubkeyAcceptedAlgorithms).
+FIDO P-384 uses a distinct algorithm name. Add it to every applicable `PubkeyAcceptedAlgorithms` list, including the global list and each applicable `Match` list. A matching list replaces the global list. Apply the [FIDO touch and user verification settings](#fido-touch-and-user-verification) wherever a list allows FIDO keys, and set `PubkeyAuthOptions` in a user's `Match` block if their FIDO keys would otherwise lack those requirements. A `Match` block that sets only `PubkeyAcceptedAlgorithms` leaves the global `PubkeyAuthOptions` in effect. [Key types](https://man.openbsd.org/ssh-keygen#t), [accepted algorithms](https://man.openbsd.org/sshd_config#PubkeyAcceptedAlgorithms), [Match settings](https://man.openbsd.org/sshd_config#Match).
+
+To allow FIDO P-384 for all users, set the global allowlist and options as follows:
+
+```text
+PubkeyAcceptedAlgorithms ecdsa-sha2-nistp384,rsa-sha2-512,rsa-sha2-256,sk-ecdsa-sha2-nistp384@openssh.com
+PubkeyAuthOptions touch-required verify-required
+```
+
+If Alice has an existing exception, update her allowlist and keep the options explicit in her block:
 
 ```text
 Match User alice
     PubkeyAcceptedAlgorithms ecdsa-sha2-nistp384,rsa-sha2-512,rsa-sha2-256,sk-ecdsa-sha2-nistp256@openssh.com,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp384@openssh.com
+    PubkeyAuthOptions touch-required verify-required
 ```
 
 ### Verify
