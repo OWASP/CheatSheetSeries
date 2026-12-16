@@ -240,15 +240,7 @@ For more details refer to the [official documentation](https://nodejs.org/api/pe
 
 #### Handle uncaughtException
 
-Node.js behavior for uncaught exceptions is to print current stack trace and then terminate the thread. However, Node.js allows customization of this behavior. It provides a global object named process that is available to all Node.js applications. It is an EventEmitter object and in case of an uncaught exception, uncaughtException event is emitted and it is brought up to the main event loop. In order to provide a custom behavior for uncaught exceptions, you can bind to this event. However, resuming the application after such an uncaught exception can lead to further problems. Therefore, if you do not want to miss any uncaught exception, you should bind to uncaughtException event and cleanup any allocated resources like file descriptors, handles and similar before shutting down the process. Resuming the application is strongly discouraged as the application will be in an unknown state. It is important to note that when displaying error messages to the user in case of an uncaught exception, detailed information like stack traces should not be revealed to the user. Instead, custom error messages should be shown to the users in order not to cause any information leakage.
-
-```JavaScript
-process.on("uncaughtException", function(err) {
-    // clean up allocated resources
-    // log necessary error details to log files
-    process.exit(); // exit the process to avoid unknown state
-});
-```
+Use the [`uncaughtException` event](https://nodejs.org/api/process.html#event-uncaughtexception) only as a last resort. An uncaught exception leaves the application in an undefined state, so normal execution must not resume. If a handler is installed, perform only synchronous cleanup of allocated resources (such as file descriptors or handles) and synchronous crash reporting before shutting down. Because an `uncaughtException` handler overrides Node.js's default fatal-exception behavior, explicitly set a non-zero exit status rather than calling `process.exit()` without a code, which can exit with status `0`. Prefer setting `process.exitCode = 1` after synchronous cleanup so the process terminates naturally with a non-zero status once no further work remains scheduled; use [`process.exit(1)`](https://nodejs.org/api/process.html#process_process_exit_code) only if immediate termination is required after essential output has been written synchronously, as forced termination can truncate pending asynchronous I/O. Keep stack traces and internal error details in protected server-side logs rather than exposing them in user-facing responses.
 
 #### Listen to errors when using EventEmitter
 
