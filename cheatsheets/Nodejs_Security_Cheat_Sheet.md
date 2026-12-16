@@ -166,22 +166,6 @@ exports.sanitizeUser = function(user) {
 };
 ```
 
-#### Use object property descriptors
-
-Object properties include three hidden attributes: `writable` (if false, property value cannot be changed), `enumerable` (if false, property cannot be used in for loops) and `configurable` (if false, property cannot be deleted). When defining an object property through assignment, these three hidden attributes are set to true by default. These properties can be set as follows:
-
-```JavaScript
-const o = {};
-Object.defineProperty(o, "a", {
-    writable: true,
-    enumerable: true,
-    configurable: true,
-    value: "A"
-});
-```
-
-Apart from these, there are some special functions for object attributes. `Object.preventExtensions()` prevents new properties from being added to the object.
-
 #### Use access control lists
 
 Authorization prevents users from acting outside of their intended permissions. In order to do so, users and their roles should be determined with consideration of the principle of least privilege. Each user role should only have access to the resources they must use. For your Node.js applications, you can use the [acl](https://www.npmjs.com/package/acl) module to provide ACL (access control list) implementation. With this module, you can create roles and assign users to these roles.
