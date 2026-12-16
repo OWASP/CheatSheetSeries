@@ -12,7 +12,7 @@ In addition to the millions of dollars lost due to breaches the report finds tha
 
 > [IBM Cost of a Data Breach Report 2025](https://www.ibm.com/forms/mkt-asset-31c90), Fig.4, pg.12
 
-This logging standard would seek to define specific keywords which, when applied consistently across software, would allow groups to simply monitor for these events terms across all applications and respond quickly in the event of attack.
+This logging standard would seek to define specific keywords which, when applied consistently across software, would allow groups to simply monitor for these event terms across all applications and respond quickly in the event of attack.
 
 ## Assumptions
 
@@ -33,7 +33,7 @@ In order to better understand security event logging a good high-level understan
 
 - Orders: could someone order on behalf of another?
 - Authentication: could I log in as someone else?
-- Authorization: could I see someone else' account?
+- Authorization: could I see someone else's account?
 
 2. **What would happen if it did?**
 
@@ -65,7 +65,7 @@ _NOTE: All dates should be logged in [ISO 8601](https://en.wikipedia.org/wiki/IS
     "appid": "foobar.netportal_auth",
     "event": "AUTHN_login_success:joebob1",
     "level": "INFO",
-    "description": "User joebob1 login successfully",
+    "description": "User joebob1 logged in successfully",
     "useragent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_14_6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/78.0.3904.108 Safari/537.36",
     "source_ip": "165.225.50.94",
     "host_ip": "10.12.7.9",
@@ -400,7 +400,7 @@ An attempt was made to access a resource which was unauthorized
 ### authz_change[:userid,from,to]
 
 **Description**
-The user or entity entitlements was changed
+The user's or entity's entitlements were changed
 
 **Level:**: WARN
 
@@ -1009,7 +1009,7 @@ WARN
 ### sensitive_read:[userid,file|object]
 
 **Description**
-All data marked as sensitive or placed into a directory/table/repository where sensitive data is stored should be have access logged and reviewed periodically.
+All data marked as sensitive or placed into a directory/table/repository where sensitive data is stored should have access logged and reviewed periodically.
 
 **Level:**
 WARN
@@ -1032,7 +1032,7 @@ WARN
 ### sensitive_update:[userid,file|object]
 
 **Description**
-All data marked as sensitive or placed into a directory/table/repository where sensitive data is stored should be have updates to the data logged and reviewed periodically.
+All data marked as sensitive or placed into a directory/table/repository where sensitive data is stored should have updates to the data logged and reviewed periodically.
 
 **Level:**
 WARN
@@ -1306,7 +1306,7 @@ WARN
 {
     "datetime": "2019-01-01 00:00:00,000",
     "appid": "foobar.netportal_auth",
-    "event": "sys_crash:outofmemory,
+    "event": "sys_crash:outofmemory",
     "level": "WARN",
     "description": "The system crashed due to Out of Memory error.",
     ...
@@ -1402,7 +1402,7 @@ WARN
     "appid": "foobar.netportal_auth",
     "event": "user_updated:joebob1,user1,admin:create,update,delete",
     "level": "WARN",
-    "description": "User joebob1 updated user1 with attributes admin:create,update,delete privilege attributes",
+    "description": "User joebob1 updated user1 with the attributes admin:create,update,delete",
     ...
 }
 ```
