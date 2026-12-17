@@ -1,0 +1,4 @@
+# Keep LF endings on Windows checkouts: the shell scripts need them to run, and
+# the tests match multi-line patterns in both the scripts and mkdocs.yml.
+*.sh text eol=lf
+mkdocs.yml text eol=lf
