@@ -131,7 +131,7 @@ def save_memory(agent, user_message, assistant_response):
 
 #### Good: Validated and isolated memory
 
-The example below assumes a trusted service layer that owns the memory store. That service must derive the caller's identity from the authenticated session, never from a request parameter, and check that the caller may read and write the memory of the target user and session on every call. The class itself only validates content, checks integrity and isolates instances; it is not an authorization boundary. See the [Authorization Cheat Sheet](Authorization_Cheat_Sheet.md).
+The example below assumes a trusted service layer that owns the memory store. That service must derive the caller's identity from the authenticated session, never from a request parameter, and check that the caller may read and write the memory of the target user and session on every call. The class itself only validates content, checks integrity and isolates instances; it is not an authorization boundary. The ownership check in `get_context` below is defence in depth, not a substitute for that service-layer check. See the [Authorization Cheat Sheet](Authorization_Cheat_Sheet.md).
 
 ```python
 import hashlib
@@ -178,7 +178,7 @@ class SecureAgentMemory:
         
         for mem in self.memories:
             mem_time = datetime.fromisoformat(mem["timestamp"])
-            if mem_time > cutoff and self._verify_checksum(mem):
+            if mem["user_id"] == self.user_id and mem_time > cutoff and self._verify_checksum(mem):
                 valid_memories.append(mem["content"])
         
         return valid_memories
