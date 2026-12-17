@@ -3068,17 +3068,6 @@ redirect_from: "/cheatsheets/Nodejs_security_cheat_sheet.html"
 </li>
         
           <li class="md-nav__item">
-  <a href="#use-object-property-descriptors" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Use object property descriptors
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#use-access-control-lists" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5194,17 +5183,6 @@ redirect_from: "/cheatsheets/Nodejs_security_cheat_sheet.html"
 </li>
         
           <li class="md-nav__item">
-  <a href="#use-object-property-descriptors" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Use object property descriptors
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#use-access-control-lists" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5616,17 +5594,6 @@ For detailed information on input validation, please refer to <a href="https://c
 <span class="w">  </span><span class="p">};</span>
 <span class="p">};</span>
 </code></pre></div>
-<h4 id="use-object-property-descriptors">Use object property descriptors<a class="headerlink" href="#use-object-property-descriptors" title="Permanent link">&para;</a></h4>
-<p>Object properties include three hidden attributes: <code>writable</code> (if false, property value cannot be changed), <code>enumerable</code> (if false, property cannot be used in for loops) and <code>configurable</code> (if false, property cannot be deleted). When defining an object property through assignment, these three hidden attributes are set to true by default. These properties can be set as follows:</p>
-<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">o</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{};</span>
-<span class="nb">Object</span><span class="p">.</span><span class="nx">defineProperty</span><span class="p">(</span><span class="nx">o</span><span class="p">,</span><span class="w"> </span><span class="s2">"a"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nx">writable</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">enumerable</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">configurable</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-<span class="w">    </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="s2">"A"</span>
-<span class="p">});</span>
-</code></pre></div>
-<p>Apart from these, there are some special functions for object attributes. <code>Object.preventExtensions()</code> prevents new properties from being added to the object.</p>
 <h4 id="use-access-control-lists">Use access control lists<a class="headerlink" href="#use-access-control-lists" title="Permanent link">&para;</a></h4>
 <p>Authorization prevents users from acting outside of their intended permissions. In order to do so, users and their roles should be determined with consideration of the principle of least privilege. Each user role should only have access to the resources they must use. For your Node.js applications, you can use the <a href="https://www.npmjs.com/package/acl">acl</a> module to provide ACL (access control list) implementation. With this module, you can create roles and assign users to these roles.</p>
 <h3 id="permissions">Permissions<a class="headerlink" href="#permissions" title="Permanent link">&para;</a></h3>
