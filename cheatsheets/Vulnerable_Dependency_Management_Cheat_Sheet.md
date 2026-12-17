@@ -294,6 +294,10 @@ It's important to ensure, during the selection process of a vulnerable dependenc
     - [OWASP Dependency Check](https://owasp.org/www-project-dependency-check/):
         - Full support: Java, .Net.
         - Experimental support: Python, Ruby, PHP (composer), NodeJS, C, C++.
+    - [OWASP CVE Lite CLI](https://owasp.org/cve-lite-cli)
+        - Full support: NodeJS, JavaScript ([npm, pnpm, Yarn and Bun lockfiles](https://owasp.org/cve-lite-cli/docs/parser-coverage)).
+        - Limited support: Python ([exact pins in requirements files](https://owasp.org/cve-lite-cli/docs/python)).
+        - Input sources: [OSV and the npm advisory database](https://owasp.org/cve-lite-cli/docs/how-it-works).
     - [NPM Audit](https://docs.npmjs.com/cli/audit)
         - Full support: NodeJS, JavaScript.
         - HTML report available via this [module](https://www.npmjs.com/package/npm-audit-html).
