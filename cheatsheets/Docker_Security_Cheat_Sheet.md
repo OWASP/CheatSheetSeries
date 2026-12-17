@@ -222,7 +222,7 @@ You can also do this for Kubernetes: [Assign Memory Resources to Containers and 
 **Run containers with a read-only filesystem** using `--read-only` flag. For example:
 
 ```bash
-docker run --read-only alpine sh -c 'echo "whatever" > /tmp'
+docker run --rm --read-only alpine sh -c 'echo "whatever" > /tmp/file'
 ```
 
 If an application inside a container has to save something temporarily, combine `--read-only` flag with `--tmpfs` like this:
