@@ -9,6 +9,7 @@ The algorithm advice follows the migration policy of this series. See the [Post-
 Before you change anything on a server:
 
 - Debian's default `sshd_config` starts with an `Include` line for `/etc/ssh/sshd_config.d/*.conf`. OpenSSH uses the first value it reads for most settings. Check the effective configuration with `sudo sshd -T`.
+- Put `Match` blocks at the end of `sshd_config` because each block scopes the directives that follow it up to the next `Match` or the end of the file, and a misplaced directive can pass `sshd -t` if it is allowed in the block. [Server Match rules](https://man.openbsd.org/sshd_config#Match).
 - Test the server configuration with `sudo sshd -t` and keep a second session open when you reload `sshd`, so a mistake does not lock you out. Use `sshd -T -C` with connection parameters to check the server's effective settings, and `ssh -G -F` with a configuration file and hostname to check the client's. [Server test modes](https://man.openbsd.org/sshd), [client configuration check](https://man.openbsd.org/ssh#G).
 
 ## Key Exchange
@@ -83,7 +84,7 @@ Authentication proves who is logging in. Classical login keys remain vulnerable 
 
 ### FIDO touch and user verification
 
-On the server, use both `touch-required` and `verify-required` in `PubkeyAuthOptions` wherever you allow FIDO keys. Separate the options with spaces. The first requires user presence and prevents an `authorized_keys` entry from waiving it. The second requires the signature to attest user verification, such as by PIN. These options apply only to FIDO keys. When enrolling a FIDO key, pass `-O verify-required` to `ssh-keygen` to require verification for each signature. Omit `-O no-touch-required`, which removes the requirement for user presence. [Server options](https://man.openbsd.org/sshd_config#PubkeyAuthOptions), [FIDO enrollment options](https://man.openbsd.org/ssh-keygen#FIDO_AUTHENTICATOR).
+On the server, use both `touch-required` and `verify-required` in `PubkeyAuthOptions` wherever you allow FIDO keys. Separate the options with spaces. The first requires user presence and prevents an `authorized_keys` entry from waiving it. The second requires the signature to attest user verification, such as by PIN. Keys that can only attest touch will be refused. These options apply only to FIDO keys. Pass `-O verify-required` to `ssh-keygen` at enrollment so the key requires verification for each signature. Without that option, a signature may attest only touch. Omit `-O no-touch-required`, which removes the requirement for user presence. [Server options](https://man.openbsd.org/sshd_config#PubkeyAuthOptions), [FIDO enrollment options](https://man.openbsd.org/ssh-keygen#FIDO_AUTHENTICATOR).
 
 ### Do not use
 
@@ -112,6 +113,8 @@ Match User alice
     PubkeyAcceptedAlgorithms ecdsa-sha2-nistp384,rsa-sha2-512,rsa-sha2-256,sk-ecdsa-sha2-nistp256@openssh.com,sk-ssh-ed25519@openssh.com
     PubkeyAuthOptions touch-required verify-required
 ```
+
+With `verify-required` set, existing FIDO P-256 and Ed25519 keys enrolled without `-O verify-required` can be refused if their signatures attest only touch. Test each user's key before applying this list. If a key fails for lack of user verification, re-enroll it with `-O verify-required` on an authenticator that supports it.
 
 Write the full list in the `Match` block. A list starting with `+` extends OpenSSH's defaults, which include Ed25519 and P-256. Checks with `sshd -T -C` on 10.6p2 confirmed that Alice gets the exception list and other users keep the global list.
 
@@ -142,6 +145,7 @@ PubkeyAuthOptions touch-required verify-required
 If Alice has an existing exception, update her allowlist and keep the options explicit in her block:
 
 ```text
+# Exception for existing FIDO keys. Owner: ops-team. Expires: 2027-06-30.
 Match User alice
     PubkeyAcceptedAlgorithms ecdsa-sha2-nistp384,rsa-sha2-512,rsa-sha2-256,sk-ecdsa-sha2-nistp256@openssh.com,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp384@openssh.com
     PubkeyAuthOptions touch-required verify-required
@@ -164,7 +168,7 @@ Host keys let a client check that it is talking to the intended server. A client
 - On OpenSSH 10.6p2, `ssh-keygen -A` creates a P-256 Elliptic Curve Digital Signature Algorithm (ECDSA) host key when the ECDSA host key file is missing. Generate the P-384 key at a new path with `ssh-keygen -t ecdsa -b 384 -f /etc/ssh/ssh_host_ecdsa_p384_key -N ""` and follow the [staged rotation steps](#rotating-host-keys). List the allowed key files with `HostKey` and restrict what the server offers with `HostKeyAlgorithms`. [Server configuration manual](https://man.openbsd.org/sshd_config#HostKey).
 - Keep private host key files owned by root with no group or world access (mode `0600`). sshd refuses a private host key file that is group or world accessible.
 - Do not accept a host key type that your policy excludes just because it is the default. The server's default `HostKeyAlgorithms` list contains Ed25519, P-256 and `ssh-mldsa44-ed25519` entries. Check what your client will accept with `ssh -G host | grep -i hostkeyalgorithms`.
-- After authenticating the server with an already trusted plain key from `UserKnownHostsFile`, the client can add the server's other host keys. Look for `Learned new hostkey` in verbose output. OpenSSH 10.6p2 filters additional keys against the client's `HostKeyAlgorithms` list before accepting them. [Client configuration manual](https://man.openbsd.org/ssh_config#UpdateHostKeys).
+- After authenticating the server with an already trusted plain key from `UserKnownHostsFile`, the client can add the server's other host keys. Look for `Learned new hostkey` in verbose output. OpenSSH 10.6p2 filters additional keys against the client's `HostKeyAlgorithms` list before accepting them. Set `UpdateHostKeys no` only if you distribute host keys another way, because you must then distribute new host keys manually and skip any rotation steps that rely on clients learning the new key. [Client configuration manual](https://man.openbsd.org/ssh_config#UpdateHostKeys).
 
 ### Verifying a host
 
@@ -179,7 +183,7 @@ Host keys let a client check that it is talking to the intended server. A client
 
 ### Rotating host keys
 
-- Add the new host key first and keep the old one for a while. With `UpdateHostKeys`, a client can learn the new key before you remove the old one. It defaults to off if you override `UserKnownHostsFile` or enable `VerifyHostKeyDNS`.
+- Add the new host key first and keep the old one for a while. With `UpdateHostKeys` enabled, a client can learn the new key before you remove the old one. It defaults to off if you override `UserKnownHostsFile` or enable `VerifyHostKeyDNS`.
 - `UpdateHostKeys` does not work when the host authenticated with a certificate or via `GlobalKnownHostsFile`. In those cases, ship the new key or certificate through your normal distribution.
 - Distribute and verify the new key before removing the old one. Clients that lack a trusted key may warn or refuse to connect. Finish host key migration before narrowing `HostKeyAlgorithms` to the final list.
 
@@ -205,8 +209,6 @@ Host *
     StrictHostKeyChecking yes
     HostKeyAlgorithms ecdsa-sha2-nistp384,rsa-sha2-512,rsa-sha2-256
     RequiredRSASize 3072
-    # Distribute new host keys manually when automatic learning is disabled.
-    UpdateHostKeys no
 ```
 
 ### Verify
