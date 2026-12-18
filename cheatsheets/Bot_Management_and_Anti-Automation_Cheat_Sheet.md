@@ -194,12 +194,14 @@ Mask credentials and PII in logs (see the [Logging Cheat Sheet](Logging_Cheat_Sh
 
 Build dashboards for: requests-per-second by endpoint, 4xx/5xx rate, fail rate by route, signup-to-purchase funnel, login success rate. Sudden shifts (more than 3-sigma) on these are bot signals.
 
+**Note:** Session IDs should be [validated by the application's session management mechanism](Session_Management_Cheat_Sheet.md#manage-session-id-as-any-other-user-input) before being used for log correlation. For missing, empty, or invalid session IDs, pass `None` to `log_decision` so that the `session` field is logged as `null`.
+
 ```python
 # Minimal structured log record for an anti-bot decision.
 import json, hashlib, time
 
-def log_decision(req, score, decision, rule):
-    sid = req.cookies.get("sid")
+def log_decision(req, score, decision, rule, validated_sid=None):
+    sid = validated_sid
     record = {
         "ts": int(time.time() * 1000),
         "route": req.path,
