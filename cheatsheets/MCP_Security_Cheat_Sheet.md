@@ -80,6 +80,7 @@ The LLM sees all tool descriptions from all connected servers in its context —
 - Validate and sanitize tool outputs before returning them to the LLM context — output is often used as input by other tools and can cause downstream SSRF or command injection if unsanitized.
 - Never pass raw shell commands or unsanitized file paths.
 - Protect against SSRF: MCP tools that fetch URLs based on LLM-generated parameters can be manipulated via prompt injection to access internal services (e.g., cloud metadata endpoints). Never fetch arbitrary URLs provided by the LLM without strict allowlist validation.
+- Apply the SSRF check to every hop of a request, not only to the URL the tool receives. Turn off automatic redirects or validate each redirect target before following it, and validate the IP address the connection is made to rather than only the hostname, as described in the [Server-Side Request Forgery Prevention Cheat Sheet](Server_Side_Request_Forgery_Prevention_Cheat_Sheet.md). In tools that drive a browser, the check also has to cover redirects and requests initiated by the page, including those started after the tool has returned. Request interception inside the browser does not see all of them, so enforce the check in an egress proxy or firewall that all browser traffic goes through ([GHSA-7rc6-jpf2-2wcw](https://github.com/pydantic/pydantic-ai/security/advisories/GHSA-7rc6-jpf2-2wcw)).
 
 ### 6. Authentication, Authorization & Transport Security
 
@@ -185,6 +186,7 @@ Authorized MCP servers (such as CRM, EHR, billing, or internal database connecto
 - Forward unminimized sensitive MCP tool results verbatim across external LLM inference boundaries when field filtering or reversible surrogates preserve task utility.
 - Treat optional message signing as a core MCP requirement.
 - Accept server public keys from unverified first-contact responses (TOFU without pinning).
+- Validate only the first URL of a fetch and let the HTTP client follow redirects.
 
 ## References
 
