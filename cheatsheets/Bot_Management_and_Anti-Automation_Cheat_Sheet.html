@@ -5247,10 +5247,12 @@
 </ul>
 <p>Mask credentials and PII in logs (see the <a href="Logging_Cheat_Sheet.html">Logging Cheat Sheet</a>).</p>
 <p>Build dashboards for: requests-per-second by endpoint, 4xx/5xx rate, fail rate by route, signup-to-purchase funnel, login success rate. Sudden shifts (more than 3-sigma) on these are bot signals.</p>
+<p><strong>Note:</strong> Session IDs should be <a href="Session_Management_Cheat_Sheet.html#manage-session-id-as-any-other-user-input">validated by the application's session management mechanism</a> before being used for log correlation. For missing, empty, or invalid session IDs, pass <code>None</code> to <code>log_decision</code> so that the <code>session</code> field is logged as <code>null</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Minimal structured log record for an anti-bot decision.</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span><span class="o">,</span><span class="w"> </span><span class="nn">hashlib</span><span class="o">,</span><span class="w"> </span><span class="nn">time</span>
 
-<span class="k">def</span><span class="w"> </span><span class="nf">log_decision</span><span class="p">(</span><span class="n">req</span><span class="p">,</span> <span class="n">score</span><span class="p">,</span> <span class="n">decision</span><span class="p">,</span> <span class="n">rule</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">log_decision</span><span class="p">(</span><span class="n">req</span><span class="p">,</span> <span class="n">score</span><span class="p">,</span> <span class="n">decision</span><span class="p">,</span> <span class="n">rule</span><span class="p">,</span> <span class="n">validated_sid</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="n">sid</span> <span class="o">=</span> <span class="n">validated_sid</span>
     <span class="n">record</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s2">"ts"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">),</span>
         <span class="s2">"route"</span><span class="p">:</span> <span class="n">req</span><span class="o">.</span><span class="n">path</span><span class="p">,</span>
@@ -5258,9 +5260,10 @@
         <span class="s2">"asn"</span><span class="p">:</span> <span class="n">req</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"X-ASN"</span><span class="p">),</span>  <span class="c1"># set by your edge</span>
         <span class="s2">"ja4"</span><span class="p">:</span> <span class="n">req</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"X-TLS-JA4"</span><span class="p">),</span>
         <span class="s2">"ua"</span><span class="p">:</span> <span class="n">req</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"User-Agent"</span><span class="p">),</span>
-        <span class="s2">"session"</span><span class="p">:</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span>
-            <span class="p">(</span><span class="n">req</span><span class="o">.</span><span class="n">cookies</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sid"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span>
-        <span class="p">)</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">16</span><span class="p">],</span>
+        <span class="s2">"session"</span><span class="p">:</span> <span class="p">(</span>
+            <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">sid</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">16</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">sid</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="p">),</span>
         <span class="s2">"score"</span><span class="p">:</span> <span class="n">score</span><span class="p">,</span>
         <span class="s2">"decision"</span><span class="p">:</span> <span class="n">decision</span><span class="p">,</span>   <span class="c1"># allow | challenge | tarpit | block</span>
         <span class="s2">"rule"</span><span class="p">:</span> <span class="n">rule</span><span class="p">,</span>
