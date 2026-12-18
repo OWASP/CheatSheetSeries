@@ -186,7 +186,7 @@ Authorized MCP servers (such as CRM, EHR, billing, or internal database connecto
 - Forward unminimized sensitive MCP tool results verbatim across external LLM inference boundaries when field filtering or reversible surrogates preserve task utility.
 - Treat optional message signing as a core MCP requirement.
 - Accept server public keys from unverified first-contact responses (TOFU without pinning).
-- Validate only the first URL of a fetch and let the client follow redirects.
+- Validate only the first URL of a fetch and let the HTTP client follow redirects.
 
 ## References
 
