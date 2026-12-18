@@ -5102,6 +5102,7 @@
 <li>Validate and sanitize tool outputs before returning them to the LLM context — output is often used as input by other tools and can cause downstream SSRF or command injection if unsanitized.</li>
 <li>Never pass raw shell commands or unsanitized file paths.</li>
 <li>Protect against SSRF: MCP tools that fetch URLs based on LLM-generated parameters can be manipulated via prompt injection to access internal services (e.g., cloud metadata endpoints). Never fetch arbitrary URLs provided by the LLM without strict allowlist validation.</li>
+<li>Apply the SSRF check to every hop of a request, not only to the URL the tool receives. Turn off automatic redirects or validate each redirect target before following it, and validate the IP address the connection is made to rather than only the hostname, as described in the <a href="Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html">Server-Side Request Forgery Prevention Cheat Sheet</a>. In tools that drive a browser, the check also has to cover redirects and requests initiated by the page, including those started after the tool has returned. Request interception inside the browser does not see all of them, so enforce the check in an egress proxy or firewall that all browser traffic goes through (<a href="https://github.com/pydantic/pydantic-ai/security/advisories/GHSA-7rc6-jpf2-2wcw">GHSA-7rc6-jpf2-2wcw</a>).</li>
 </ul>
 <h3 id="6-authentication-authorization-transport-security">6. Authentication, Authorization &amp; Transport Security<a class="headerlink" href="#6-authentication-authorization-transport-security" title="Permanent link">&para;</a></h3>
 <ul>
@@ -5202,6 +5203,7 @@
 <li>Forward unminimized sensitive MCP tool results verbatim across external LLM inference boundaries when field filtering or reversible surrogates preserve task utility.</li>
 <li>Treat optional message signing as a core MCP requirement.</li>
 <li>Accept server public keys from unverified first-contact responses (TOFU without pinning).</li>
+<li>Validate only the first URL of a fetch and let the HTTP client follow redirects.</li>
 </ul>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <ul>
