@@ -194,11 +194,14 @@ Mask credentials and PII in logs (see the [Logging Cheat Sheet](Logging_Cheat_Sh
 
 Build dashboards for: requests-per-second by endpoint, 4xx/5xx rate, fail rate by route, signup-to-purchase funnel, login success rate. Sudden shifts (more than 3-sigma) on these are bot signals.
 
+**Note:** Session IDs should be [validated by the application's session management mechanism](Session_Management_Cheat_Sheet.md#manage-session-id-as-any-other-user-input) before being used for log correlation. For missing, empty, or invalid session IDs, pass `None` to `log_decision` so that the `session` field is logged as `null`.
+
 ```python
 # Minimal structured log record for an anti-bot decision.
 import json, hashlib, time
 
-def log_decision(req, score, decision, rule):
+def log_decision(req, score, decision, rule, validated_sid=None):
+    sid = validated_sid
     record = {
         "ts": int(time.time() * 1000),
         "route": req.path,
@@ -206,9 +209,10 @@ def log_decision(req, score, decision, rule):
         "asn": req.headers.get("X-ASN"),  # set by your edge
         "ja4": req.headers.get("X-TLS-JA4"),
         "ua": req.headers.get("User-Agent"),
-        "session": hashlib.sha256(
-            (req.cookies.get("sid") or "").encode()
-        ).hexdigest()[:16],
+        "session": (
+            hashlib.sha256(sid.encode()).hexdigest()[:16]
+            if sid else None
+        ),
         "score": score,
         "decision": decision,   # allow | challenge | tarpit | block
         "rule": rule,
