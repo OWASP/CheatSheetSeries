@@ -133,6 +133,18 @@ Watch out for defaults that let internal hosts talk freely to each other: the [A
 
 See also [network security policies](Network_Segmentation_Cheat_Sheet.md#network-security-policy) and [east-west traffic inspection](#east-west-traffic-inspection-and-tls-decryption).
 
+### Outbound Access and Centralized Egress
+
+Cloud virtual firewall rules (such as security groups and NSGs) allow all outbound traffic (`0.0.0.0/0` and `::/0`) by default, and even centralized NAT gateways in a landing zone lack fine-grained controls. Unrestricted outbound access facilitates [Ingress Tool Transfer (MITRE ATT&CK T1105)](https://attack.mitre.org/techniques/T1105/) and outbound command-and-control (C2) traffic, though a compromised workload can still access its credentials and reachable internal services without internet egress. Layer 3/4 rules restrict network protocols and ports, but cannot distinguish applications carried over an allowed connection or track rotating SaaS IPs.
+
+Pair baseline egress lockdown with application-layer controls:
+
+- Remove or override default allow-all (`0.0.0.0/0` and `::/0`) outbound rules on workload firewalls, and omit direct internet gateways (including IPv6 egress-only gateways) from internal VPCs. Allow outbound traffic only to required internal tiers, private endpoints, and the designated egress path.
+- Where internet access is needed, prefer a centralized Layer 7 egress firewall or explicit proxy (such as [AWS Network Firewall domain filtering](https://docs.aws.amazon.com/network-firewall/latest/developerguide/stateful-rule-groups-domain-names.html), [Azure Firewall](https://learn.microsoft.com/en-us/azure/firewall/overview), or [Google Cloud Secure Web Proxy](https://docs.cloud.google.com/secure-web-proxy/docs/overview)) over plain NAT gateways. Despite added cost and proxy maintenance, it adds a defense-in-depth layer via FQDN allow-lists (relying on HTTP `Host` or TLS SNI to restrict destinations) and per-workload logging; pair it with default-deny firewall and routing rules to block direct DNS, non-web protocols, and proxy bypass, and verify that unlisted destinations are dropped. Workloads without external dependencies can block internet egress entirely.
+- Route cloud API and storage traffic over private endpoints (such as [AWS PrivateLink](https://docs.aws.amazon.com/vpc/latest/privatelink/what-is-privatelink.html), [Azure Private Link](https://learn.microsoft.com/en-us/azure/private-link/private-link-overview), or [Google Cloud Private Service Connect](https://docs.cloud.google.com/vpc/docs/private-service-connect)) rather than internet egress.
+
+See also [network security policies](Network_Segmentation_Cheat_Sheet.md#network-security-policy), [SSRF prevention](Server_Side_Request_Forgery_Prevention_Cheat_Sheet.md), [Kubernetes network policies](Kubernetes_Security_Cheat_Sheet.md#use-kubernetes-network-policies-to-control-traffic-between-pods-and-clusters), and [east-west traffic inspection](#east-west-traffic-inspection-and-tls-decryption).
+
 ### Cloud IAM and Fail-Closed Boundaries
 
 Positive allow-lists alone fail open as soon as someone attaches a broad managed policy during incident response or rapid setup. Design cloud Identity and Access Management (IAM) so high-risk actions fail closed even when a wide allow policy is added later.
