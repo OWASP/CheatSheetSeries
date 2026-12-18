@@ -125,7 +125,7 @@ Compatibility matrix:
 It is possible to have a [fine-grained control](https://html.spec.whatwg.org/multipage/iframe-embed-object.html#attr-iframe-sandbox) over `iframe` capabilities using the value of the `sandbox` attribute.
 
 - In old versions of user agents where this feature is not supported, this attribute will be ignored. Use this feature as an additional layer of protection or check if the browser supports sandboxed frames and only show the untrusted content if supported.
-- Apart from this attribute, to prevent Clickjacking attacks and unsolicited framing it is encouraged to use the header `X-Frame-Options` which supports the `deny` and `same-origin` values. Other solutions like framebusting `if(window!==window.top) { window.top.location=location;}` are not recommended.
+- Apart from this attribute, to prevent Clickjacking attacks and unsolicited framing it is encouraged to use the header `X-Frame-Options` with the value `DENY` or `SAMEORIGIN`, or the CSP `frame-ancestors` directive (see the [Clickjacking Defense Cheat Sheet](Clickjacking_Defense_Cheat_Sheet.md)). Browsers [ignore any other `X-Frame-Options` value](https://html.spec.whatwg.org/multipage/speculative-loading.html#the-x-frame-options-header), including `same-origin`, and allow the page to be framed. Other solutions like framebusting `if(window!==window.top) { window.top.location=location;}` are not recommended.
 
 ## Credential and Personally Identifiable Information (PII) Input hints
 
