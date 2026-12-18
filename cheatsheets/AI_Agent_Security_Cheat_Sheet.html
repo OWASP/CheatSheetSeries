@@ -5489,6 +5489,7 @@
 <ul>
 <li>Validate and sanitize data before storing in agent memory.</li>
 <li>Implement memory isolation between users/sessions.</li>
+<li>Enforce access control for every memory read and write against an authenticated principal, scoped to that user and session.</li>
 <li>Set memory expiration and size limits.</li>
 <li>Audit memory contents for sensitive data before persistence.</li>
 <li>Use cryptographic integrity checks for long-term memory.</li>
@@ -5503,6 +5504,7 @@
     <span class="p">})</span>
 </code></pre></div>
 <h4 id="good-validated-and-isolated-memory">Good: Validated and isolated memory<a class="headerlink" href="#good-validated-and-isolated-memory" title="Permanent link">&para;</a></h4>
+<p>The example below assumes a trusted service layer that owns the memory store. That service must derive the caller's identity from the authenticated session, never from a request parameter. On every call, it must check permission for the requested memory read or write and enforce the target user and session constraints in backing-store operations. The class itself only validates content, checks integrity and isolates instances; it is not an authorization boundary. The ownership check in <code>get_context</code> below is defense in depth, not a substitute for that service-layer check. See the <a href="Authorization_Cheat_Sheet.html">Authorization Cheat Sheet</a>.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timedelta</span>
 
@@ -5547,7 +5549,7 @@
 
         <span class="k">for</span> <span class="n">mem</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">memories</span><span class="p">:</span>
             <span class="n">mem_time</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">mem</span><span class="p">[</span><span class="s2">"timestamp"</span><span class="p">])</span>
-            <span class="k">if</span> <span class="n">mem_time</span> <span class="o">&gt;</span> <span class="n">cutoff</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_verify_checksum</span><span class="p">(</span><span class="n">mem</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">mem</span><span class="p">[</span><span class="s2">"user_id"</span><span class="p">]</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">user_id</span> <span class="ow">and</span> <span class="n">mem_time</span> <span class="o">&gt;</span> <span class="n">cutoff</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_verify_checksum</span><span class="p">(</span><span class="n">mem</span><span class="p">):</span>
                 <span class="n">valid_memories</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">mem</span><span class="p">[</span><span class="s2">"content"</span><span class="p">])</span>
 
         <span class="k">return</span> <span class="n">valid_memories</span>
