@@ -326,7 +326,7 @@ When developing code, keeping all security tips in mind can be really difficult.
 More importantly, some third-party rulesets can be used to flag dangerous patterns such as `eval()`, `child_process`:
 
 - [eslint-plugin-security](https://github.com/eslint-community/eslint-plugin-security);
-- [eslint-plugin-node-security](https://github.com/ofri-peretz/eslint/tree/main/packages/eslint-plugin-node-security)
+- [eslint-plugin-node-security](https://eslint.interlace.tools/docs/security/plugin-node-security)
 
 The linting rules should be reviewed periodically and the findings should be audited. Another advantage of these tools is the feature that you can add custom rules for patterns that you may see dangerous.
 
