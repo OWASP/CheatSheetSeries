@@ -112,6 +112,7 @@ Please refer to the [LLM Prompt Injection Prevention Cheat Sheet](LLM_Prompt_Inj
 
 - Validate and sanitize data before storing in agent memory.
 - Implement memory isolation between users/sessions.
+- Enforce access control for every memory read and write against an authenticated principal, scoped to that user and session.
 - Set memory expiration and size limits.
 - Audit memory contents for sensitive data before persistence.
 - Use cryptographic integrity checks for long-term memory.
@@ -129,6 +130,8 @@ def save_memory(agent, user_message, assistant_response):
 ```
 
 #### Good: Validated and isolated memory
+
+The example below assumes a trusted service layer that owns the memory store. That service must derive the caller's identity from the authenticated session, never from a request parameter. On every call, it must check permission for the requested memory read or write and enforce the target user and session constraints in backing-store operations. The class itself only validates content, checks integrity and isolates instances; it is not an authorization boundary. The ownership check in `get_context` below is defense in depth, not a substitute for that service-layer check. See the [Authorization Cheat Sheet](Authorization_Cheat_Sheet.md).
 
 ```python
 import hashlib
@@ -175,7 +178,7 @@ class SecureAgentMemory:
         
         for mem in self.memories:
             mem_time = datetime.fromisoformat(mem["timestamp"])
-            if mem_time > cutoff and self._verify_checksum(mem):
+            if mem["user_id"] == self.user_id and mem_time > cutoff and self._verify_checksum(mem):
                 valid_memories.append(mem["content"])
         
         return valid_memories
