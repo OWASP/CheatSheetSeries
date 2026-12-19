@@ -94,6 +94,8 @@ test("local anchors follow the site's Python-Markdown heading IDs", (t) => {
       "- [absolute](https://cheatsheetseries.owasp.org/cheatsheets/Target.html#setext-heading)",
       "- [absolute md](https://cheatsheetseries.owasp.org/cheatsheets/Target.md)",
       "- [root](/cheatsheets/Target.html?x=1#duplicate)",
+      "- [root md](/cheatsheets/Target.md?x=1#duplicate)",
+      "- [root backslash](\\cheatsheets\\Target.md)",
       "- [query](Target.md?x=1#duplicate)",
       "- [encoded](Target.md#rule%2D1-use-code-now)",
       "- [malformed](Target.md#bad%zz)",
@@ -130,6 +132,8 @@ test("local anchors follow the site's Python-Markdown heading IDs", (t) => {
   expect("https://cheatsheetseries.owasp.org/cheatsheets/Target.html#setext-heading", "healthy");
   expect("https://cheatsheetseries.owasp.org/cheatsheets/Target.md", "broken", "missing-file");
   expect("/cheatsheets/Target.html?x=1#duplicate", "healthy");
+  expect("/cheatsheets/Target.md?x=1#duplicate", "broken", "missing-file");
+  expect("\\cheatsheets\\Target.md", "broken", "missing-file");
   expect("Target.md?x=1#duplicate", "healthy");
   expect("Target.md#rule%2D1-use-code-now", "healthy");
   expect("Target.md#bad%zz", "broken", "malformed-url");
