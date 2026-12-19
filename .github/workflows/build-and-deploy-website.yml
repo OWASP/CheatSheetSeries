@@ -83,6 +83,13 @@ jobs:
     - name: Extract new bundle
       run: |
         unzip bundle.zip
+        # A GitHub API error can leave the build without the Atom feed.
+        if [[ ! -s site/News.xml ]]; then
+          echo "::warning::News.xml is missing or empty. Reusing the last published feed."
+          git show HEAD:News.xml > site/News.xml
+          test -s site/News.xml
+          zip -T bundle.zip site/News.xml
+        fi
         mv site/* .
         upd=$(date +"%Y-%m-%d at %T"); echo "Website last update: $upd." > README.md
         rm -rf site
