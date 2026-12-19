@@ -119,7 +119,7 @@ XML Denial of Service is probably the most serious attack against web services. 
 
 **Rule**: Validation against oversized payloads.
 
-**Rule**: Protection against [XML entity expansion](https://www.ws-attacks.org/XML_Entity_Expansion).
+**Rule**: Protection against [XML entity expansion](XML_Security_Cheat_Sheet.md#xml-entity-expansion).
 
 **Rule**: Reject XML element names that exceed configured length limits. SOAP action identifiers are separate from XML element names; for example, the [SOAP 1.2 Action feature](https://www.w3.org/TR/soap12-part2/#ActionFeature) uses a URI value that can guide message dispatch or routing.
 
