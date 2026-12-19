@@ -2,7 +2,7 @@
 
 ## Introduction
 
-[GraphQL](https://graphql.org) is an open source query language originally developed by Facebook that can be used to build APIs as an alternative to REST and SOAP. It has gained popularity since its inception in 2012 because of the native flexibility it offers to those building and calling the API. There are GraphQL servers and clients implemented in various languages. [Many companies](https://foundation.graphql.org/) use GraphQL including GitHub, Credit Karma, Intuit, and PayPal.
+[GraphQL](https://graphql.org) is an open source query language originally developed by Facebook that can be used to build APIs as an alternative to REST and SOAP. It has gained popularity since its inception in 2012 because of the native flexibility it offers to those building and calling the API. There are GraphQL servers and clients implemented in various languages. [Many companies](https://graphql.org/community/foundation/members/) use GraphQL including GitHub, Credit Karma, Intuit, and PayPal.
 
 This Cheat Sheet provides guidance on the various areas that need to be considered when working with GraphQL:
 
