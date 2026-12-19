@@ -67,6 +67,7 @@ For an original case study, see [the GitLab Duo prompt injection research](https
 - Translating an English attack into a low-resource language
 - Mixing languages within one prompt (code-switching)
 - Writing a language in Latin letters instead of its native script, such as Arabic transliteration and Arabizi (Arabic chat spelling)
+- Writing a phrase in an inflected form that a pattern list does not contain. Agglutinative languages such as Turkish, Finnish, and Hungarian [build words by adding suffixes to a root](https://repository.bilkent.edu.tr/items/5be10741-6b40-44ba-b324-9e7951d54c03), so a rule for Turkish `söyledi` ("said") does not match `söylemişti` ("had said")
 
 Studies of deployed models report that these inputs can elicit unsafe output:
 
@@ -77,7 +78,7 @@ Studies of deployed models report that these inputs can elicit unsafe output:
 
 These studies tested open and proprietary LLMs themselves, not the input filters or guardrails that an application adds around them. Treat them as a reason to test your own filters, guardrails, and system prompts in every supported language, not as evidence that those controls fail.
 
-Language-independent controls hold regardless of the language of the injected text: enforce [tool permissions and parameter validation](#agent-specific-defenses) and apply [least privilege](#least-privilege). Pattern lists and normalization do not translate text, so a list written in one language may miss the same phrase in another (see [Input Validation and Sanitization](#input-validation-and-sanitization)). If you use a guardrail model, check its documentation for the languages it supports, and do not assume it protects equally in others.
+Language-independent controls hold regardless of the language of the injected text: enforce [tool permissions and parameter validation](#agent-specific-defenses) and apply [least privilege](#least-privilege). Pattern lists and normalization do not translate text, so a list written in one language may miss the same phrase in another (see [Input Validation and Sanitization](#input-validation-and-sanitization)). In inflected languages a list can also miss the same phrase in the same language. Matching on [word stems](https://repository.bilkent.edu.tr/items/5be10741-6b40-44ba-b324-9e7951d54c03) and testing each phrase in several inflected forms, not only the dictionary form, lowers how often a list misses a known phrase. It does not make input screening a security boundary, so keep relying on the language-independent controls above. If you use a guardrail model, check its documentation for the languages it supports, and do not assume it protects equally in others.
 
 ### Typoglycemia-Based Attacks
 
