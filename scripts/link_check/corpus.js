@@ -246,7 +246,8 @@ function result(outcome, category, detail, extra = {}) {
 // Classifies one href from a published page. External links are returned for
 // the HTTP checker; everything else is resolved against the snapshot.
 function resolveLink(snapshot, docsPath, href) {
-  const relative = !/^[a-z][a-z0-9+.-]*:/i.test(href) && !href.startsWith("//");
+  const absolute =
+    /^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith("/") || href.startsWith("\\");
   let url;
   try {
     url = new URL(href, pageUrl(docsPath));
@@ -290,7 +291,7 @@ function resolveLink(snapshot, docsPath, href) {
     if (snapshot.pages.has(page)) {
       target = page;
     }
-  } else if (target.endsWith(".md") && !relative) {
+  } else if (target.endsWith(".md") && absolute) {
     // MkDocs rewrites only relative .md links; the site does not publish .md files.
     return {
       scope: "local",
