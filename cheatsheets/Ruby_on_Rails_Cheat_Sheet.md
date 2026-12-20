@@ -121,7 +121,7 @@ As with all sensitive data, start securing your authentication with enabling TLS
 config.force_ssl = true
 ```
 
-Uncomment the line 3 as above in your configuration.
+Set `config.force_ssl = true` as above in your configuration.
 
 Rails 8.0 introduced a built-in [authentication generator](https://guides.rubyonrails.org/security.html#authentication) for basic authentication and password reset functionality. It is a starting point that must be adapted to the application, including implementing its sign-up flow. Libraries such as Devise remain another option.
 
@@ -130,13 +130,14 @@ The following examples use the Devise gem.
 Install it using:
 
 ```bash
-gem 'devise'
+bundle add devise
 ```
 
-Then install it to the user model:
+Then generate its configuration and install it to the user model:
 
 ```bash
-rails generate devise:install
+rails generate devise:install
+rails generate devise User
 ```
 
 Next, specify which resources (routes) require authenticated access in routes:
@@ -189,10 +190,10 @@ It supports multiple front end technologies, for example angular2-token.
 
 This gem is configured similar to the devise gem itself. It also requires omniauth as a dependency.
 
-```bash
-# token-based authentication
-gem 'devise_token_auth'
-gem 'omniauth'
+```ruby
+# Gemfile: token-based authentication
+gem 'devise_token_auth'
+gem 'omniauth'
 ```
 
 Then a route is defined:
@@ -225,12 +226,14 @@ More general information about this class of vulnerability is in [OWASP Top 10:2
 
 ### CSRF (Cross Site Request Forgery)
 
-Ruby on Rails has specific, built-in support for CSRF tokens. To enable it, or ensure that it is enabled, find the base `ApplicationController` and look for a directive such as the following:
+Ruby on Rails has specific, built-in support for CSRF tokens. [New applications enable it](https://guides.rubyonrails.org/security.html#csrf-countermeasures) through `config.action_controller.default_protect_from_forgery`. To enable it explicitly, add the following to the base `ApplicationController`:
 
 ``` ruby
 class ApplicationController < ActionController::Base
-  protect_from_forgery
+  protect_from_forgery with: :exception
 ```
+
+Without `with:`, Rails 8.1 and earlier [use `:null_session`](https://api.rubyonrails.org/classes/ActionController/RequestForgeryProtection/ClassMethods.html#method-i-protect_from_forgery), which runs the request with an empty session instead of rejecting it.
 
 Note that the syntax for this type of control includes a way to add exceptions. Exceptions may be useful for APIs or other reasons - but should be reviewed and consciously included. In the example below, the Rails ProjectController will not provide [CSRF](https://owasp.org/www-community/attacks/csrf) protection for the show method.
 
