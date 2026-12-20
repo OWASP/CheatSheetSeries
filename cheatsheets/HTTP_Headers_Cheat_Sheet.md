@@ -118,11 +118,11 @@ Please check out [HTTP Strict Transport Security Cheat Sheet](HTTP_Strict_Transp
 
 ### Expect-CT ❌
 
-The `Expect-CT` header lets sites opt-in to reporting of Certificate Transparency (CT) requirements. Given that mainstream clients now require CT qualification, the only remaining value is reporting such occurrences to the nominated report-uri value in the header. The header is now less about enforcement and more about detection/reporting.
+The `Expect-CT` header let sites opt in to reporting and enforcement of Certificate Transparency (CT) requirements. Only Chromium-based browsers ever implemented it, and Chromium deprecated the header from version 107 because it now enforces CT by default ([MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Expect-CT)). Firefox and Safari never supported it, so no current browser acts on the header.
 
 #### Recommendation
 
-Do not use it. Mozilla [recommends](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Expect-CT) avoiding it, and removing it from existing code if possible.
+Do not use it. Remove `Expect-CT` from existing responses: current browsers ignore it, and it provides neither enforcement nor reporting.
 
 ### Content-Security-Policy (CSP)
 
