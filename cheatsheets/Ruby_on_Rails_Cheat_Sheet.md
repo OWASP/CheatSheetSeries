@@ -121,7 +121,7 @@ As with all sensitive data, start securing your authentication with enabling TLS
 config.force_ssl = true
 ```
 
-Uncomment the line 3 as above in your configuration.
+Set `config.force_ssl = true` as above in your configuration.
 
 Rails 8.0 introduced a built-in [authentication generator](https://guides.rubyonrails.org/security.html#authentication) for basic authentication and password reset functionality. It is a starting point that must be adapted to the application, including implementing its sign-up flow. Libraries such as Devise remain another option.
 
@@ -130,13 +130,14 @@ The following examples use the Devise gem.
 Install it using:
 
 ```bash
-gem 'devise'
+bundle add devise
 ```
 
-Then install it to the user model:
+Then generate its configuration and install it to the user model:
 
 ```bash
-rails generate devise:install
+rails generate devise:install
+rails generate devise User
 ```
 
 Next, specify which resources (routes) require authenticated access in routes:
@@ -189,10 +190,10 @@ It supports multiple front end technologies, for example angular2-token.
 
 This gem is configured similar to the devise gem itself. It also requires omniauth as a dependency.
 
-```bash
-# token-based authentication
-gem 'devise_token_auth'
-gem 'omniauth'
+```ruby
+# Gemfile: token-based authentication
+gem 'devise_token_auth'
+gem 'omniauth'
 ```
 
 Then a route is defined:
