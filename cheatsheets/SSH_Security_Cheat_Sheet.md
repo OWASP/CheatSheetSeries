@@ -278,7 +278,7 @@ ssh-keygen -Q -f krl user.pub
 - Disable direct root login with `PermitRootLogin no`. The default is `prohibit-password`, which still allows root to log in with a key.
 - Limit who can log in with `AllowUsers` or `AllowGroups`. For example, before setting `AllowGroups ssh-users`, create the group and add your account. If the group is missing or empty, no one can log in.
 - Set `LogLevel VERBOSE` for more detailed server logs. [Server log levels](https://man.openbsd.org/sshd_config#LogLevel).
-- Forwarding: if nobody needs it, set `DisableForwarding yes`. It turns off X11, agent, TCP and Unix-socket forwarding in one setting. TCP and agent forwarding are allowed by default, and the tested Debian package sets `X11Forwarding yes` in its default configuration. Keep `PermitTunnel no` (the default) to disable tunnel device forwarding separately. This option is allowed in `Match`.
+- Forwarding: if nobody needs it, set `DisableForwarding yes`. It turns off X11, agent, TCP and Unix-socket forwarding in one setting. TCP and agent forwarding are allowed by default, and the tested Debian package sets `X11Forwarding yes` in its default configuration. Keep `PermitTunnel no` (the default) to disable tunnel device forwarding separately. This option is allowed in `Match`. Before OpenSSH 10.0, `DisableForwarding` failed to disable X11 and agent forwarding, so also set `X11Forwarding no` and `AllowAgentForwarding no` unless your distribution backported the fix. [OpenSSH 10.0 release notes](https://www.openssh.org/txt/release-10.0).
 - For restricted accounts, limit shell access as well. Users with a shell can run their own forwarders.
 - Check what is in effect with `sudo sshd -T`, because a drop-in file in `/etc/ssh/sshd_config.d/` can override the main file.
 
