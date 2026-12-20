@@ -133,6 +133,18 @@ Watch out for defaults that let internal hosts talk freely to each other: the [A
 
 See also [network security policies](Network_Segmentation_Cheat_Sheet.md#network-security-policy) and [east-west traffic inspection](#east-west-traffic-inspection-and-tls-decryption).
 
+### Outbound Access and Centralized Egress
+
+Deny outbound traffic by default. A compromised workload without internet access has fewer ways to [download tools](https://attack.mitre.org/techniques/T1105/) but can still reach permitted internal services.
+
+- Remove or override allow-all outbound rules for IPv4 and IPv6. Allow only required internal services and approved egress paths.
+- Use private endpoints from [AWS PrivateLink](https://docs.aws.amazon.com/vpc/latest/privatelink/what-is-privatelink.html), [Azure Private Link](https://learn.microsoft.com/en-us/azure/private-link/private-link-overview), or [Google Cloud Private Service Connect](https://docs.cloud.google.com/vpc/docs/private-service-connect) for supported cloud APIs and storage.
+- Route required internet traffic through a central application-layer firewall or explicit proxy. Allow only required destinations and protocols. Block bypass routes, restrict DNS to approved resolvers, and log destinations by workload.
+
+HTTP `Host` and TLS Server Name Indication (SNI) are client-supplied names. Filtering these names alone [cannot reveal HTTPS payloads](https://learn.microsoft.com/en-us/azure/firewall/premium-features#tls-inspection). Review the [trade-offs of TLS inspection](#east-west-traffic-inspection-and-tls-decryption).
+
+For [AWS Network Firewall domain filtering](https://docs.aws.amazon.com/network-firewall/latest/developerguide/stateful-rule-groups-domain-names.html), the rule group's `HOME_NET` defaults to the firewall VPC's address range. Keep that range and add each spoke VPC's ranges. With strict rule order, explicitly drop unmatched traffic. Test allowed and blocked destinations from each VPC.
+
 ### Cloud IAM and Fail-Closed Boundaries
 
 Positive allow-lists alone fail open as soon as someone attaches a broad managed policy during incident response or rapid setup. Design cloud Identity and Access Management (IAM) so high-risk actions fail closed even when a wide allow policy is added later.
