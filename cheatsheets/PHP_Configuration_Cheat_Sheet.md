@@ -24,13 +24,13 @@ You can find a copy of the following values in a [ready-to-go `php.ini` file her
 #### PHP error handling
 
 ```text
-expose_php              = Off
-error_reporting         = E_ALL
-display_errors          = Off
-display_startup_errors  = Off
-log_errors              = On
-error_log               = /valid_path/PHP-logs/php_error.log
-ignore_repeated_errors  = Off
+expose_php              = Off
+error_reporting         = E_ALL
+display_errors          = Off
+display_startup_errors  = Off
+log_errors              = On
+error_log               = /valid_path/PHP-logs/php_error.log
+ignore_repeated_errors  = Off
 ```
 
 Keep in mind that you need to have `display_errors` to `Off` on a production server and it's a good idea to frequently notice the logs.
@@ -38,14 +38,14 @@ Keep in mind that you need to have `display_errors` to `Off` on a production ser
 #### PHP general settings
 
 ```text
-doc_root                = /path/DocumentRoot/PHP-scripts/
-open_basedir            = /path/DocumentRoot/PHP-scripts/
-include_path            = /path/PHP-pear/
-extension_dir           = /path/PHP-extensions/
-allow_url_fopen         = Off
-allow_url_include       = Off
-variables_order         = "GPCS"
-session.gc_maxlifetime  = 600
+doc_root                = /path/DocumentRoot/PHP-scripts/
+open_basedir            = /path/DocumentRoot/PHP-scripts/
+include_path            = /path/PHP-pear/
+extension_dir           = /path/PHP-extensions/
+allow_url_fopen         = Off
+allow_url_include       = Off
+variables_order         = "GPCS"
+session.gc_maxlifetime  = 600
 ```
 
 `allow_url_*` prevents [LFI](https://www.acunetix.com/blog/articles/local-file-inclusion-lfi/)s to be easily escalated to [RFI](https://www.acunetix.com/blog/articles/remote-file-inclusion-rfi/)s.
@@ -53,10 +53,10 @@ session.gc_maxlifetime  = 600
 #### PHP file upload handling
 
 ```text
-file_uploads            = On
-upload_tmp_dir          = /path/PHP-uploads/
-upload_max_filesize     = 2M
-max_file_uploads        = 2
+file_uploads            = On
+upload_tmp_dir          = /path/PHP-uploads/
+upload_max_filesize     = 2M
+max_file_uploads        = 2
 ```
 
 If your application is not using file uploads, and say the only data the user will enter / upload is forms that do not require any document attachments, `file_uploads` should be turned `Off`.
@@ -64,9 +64,9 @@ If your application is not using file uploads, and say the only data the user wi
 #### PHP executable handling
 
 ```text
-enable_dl               = Off
-disable_functions       = system, exec, shell_exec, passthru, phpinfo, show_source, highlight_file, popen, proc_open, dbase_open, putenv, move_uploaded_file, chdir, mkdir, rmdir, chmod, rename, posix_mkfifo
-disable_classes         =
+enable_dl               = Off
+disable_functions       = system, exec, shell_exec, passthru, phpinfo, show_source, highlight_file, popen, proc_open, dbase_open, putenv, move_uploaded_file, chdir, mkdir, rmdir, chmod, rename, posix_mkfifo
+disable_classes         =
 ```
 
 These are dangerous PHP functions. You should disable all that you don't use.
@@ -81,11 +81,11 @@ Session settings are some of the MOST important values to concentrate on in conf
  session.auto_start               = Off
  session.use_trans_sid            = 0
  session.cookie_domain            = full.qualified.domain.name
- #session.cookie_path             = /application/path/
+ ;session.cookie_path             = /application/path/
  session.use_strict_mode          = 1
  session.use_cookies              = 1
  session.use_only_cookies         = 1
- session.cookie_lifetime          = 14400 # 4 hours
+ session.cookie_lifetime          = 14400 ; 4 hours
  session.cookie_secure            = 1
  session.cookie_httponly          = 1
  session.cookie_samesite          = Strict
@@ -97,11 +97,11 @@ Leave `session.sid_length` and `session.sid_bits_per_character` at their default
 #### Some more security paranoid checks
 
 ```text
-memory_limit            = 50M
-post_max_size           = 20M
-max_execution_time      = 60
-report_memleaks         = On
-html_errors             = Off
+memory_limit            = 50M
+post_max_size           = 20M
+max_execution_time      = 60
+report_memleaks         = On
+html_errors             = Off
 zend.exception_ignore_args = On
 ```
 
