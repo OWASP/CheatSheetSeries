@@ -77,6 +77,8 @@ Studies of deployed models report that these inputs can elicit unsafe output:
 
 These studies tested open and proprietary LLMs themselves, not the input filters or guardrails that an application adds around them. Treat them as a reason to test your own filters, guardrails, and system prompts in every supported language, not as evidence that those controls fail.
 
+An exact match can miss [inflected forms of the same word](https://repository.bilkent.edu.tr/items/5be10741-6b40-44ba-b324-9e7951d54c03). For example, a Turkish filter that looks for `söyledi` ("said") will miss `söylemişti` ("had said"). Test your filters with several forms of each flagged phrase and with benign requests that use the same words. Measure both missed injections and false positives.
+
 Language-independent controls hold regardless of the language of the injected text: enforce [tool permissions and parameter validation](#agent-specific-defenses) and apply [least privilege](#least-privilege). Pattern lists and normalization do not translate text, so a list written in one language may miss the same phrase in another (see [Input Validation and Sanitization](#input-validation-and-sanitization)). If you use a guardrail model, check its documentation for the languages it supports, and do not assume it protects equally in others.
 
 ### Typoglycemia-Based Attacks
