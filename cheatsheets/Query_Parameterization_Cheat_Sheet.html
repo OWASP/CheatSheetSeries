@@ -5220,7 +5220,7 @@
 <div class="highlight"><pre><span></span><code><span class="c1">// Input from CLI args but could be anything</span>
 <span class="kd">let</span><span class="w"> </span><span class="n">username</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">env</span><span class="p">::</span><span class="n">args</span><span class="p">().</span><span class="n">last</span><span class="p">().</span><span class="n">unwrap</span><span class="p">();</span>
 
-<span class="c1">// Using build-in macros (compile time checks)</span>
+<span class="c1">// Using built-in macros (compile time checks)</span>
 <span class="kd">let</span><span class="w"> </span><span class="n">users</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sqlx</span><span class="p">::</span><span class="n">query_as</span><span class="o">!</span><span class="p">(</span>
 <span class="w">        </span><span class="n">User</span><span class="p">,</span>
 <span class="w">        </span><span class="s">"SELECT * FROM users WHERE name = ?"</span><span class="p">,</span>
