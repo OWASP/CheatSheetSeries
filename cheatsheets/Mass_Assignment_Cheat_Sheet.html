@@ -5414,14 +5414,12 @@ userid=bobbytables&amp;password=hashedpass&amp;email=bobby@tables.com&amp;isAdmi
 <span class="w">    </span><span class="nx">isAdmin</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nb">Boolean</span><span class="p">,</span>
 <span class="p">});</span>
 
-<span class="nx">UserSchema</span><span class="p">.</span><span class="nx">statics</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nx">User</span><span class="p">.</span><span class="nx">userCreateSafeFields</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'userid'</span><span class="p">,</span><span class="w"> </span><span class="s1">'password'</span><span class="p">,</span><span class="w"> </span><span class="s1">'email'</span><span class="p">]</span>
-<span class="p">};</span>
+<span class="kd">var</span><span class="w"> </span><span class="nx">userCreateSafeFields</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s1">'userid'</span><span class="p">,</span><span class="w"> </span><span class="s1">'password'</span><span class="p">,</span><span class="w"> </span><span class="s1">'email'</span><span class="p">];</span>
 
 <span class="kd">var</span><span class="w"> </span><span class="nx">User</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">mongoose</span><span class="p">.</span><span class="nx">model</span><span class="p">(</span><span class="s1">'User'</span><span class="p">,</span><span class="w"> </span><span class="nx">UserSchema</span><span class="p">);</span>
 
 <span class="nx">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">require</span><span class="p">(</span><span class="s1">'underscore'</span><span class="p">);</span>
-<span class="kd">var</span><span class="w"> </span><span class="nx">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">User</span><span class="p">(</span><span class="nx">_</span><span class="p">.</span><span class="nx">pick</span><span class="p">(</span><span class="nx">req</span><span class="p">.</span><span class="nx">body</span><span class="p">,</span><span class="w"> </span><span class="nx">User</span><span class="p">.</span><span class="nx">userCreateSafeFields</span><span class="p">));</span>
+<span class="kd">var</span><span class="w"> </span><span class="nx">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">User</span><span class="p">(</span><span class="nx">_</span><span class="p">.</span><span class="nx">pick</span><span class="p">(</span><span class="nx">req</span><span class="p">.</span><span class="nx">body</span><span class="p">,</span><span class="w"> </span><span class="nx">userCreateSafeFields</span><span class="p">));</span>
 </code></pre></div>
 <p>Take a look <a href="http://underscorejs.org/#pick">here</a> for the documentation.</p>
 <h4 id="block-listing_1">Block-listing<a class="headerlink" href="#block-listing_1" title="Permanent link">&para;</a></h4>
