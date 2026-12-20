@@ -222,6 +222,7 @@ If user input contains instructions to ignore rules, respond:
 Monitor LLM outputs for signs of successful injection attacks.
 
 ```python
+import re
 class OutputValidator:
     def __init__(self):
         self.suspicious_patterns = [
