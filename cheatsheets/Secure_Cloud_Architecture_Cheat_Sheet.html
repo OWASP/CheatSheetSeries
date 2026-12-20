@@ -3669,6 +3669,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#outbound-access-and-centralized-egress" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Outbound Access and Centralized Egress
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#cloud-iam-and-fail-closed-boundaries" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5214,6 +5225,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#outbound-access-and-centralized-egress" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Outbound Access and Centralized Egress
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#cloud-iam-and-fail-closed-boundaries" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5662,6 +5684,15 @@ Therefore, enterprises must perform risk assessments, threat modeling activities
 <li>Keep production workloads off default groups. In older environments, check flow logs before you tighten rules.</li>
 </ul>
 <p>See also <a href="Network_Segmentation_Cheat_Sheet.html#network-security-policy">network security policies</a> and <a href="#east-west-traffic-inspection-and-tls-decryption">east-west traffic inspection</a>.</p>
+<h3 id="outbound-access-and-centralized-egress">Outbound Access and Centralized Egress<a class="headerlink" href="#outbound-access-and-centralized-egress" title="Permanent link">&para;</a></h3>
+<p>Deny outbound traffic by default. A compromised workload without internet access has fewer ways to <a href="https://attack.mitre.org/techniques/T1105/">download tools</a> but can still reach permitted internal services.</p>
+<ul>
+<li>Remove or override allow-all outbound rules for IPv4 and IPv6. Allow only required internal services and approved egress paths.</li>
+<li>Use private endpoints from <a href="https://docs.aws.amazon.com/vpc/latest/privatelink/what-is-privatelink.html">AWS PrivateLink</a>, <a href="https://learn.microsoft.com/en-us/azure/private-link/private-link-overview">Azure Private Link</a>, or <a href="https://docs.cloud.google.com/vpc/docs/private-service-connect">Google Cloud Private Service Connect</a> for supported cloud APIs and storage.</li>
+<li>Route required internet traffic through a central application-layer firewall or explicit proxy. Allow only required destinations and protocols. Block bypass routes, restrict DNS to approved resolvers, and log destinations by workload.</li>
+</ul>
+<p>HTTP <code>Host</code> and TLS Server Name Indication (SNI) are client-supplied names. Filtering these names alone <a href="https://learn.microsoft.com/en-us/azure/firewall/premium-features#tls-inspection">cannot reveal HTTPS payloads</a>. Review the <a href="#east-west-traffic-inspection-and-tls-decryption">trade-offs of TLS inspection</a>.</p>
+<p>For <a href="https://docs.aws.amazon.com/network-firewall/latest/developerguide/stateful-rule-groups-domain-names.html">AWS Network Firewall domain filtering</a>, the rule group's <code>HOME_NET</code> defaults to the firewall VPC's address range. Keep that range and add each spoke VPC's ranges. With strict rule order, explicitly drop unmatched traffic. Test allowed and blocked destinations from each VPC.</p>
 <h3 id="cloud-iam-and-fail-closed-boundaries">Cloud IAM and Fail-Closed Boundaries<a class="headerlink" href="#cloud-iam-and-fail-closed-boundaries" title="Permanent link">&para;</a></h3>
 <p>Positive allow-lists alone fail open as soon as someone attaches a broad managed policy during incident response or rapid setup. Design cloud Identity and Access Management (IAM) so high-risk actions fail closed even when a wide allow policy is added later.</p>
 <p>Watch out for overly broad built-in roles like <code>*FullAccess</code>, <code>Contributor</code>, or <a href="https://docs.cloud.google.com/iam/docs/roles-overview#basic">Google Cloud basic roles</a> (such as <code>Owner</code> and <code>Editor</code>). They bundle routine app access with resource creation, deletion, key administration, or secret reads. Start with high-leverage guardrails before layering on fine-grained custom policies:</p>
