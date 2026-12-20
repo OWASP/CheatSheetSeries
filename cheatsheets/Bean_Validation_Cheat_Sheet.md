@@ -247,29 +247,29 @@ public class Message {
 **Controller**:
 
 ```java
-import javax.validation.Valid;
-import com.company.app.model.Message;
+import javax.validation.Valid;
+import com.company.app.model.Message;
 
 @Controller
-public class MessageController {
+public class MessageController {
 
 ...
 
-@RequestMapping(value="/sendMessage", method=RequestMethod.POST)
-public @ResponseBody String sendMessage(@Valid Message message, BindingResult result,
-HttpServletResponse response){
+@RequestMapping(value="/sendMessage", method=RequestMethod.POST)
+public @ResponseBody String sendMessage(@Valid Message message, BindingResult result,
+HttpServletResponse response){
 
    if(result.hasErrors()){
-      String errorMessage = "";
+      String errorMessage = "";
       response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-      List<ObjectError> errors = result.getAllErrors();
-      for( ObjectError e : errors){
-         errorMessage+= "ERROR: " + e.getDefaultMessage();
+      List<ObjectError> errors = result.getAllErrors();
+      for( ObjectError e : errors){
+         errorMessage+= "ERROR: " + e.getDefaultMessage();
       }
-      return errorMessage;
+      return errorMessage;
    }
    else{
-      return "Validation Successful";
+      return "Validation Successful";
    }
 }
 }
@@ -333,29 +333,29 @@ public class DoctorVisit {
 **Controller**:
 
 ```java
-import javax.validation.Valid;
-import com.company.app.model.DoctorVisit;
+import javax.validation.Valid;
+import com.company.app.model.DoctorVisit;
 
 @Controller
-public class DoctorVisitController {
+public class DoctorVisitController {
 
    ...
 
-   @RequestMapping(value="/scheduleVisit", method=RequestMethod.POST)
-   public @ResponseBody String scheduleVisit(@Valid DoctorVisit doctorvisit, BindingResult result,
-   HttpServletResponse response){
+   @RequestMapping(value="/scheduleVisit", method=RequestMethod.POST)
+   public @ResponseBody String scheduleVisit(@Valid DoctorVisit doctorvisit, BindingResult result,
+   HttpServletResponse response){
 
       if(result.hasErrors()){
-         String errorMessage = "";
+         String errorMessage = "";
          response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-         List<ObjectError> errors = result.getAllErrors();
-         for( ObjectError e : errors){
-            errorMessage+= "ERROR: " + e.getDefaultMessage();
+         List<ObjectError> errors = result.getAllErrors();
+         for( ObjectError e : errors){
+            errorMessage+= "ERROR: " + e.getDefaultMessage();
          }
-         return errorMessage;
+         return errorMessage;
       }
       else{
-         return "Validation Successful";
+         return "Validation Successful";
       }
    }
 }
@@ -408,29 +408,29 @@ public class Review {
 **Controller**:
 
 ```java
-import javax.validation.Valid;
-import com.company.app.model.ReviewRating;
+import javax.validation.Valid;
+import com.company.app.model.ReviewRating;
 
 @Controller
-public class ReviewController {
+public class ReviewController {
 
    ...
 
-   @RequestMapping(value="/postReview", method=RequestMethod.POST)
-   public @ResponseBody String postReview(@Valid Review review, BindingResult result,
-   HttpServletResponse response){
+   @RequestMapping(value="/postReview", method=RequestMethod.POST)
+   public @ResponseBody String postReview(@Valid Review review, BindingResult result,
+   HttpServletResponse response){
 
       if(result.hasErrors()){
-         String errorMessage = "";
+         String errorMessage = "";
          response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-         List<ObjectError> errors = result.getAllErrors();
-         for( ObjectError e : errors){
-            errorMessage+= "ERROR: " + e.getDefaultMessage();
+         List<ObjectError> errors = result.getAllErrors();
+         for( ObjectError e : errors){
+            errorMessage+= "ERROR: " + e.getDefaultMessage();
          }
-         return errorMessage;
+         return errorMessage;
       }
-       else{
-         return "Validation Successful";
+       else{
+         return "Validation Successful";
       }
    }
 }
