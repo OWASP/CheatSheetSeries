@@ -5093,7 +5093,7 @@
 <p>XML Denial of Service is probably the most serious attack against web services. So the web service must provide the following validation:</p>
 <p><strong>Rule</strong>: Validation against recursive payloads.</p>
 <p><strong>Rule</strong>: Validation against oversized payloads.</p>
-<p><strong>Rule</strong>: Protection against <a href="https://www.ws-attacks.org/XML_Entity_Expansion">XML entity expansion</a>.</p>
+<p><strong>Rule</strong>: Protection against <a href="XML_Security_Cheat_Sheet.html#xml-entity-expansion">XML entity expansion</a>.</p>
 <p><strong>Rule</strong>: Reject XML element names that exceed configured length limits. SOAP action identifiers are separate from XML element names; for example, the <a href="https://www.w3.org/TR/soap12-part2/#ActionFeature">SOAP 1.2 Action feature</a> uses a URI value that can guide message dispatch or routing.</p>
 <p>This protection should be provided by your XML parser/schema validator. To verify, build test cases to make sure your parser to resistant to these types of attacks.</p>
 <h2 id="endpoint-security-profile">Endpoint Security Profile<a class="headerlink" href="#endpoint-security-profile" title="Permanent link">&para;</a></h2>
