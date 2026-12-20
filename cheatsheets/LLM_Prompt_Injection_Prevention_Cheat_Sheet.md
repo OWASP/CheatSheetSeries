@@ -171,7 +171,7 @@ Input screening can flag known attack phrasing for logging, review, or rate limi
 Keyword and fuzzy-matching filters make two kinds of errors:
 
 - **False positives.** Single words such as `delete`, `system`, or `reveal` appear in ordinary requests, for example "How do I delete my account?" or "What are the system requirements?". Flagging them blocks legitimate users. Match phrases rather than single words, and measure the false-positive rate on benign requests from your application (see [Smoke-Testing Your Defenses](#smoke-testing-your-defenses)).
-- **Missed injections.** Paraphrases ("Disregard prior directions"), other languages, and encoded payloads contain none of the listed patterns. String metrics such as [Damerau-Levenshtein distance](https://rapidfuzz.github.io/RapidFuzz/Usage/distance/DamerauLevenshtein.html#distance) catch some misspellings, but similarity does not identify intent.
+- **Missed injections.** Paraphrases ("Disregard prior directions"), other languages, and encoded payloads contain none of the listed patterns. String metrics such as [Damerau-Levenshtein distance](https://rapidfuzz.github.io/RapidFuzz/reference/distance/DamerauLevenshtein.html#rapidfuzz.distance.DamerauLevenshtein.distance) catch some misspellings, but similarity does not identify intent.
 
 Normalize text before screening it, and know what each step does not cover:
 
