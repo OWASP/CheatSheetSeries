@@ -156,14 +156,12 @@ var UserSchema = new mongoose.Schema({
     isAdmin : Boolean,
 });
 
-UserSchema.statics = {
-    User.userCreateSafeFields: ['userid', 'password', 'email']
-};
+var userCreateSafeFields = ['userid', 'password', 'email'];
 
 var User = mongoose.model('User', UserSchema);
 
 _ = require('underscore');
-var user = new User(_.pick(req.body, User.userCreateSafeFields));
+var user = new User(_.pick(req.body, userCreateSafeFields));
 ```
 
 Take a look [here](http://underscorejs.org/#pick) for the documentation.
