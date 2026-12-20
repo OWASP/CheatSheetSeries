@@ -1,0 +1,5862 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Website with the collection of all the cheat sheets of the project.">
+      
+      
+      
+        <link rel="canonical" href="https://cheatsheetseries.owasp.org/cheatsheets/SSH_Security_Cheat_Sheet.html">
+      
+      
+        <link rel="prev" href="SQL_Injection_Prevention_Cheat_Sheet.html">
+      
+      
+        <link rel="next" href="Secrets_Management_Cheat_Sheet.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/WebSite_Favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>SSH Security - OWASP Cheat Sheet Series</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#ssh-security-cheat-sheet" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../index.html" title="OWASP Cheat Sheet Series" class="md-header__button md-logo" aria-label="OWASP Cheat Sheet Series" data-md-component="logo">
+      
+  <img src="../assets/OWASP_Logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            OWASP Cheat Sheet Series
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              SSH Security
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/OWASP/CheatSheetSeries" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    OWASP/CheatSheetSeries
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../index.html" title="OWASP Cheat Sheet Series" class="md-nav__button md-logo" aria-label="OWASP Cheat Sheet Series" data-md-component="logo">
+      
+  <img src="../assets/OWASP_Logo.svg" alt="logo">
+
+    </a>
+    OWASP Cheat Sheet Series
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/OWASP/CheatSheetSeries" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    OWASP/CheatSheetSeries
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Glossary.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Index Alphabetical
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../IndexASVS.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Index ASVS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../IndexMASVS.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Index MASVS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../IndexProactiveControls.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Index Proactive Controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../IndexTopTen.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Index Top 10
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cheatsheets
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Cheatsheets
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="AI-Powered_Advertising_Systems_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI-Powered Advertising Systems Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="AI_Agent_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI Agent Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="AML_Sanctions_AI_Agent_Payments_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AML Sanctions AI Agent Payments
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Abuse_Case_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Abuse Case
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Access_Control_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Access Control
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Attack_Surface_Analysis_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Attack Surface Analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Authentication_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Authentication_Patterns_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication Patterns
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Authorization_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authorization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Authorization_Decisions_And_Output_Handling_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authorization Decisions And Output Handling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Authorization_Patterns_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authorization Patterns
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Authorization_Policy_And_Data_Distribution_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authorization Policy And Data Distribution
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Authorization_Regression_Testing_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authorization Regression Testing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Authorization_Testing_Automation_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authorization Testing Automation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Automotive_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Automotive Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Bean_Validation_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bean Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Bot_Management_and_Anti-Automation_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bot Management and Anti-Automation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Browser_Extension_Vulnerabilities_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Browser Extension Vulnerabilities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Business_Logic_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Business Logic Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="C-Based_Toolchain_Hardening_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C-Based Toolchain Hardening
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="CI_CD_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI CD Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="CORS_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CORS Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Choosing_and_Using_Security_Questions_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Choosing and Using Security Questions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Clickjacking_Defense_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Clickjacking Defense
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Cloud_Secrets_Management_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cloud Secrets Management
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Content_Security_Policy_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Content Security Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Cookie_Theft_Mitigation_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cookie Theft Mitigation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Credential_Stuffing_Prevention_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Credential Stuffing Prevention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cross-Site Request Forgery Prevention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Cross_Site_Scripting_Prevention_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cross Site Scripting Prevention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Cryptographic_Storage_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cryptographic Storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="DOM_Clobbering_Prevention_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DOM Clobbering Prevention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="DOM_based_XSS_Prevention_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DOM based XSS Prevention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Database_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Database Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Denial_of_Service_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Denial of Service
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Dependency_Graph_SBOM_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dependency Graph SBOM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Deserialization_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deserialization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Django_REST_Framework_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Django REST Framework
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Django_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Django Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Docker_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Docker Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="DotNet_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DotNet Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Drone_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Drone Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Email_Validation_and_Verification_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Email Validation and Verification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Error_Handling_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Error Handling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="FastAPI_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FastAPI Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="File_Upload_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    File Upload
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Forgot_Password_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Forgot Password
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="GitHub_Actions_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GitHub Actions Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="GraphQL_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GraphQL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="HTML5_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTML5 Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="HTTP_Headers_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP Headers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="HTTP_Request_Smuggling_Prevention_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP Request Smuggling Prevention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="HTTP_Strict_Transport_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP Strict Transport Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Identity_Propagation_Patterns_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Identity Propagation Patterns
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Infrastructure_as_Code_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Infrastructure as Code Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Injection_Prevention_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Injection Prevention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Injection_Prevention_in_Java_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Injection Prevention in Java
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Input_Validation_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Insecure Direct Object Reference Prevention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="JAAS_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JAAS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="JSON_Web_Token_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JSON Web Token
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="JavaScript_and_TypeScript_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JavaScript and TypeScript Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Java_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Java Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Key_Management_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Key Management
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Kubernetes_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="LDAP_Injection_Prevention_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LDAP Injection Prevention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="LLM_Prompt_Injection_Prevention_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LLM Prompt Injection Prevention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Laravel_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Laravel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Legacy_Application_Management_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Legacy Application Management
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Logging_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Logging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Logging_Vocabulary_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Logging Vocabulary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="MCP_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Mass_Assignment_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mass Assignment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Micro_Frontend_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Micro Frontend Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Microservices_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Microservices Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Microservices_based_Security_Arch_Doc_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Microservices based Security Arch Doc
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Mobile_Application_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mobile Application Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Multi_Tenant_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi Tenant Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Multifactor_Authentication_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multifactor Authentication
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="NPM_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NPM Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Network_Segmentation_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Network Segmentation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Nextjs_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nextjs Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="NoSQL_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NoSQL Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="NodeJS_Docker_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NodeJS Docker
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Nodejs_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nodejs Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="OAuth2_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OAuth2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="OS_Command_Injection_Defense_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OS Command Injection Defense
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="PHP_Configuration_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PHP Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Passkey_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Passkey Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Password_Storage_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Password Storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Path_Traversal_Prevention_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Path Traversal Prevention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Pinning_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pinning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Post_Quantum_Cryptography_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Post Quantum Cryptography
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Prototype_Pollution_Prevention_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prototype Pollution Prevention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Query_Parameterization_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Query Parameterization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="RAG_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RAG Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="REST_Assessment_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    REST Assessment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="REST_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    REST Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="React_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    React Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Ruby_on_Rails_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ruby on Rails
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="SAML_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SAML Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="SQL_Injection_Prevention_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SQL Injection Prevention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SSH Security
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="SSH_Security_Cheat_Sheet.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SSH Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#introduction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Introduction
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#key-exchange" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key Exchange
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Key Exchange">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#recommended" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recommended
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#exceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exceptions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#do-not-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Do not use
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#example-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example configuration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verify" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verify
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#authentication-user-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Authentication: User Keys
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Authentication: User Keys">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#recommended_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recommended
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#existing-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Existing keys
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fido-touch-and-user-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FIDO touch and user verification
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#do-not-use_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Do not use
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#watch-for" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Watch for
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#openssh-106p2-piv-p-384-and-rsa-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OpenSSH 10.6p2: PIV (P-384) and RSA keys
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fido-p-384-on-supported-builds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FIDO P-384 on supported builds
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verify_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verify
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#host-keys-and-host-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Host Keys and Host Verification
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Host Keys and Host Verification">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#host-key-type" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Host key type
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verifying-a-host" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verifying a host
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rotating-host-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rotating host keys
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#revoking-host-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revoking host keys
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#example-configuration_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example configuration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verify_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verify
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ssh-certificates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SSH Certificates
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="SSH Certificates">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#recommended_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recommended
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#example-configuration_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example configuration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#revoke-certificates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revoke certificates
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verify_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verify
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hardening" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hardening
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Hardening">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Server
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#agent-forwarding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Agent forwarding
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#port-and-x11-forwarding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Port and X11 forwarding
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verify_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verify
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#key-lifecycle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key Lifecycle
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Key Lifecycle">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rotate-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rotate keys
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#audit-access" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Audit access
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#offboard-users" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Offboard users
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Secrets_Management_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secrets Management
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Secure_AI_Model_Ops_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure AI Model Ops
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Secure_Application_Development_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure Application Development
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Secure_Cloud_Architecture_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure Cloud Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Secure_Code_Review_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure Code Review
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Secure_Coding_with_AI_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure Coding with AI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Secure_Product_Design_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure Product Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Security_Terminology_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Terminology
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Server_Side_Document_and_Media_Rendering_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Server Side Document and Media Rendering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Server Side Request Forgery Prevention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Server_Side_Template_Injection_Prevention_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Server Side Template Injection Prevention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Serverless_FaaS_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Serverless FaaS Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Session_Management_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Session Management
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Software_Supply_Chain_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Software Supply Chain Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Subdomain_Takeover_Prevention_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Subdomain Takeover Prevention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Symfony_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Symfony
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="TLS_Cipher_String_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    TLS Cipher String
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Third_Party_Javascript_Management_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Third Party Javascript Management
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Third_Party_Payment_Gateway_Integration_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Third Party Payment Gateway Integration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Threat_Modeling_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Threat Modeling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Transaction_Authorization_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transaction Authorization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Transport_Layer_Protection_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transport Layer Protection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Transport_Layer_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transport Layer Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unvalidated Redirects and Forwards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="User_Privacy_Protection_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Privacy Protection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Verifying_Third_Party_Agent_Execution_Evidence_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Verifying Third Party Agent Execution Evidence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Virtual_Patching_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Virtual Patching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Vulnerability_Disclosure_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vulnerability Disclosure
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Vulnerable_Dependency_Management_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vulnerable Dependency Management
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="WebSocket_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WebSocket Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Web_Cache_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web Cache Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Web_Frontend_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web Frontend Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Web_Service_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web Service Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Webhook_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Webhook Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Workload_Identity_Federation_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workload Identity Federation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="XML_External_Entity_Prevention_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    XML External Entity Prevention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="XML_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    XML Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="XPath_Injection_Prevention_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    XPath Injection Prevention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="XSS_Filter_Evasion_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    XSS Filter Evasion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="XS_Leaks_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    XS Leaks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="Zero_Trust_Architecture_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Zero Trust Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="gRPC_Security_Cheat_Sheet.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    gRPC Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#introduction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Introduction
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#key-exchange" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key Exchange
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Key Exchange">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#recommended" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recommended
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#exceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exceptions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#do-not-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Do not use
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#example-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example configuration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verify" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verify
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#authentication-user-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Authentication: User Keys
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Authentication: User Keys">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#recommended_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recommended
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#existing-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Existing keys
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fido-touch-and-user-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FIDO touch and user verification
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#do-not-use_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Do not use
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#watch-for" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Watch for
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#openssh-106p2-piv-p-384-and-rsa-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OpenSSH 10.6p2: PIV (P-384) and RSA keys
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fido-p-384-on-supported-builds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FIDO P-384 on supported builds
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verify_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verify
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#host-keys-and-host-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Host Keys and Host Verification
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Host Keys and Host Verification">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#host-key-type" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Host key type
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verifying-a-host" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verifying a host
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rotating-host-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rotating host keys
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#revoking-host-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revoking host keys
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#example-configuration_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example configuration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verify_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verify
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ssh-certificates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SSH Certificates
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="SSH Certificates">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#recommended_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recommended
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#example-configuration_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example configuration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#revoke-certificates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revoke certificates
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verify_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verify
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hardening" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hardening
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Hardening">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Server
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#agent-forwarding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Agent forwarding
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#port-and-x11-forwarding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Port and X11 forwarding
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verify_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verify
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#key-lifecycle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key Lifecycle
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Key Lifecycle">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rotate-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rotate keys
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#audit-access" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Audit access
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#offboard-users" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Offboard users
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="ssh-security-cheat-sheet">SSH Security Cheat Sheet<a class="headerlink" href="#ssh-security-cheat-sheet" title="Permanent link">&para;</a></h1>
+<h2 id="introduction">Introduction<a class="headerlink" href="#introduction" title="Permanent link">&para;</a></h2>
+<p>Secure Shell (SSH) provides remote login and file transfer. SSH access often gives full control of a machine. This cheat sheet covers <a href="https://man.openbsd.org/ssh">OpenSSH</a> for interactive administration and Git access. Unattended automation needs a separate credential policy.</p>
+<p>The algorithm advice follows the migration policy of this series. See the <a href="Post_Quantum_Cryptography_Cheat_Sheet.html">Post-Quantum Cryptography Cheat Sheet</a> for the shared background. Recommendations may change as OpenSSH releases add support.</p>
+<p>Before you change anything on a server:</p>
+<ul>
+<li>Debian's default <code>sshd_config</code> starts with an <code>Include</code> line for <code>/etc/ssh/sshd_config.d/*.conf</code>. OpenSSH uses the first value it reads for most settings. Check the effective configuration with <code>sudo sshd -T</code>.</li>
+<li>Put <code>Match</code> blocks at the end of <code>sshd_config</code> because each block scopes the directives that follow it up to the next <code>Match</code> or the end of the file, and a misplaced directive can pass <code>sshd -t</code> if it is allowed in the block. <a href="https://man.openbsd.org/sshd_config#Match">Server Match rules</a>.</li>
+<li>Test the server configuration with <code>sudo sshd -t</code> and keep a second session open when you reload <code>sshd</code>, so a mistake does not lock you out. Use <code>sshd -T -C</code> with connection parameters to check the server's effective settings, and <code>ssh -G -F</code> with a configuration file and hostname to check the client's. <a href="https://man.openbsd.org/sshd">Server test modes</a>, <a href="https://man.openbsd.org/ssh#G">client configuration check</a>.</li>
+</ul>
+<h2 id="key-exchange">Key Exchange<a class="headerlink" href="#key-exchange" title="Permanent link">&para;</a></h2>
+<p>Key exchange decides how the parties agree on an SSH session's encryption keys. Prioritize it in your migration. In a "harvest now, decrypt later" attack, an attacker records a session today and decrypts its contents later if they can break the key exchange. <a href="https://www.openssh.org/pq.html">OpenSSH post-quantum guidance</a>.</p>
+<p>Post-quantum key exchange protects against later decryption of recorded traffic. You still need host verification and user authentication. See <a href="#authentication-user-keys">Authentication: User Keys</a>.</p>
+<h3 id="recommended">Recommended<a class="headerlink" href="#recommended" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Use <code>mlkem768x25519-sha256</code>. It combines ML-KEM-768 (Module-Lattice-Based Key-Encapsulation Mechanism) with X25519 to protect the session secret even if an attacker breaks X25519. OpenSSH added it in 9.9 and made it the preferred default in 10.0. <a href="https://www.rfc-editor.org/rfc/rfc10042.html#section-2.3.3">RFC 10042 (Informational), Section 2.3.3</a>, <a href="https://www.openssh.org/txt/release-9.9">OpenSSH 9.9 release notes</a>, <a href="https://www.openssh.org/txt/release-10.0">OpenSSH 10.0 release notes</a>.</li>
+<li>Use <code>mlkem1024nistp384-sha384</code> only where policy requires P-384 (a standard elliptic curve) and both peers support it. Check support with <code>ssh -Q kex</code>. OpenSSH 10.6p2 lacks support for this method.</li>
+<li>Set <code>KexAlgorithms</code> explicitly. OpenSSH's default list still includes classical-only methods such as <code>curve25519-sha256</code> and <code>ecdh-sha2-nistp256</code>, so the defaults do not fail closed.</li>
+<li>Where post-quantum confidentiality is required, offer only the algorithms above. If the other end cannot negotiate one, the connection fails. Upgrade or reconfigure that endpoint instead of falling back.</li>
+</ul>
+<h3 id="exceptions">Exceptions<a class="headerlink" href="#exceptions" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Where post-quantum confidentiality is optional, allow classical <code>ecdh-sha2-nistp384</code> only as a per-host exception with a named owner and an expiry date.</li>
+<li>Put exceptions in the client configuration, for a client that must reach a server that cannot do post-quantum key exchange yet. The owner of that server should upgrade it.</li>
+<li>A server cannot make the same exception for only some clients: <code>sshd_config</code> does not allow <code>KexAlgorithms</code> inside a <code>Match</code> block, so offering a classical method on the server offers it to every client.</li>
+<li>Traffic recorded while an exception is active stays exposed to future quantum decryption.</li>
+</ul>
+<h3 id="do-not-use">Do not use<a class="headerlink" href="#do-not-use" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Classical-only methods in the global list.</li>
+<li><code>mlkem768nistp256-sha256</code>.</li>
+<li>Legacy Diffie-Hellman methods.</li>
+</ul>
+<h3 id="example-configuration">Example configuration<a class="headerlink" href="#example-configuration" title="Permanent link">&para;</a></h3>
+<p>Client (<code>~/.ssh/config</code>). The first value found for each option wins, so put exceptions first:</p>
+<div class="highlight"><pre><span></span><code># Exception: owner: ops-team, expires: 2027-06-30
+Match host legacy-db.example.com
+    KexAlgorithms ecdh-sha2-nistp384
+
+Host *
+    KexAlgorithms mlkem768x25519-sha256
+</code></pre></div>
+<p>Server (<code>/etc/ssh/sshd_config</code>):</p>
+<div class="highlight"><pre><span></span><code>KexAlgorithms mlkem768x25519-sha256
+</code></pre></div>
+<h3 id="verify">Verify<a class="headerlink" href="#verify" title="Permanent link">&para;</a></h3>
+<ul>
+<li>List what your build supports: <code>ssh -Q kex</code></li>
+<li>Show a server's effective setting: <code>sudo sshd -T | grep -i kexalgorithms</code></li>
+<li>Show what a client will offer for a host: <code>ssh -G example.com | grep -i kexalgorithms</code></li>
+<li>Check what a real connection negotiated: <code>ssh -v example.com</code> and read the <code>kex: algorithm:</code> line.</li>
+<li>Keep the warning about non-post-quantum key exchange enabled on OpenSSH 10.1 and later. Silence it only per host, with <code>WarnWeakCrypto no-pq-kex</code>. <a href="https://www.openssh.org/txt/release-10.1">OpenSSH 10.1 release notes</a>, <a href="https://www.openssh.org/pq.html">OpenSSH post-quantum guidance</a>.</li>
+</ul>
+<h2 id="authentication-user-keys">Authentication: User Keys<a class="headerlink" href="#authentication-user-keys" title="Permanent link">&para;</a></h2>
+<p>Authentication proves who is logging in. Classical login keys remain vulnerable to a sufficiently powerful quantum computer even when post-quantum key exchange protects against later decryption of recorded traffic. See <a href="#key-exchange">Key Exchange</a>.</p>
+<h3 id="recommended_1">Recommended<a class="headerlink" href="#recommended_1" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Generate a non-exportable P-384 key on a hardware token. Require a personal identification number (PIN) and a touch for use. The private key stays on the token, where malware cannot copy it. Malware can still request signatures while the token's policy permits them.</li>
+<li>Use FIDO (Fast Identity Online) P-384 when the client, server, and authenticator all support it. On OpenSSH 10.6p2, use a PIV (Personal Identity Verification) P-384 key through Public-Key Cryptography Standards #11 (PKCS#11). Set PIN and touch policy on the token with the vendor's tool when generating PIV or hardware-backed RSA keys.</li>
+<li>Fallback: a hardware-generated Rivest-Shamir-Adleman (RSA) key of 3072 bits or more, signing with <code>rsa-sha2-256</code> or <code>rsa-sha2-512</code>. Keep <code>ssh-rsa</code> (Secure Hash Algorithm 1, SHA-1) disabled.</li>
+<li>Always pass the key type to <code>ssh-keygen</code>. Without <code>-t</code>, OpenSSH 10.6p2 creates an Ed25519 key.</li>
+</ul>
+<h3 id="existing-keys">Existing keys<a class="headerlink" href="#existing-keys" title="Permanent link">&para;</a></h3>
+<ul>
+<li>FIDO P-256 and Ed25519 keys already in use: no new enrollment.</li>
+<li>Any exception needs a named owner and an expiry date.</li>
+<li>Test the replacement login before revoking the old key.</li>
+</ul>
+<h3 id="fido-touch-and-user-verification">FIDO touch and user verification<a class="headerlink" href="#fido-touch-and-user-verification" title="Permanent link">&para;</a></h3>
+<p>On the server, use both <code>touch-required</code> and <code>verify-required</code> in <code>PubkeyAuthOptions</code> wherever you allow FIDO keys. Separate the options with spaces. The first requires user presence and prevents an <code>authorized_keys</code> entry from waiving it. The second requires the signature to attest user verification, such as by PIN. Keys that can only attest touch will be refused. These options apply only to FIDO keys. Pass <code>-O verify-required</code> to <code>ssh-keygen</code> at enrollment so the key requires verification for each signature. Without that option, a signature may attest only touch. Omit <code>-O no-touch-required</code>, which removes the requirement for user presence. <a href="https://man.openbsd.org/sshd_config#PubkeyAuthOptions">Server options</a>, <a href="https://man.openbsd.org/ssh-keygen#FIDO_AUTHENTICATOR">FIDO enrollment options</a>.</p>
+<h3 id="do-not-use_1">Do not use<a class="headerlink" href="#do-not-use_1" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>ssh-mldsa44-ed25519</code>: not recommended, because its classical half is Ed25519.</li>
+<li>Software keys, even <code>ssh-keygen -t ecdsa -b 384</code>, for new enrollment: the private key is a file that can be copied.</li>
+<li><code>ssh-rsa</code> (SHA-1 signatures) and RSA keys under 3072 bits.</li>
+</ul>
+<h3 id="watch-for">Watch for<a class="headerlink" href="#watch-for" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Watch for <code>ssh-mldsa87-p384</code> in a release after 10.6p2.</li>
+</ul>
+<h3 id="openssh-106p2-piv-p-384-and-rsa-keys">OpenSSH 10.6p2: PIV (P-384) and RSA keys<a class="headerlink" href="#openssh-106p2-piv-p-384-and-rsa-keys" title="Permanent link">&para;</a></h3>
+<p>Server (<code>/etc/ssh/sshd_config</code>):</p>
+<div class="highlight"><pre><span></span><code>PubkeyAcceptedAlgorithms ecdsa-sha2-nistp384,rsa-sha2-512,rsa-sha2-256
+RequiredRSASize 3072
+</code></pre></div>
+<p>This list rejects plain Ed25519 and FIDO keys. Migrate and test existing users before applying it. To keep existing FIDO P-256 and FIDO Ed25519 keys working for a named user for a limited time, use a <code>Match</code> block. The keywords in a <code>Match</code> block override the global values:</p>
+<div class="highlight"><pre><span></span><code># Exception for existing FIDO keys. Owner: ops-team. Expires: 2027-06-30.
+Match User alice
+    PubkeyAcceptedAlgorithms ecdsa-sha2-nistp384,rsa-sha2-512,rsa-sha2-256,sk-ecdsa-sha2-nistp256@openssh.com,sk-ssh-ed25519@openssh.com
+    PubkeyAuthOptions touch-required verify-required
+</code></pre></div>
+<p>With <code>verify-required</code> set, existing FIDO P-256 and Ed25519 keys enrolled without <code>-O verify-required</code> can be refused if their signatures attest only touch. Test each user's key before applying this list. If a key fails for lack of user verification, re-enroll it with <code>-O verify-required</code> on an authenticator that supports it.</p>
+<p>Write the full list in the <code>Match</code> block. A list starting with <code>+</code> extends OpenSSH's defaults, which include Ed25519 and P-256. Checks with <code>sshd -T -C</code> on 10.6p2 confirmed that Alice gets the exception list and other users keep the global list.</p>
+<p>If you use SSH certificates, see <a href="#ssh-certificates">SSH Certificates</a> for the algorithm variants to add.</p>
+<p>Client (<code>~/.ssh/config</code>), PIV token:</p>
+<div class="highlight"><pre><span></span><code>Host example.com
+    PKCS11Provider /path/to/pkcs11-library.so
+</code></pre></div>
+<p>Replace <code>/path/to/pkcs11-library.so</code> with the path to the PKCS#11 library for your token.</p>
+<h3 id="fido-p-384-on-supported-builds">FIDO P-384 on supported builds<a class="headerlink" href="#fido-p-384-on-supported-builds" title="Permanent link">&para;</a></h3>
+<p>Before adding the algorithm, check that <code>ssh -Q key</code> lists <code>sk-ecdsa-sha2-nistp384@openssh.com</code> on both the client and the server. On supported builds with a compatible authenticator, enroll with <code>ssh-keygen -t ecdsa384-sk -O verify-required</code>. The examples below were not run on OpenSSH 10.6p2 because it rejects this algorithm with <code>Bad key types</code>.</p>
+<p>FIDO P-384 uses a distinct algorithm name. Add it to every applicable <code>PubkeyAcceptedAlgorithms</code> list, including the global list and each applicable <code>Match</code> list. A matching list replaces the global list. Apply the <a href="#fido-touch-and-user-verification">FIDO touch and user verification settings</a> wherever a list allows FIDO keys, and set <code>PubkeyAuthOptions</code> in a user's <code>Match</code> block if their FIDO keys would otherwise lack those requirements. A <code>Match</code> block that sets only <code>PubkeyAcceptedAlgorithms</code> leaves the global <code>PubkeyAuthOptions</code> in effect. <a href="https://man.openbsd.org/ssh-keygen#t">Key types</a>, <a href="https://man.openbsd.org/sshd_config#PubkeyAcceptedAlgorithms">accepted algorithms</a>, <a href="https://man.openbsd.org/sshd_config#Match">Match settings</a>.</p>
+<p>To allow FIDO P-384 for all users, set the global allowlist and options as follows:</p>
+<div class="highlight"><pre><span></span><code>PubkeyAcceptedAlgorithms ecdsa-sha2-nistp384,rsa-sha2-512,rsa-sha2-256,sk-ecdsa-sha2-nistp384@openssh.com
+PubkeyAuthOptions touch-required verify-required
+</code></pre></div>
+<p>If Alice has an existing exception, update her allowlist and keep the options explicit in her block:</p>
+<div class="highlight"><pre><span></span><code># Exception for existing FIDO keys. Owner: ops-team. Expires: 2027-06-30.
+Match User alice
+    PubkeyAcceptedAlgorithms ecdsa-sha2-nistp384,rsa-sha2-512,rsa-sha2-256,sk-ecdsa-sha2-nistp256@openssh.com,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp384@openssh.com
+    PubkeyAuthOptions touch-required verify-required
+</code></pre></div>
+<h3 id="verify_1">Verify<a class="headerlink" href="#verify_1" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Supported key types: <code>ssh -Q key</code></li>
+<li>Supported signature algorithms: <code>ssh -Q sig</code></li>
+<li>Public keys on a PKCS#11 token: <code>ssh-keygen -D /path/to/pkcs11-library.so</code></li>
+<li>Server's effective values: <code>sudo sshd -T | grep -iE 'pubkeyaccepted|requiredrsasize'</code></li>
+</ul>
+<h2 id="host-keys-and-host-verification">Host Keys and Host Verification<a class="headerlink" href="#host-keys-and-host-verification" title="Permanent link">&para;</a></h2>
+<p>Host keys let a client check that it is talking to the intended server. A client that accepts an unknown or changed host key can be redirected to an attacker's server, which then sees the user's session.</p>
+<h3 id="host-key-type">Host key type<a class="headerlink" href="#host-key-type" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Prefer <code>ecdsa-sha2-nistp384</code> for host keys. For compatibility, allow RSA keys of at least 3072 bits with <code>rsa-sha2-256</code> or <code>rsa-sha2-512</code>. Exclude <code>ssh-mldsa44-ed25519</code> for host and user keys.</li>
+<li>On OpenSSH 10.6p2, <code>ssh-keygen -A</code> creates a P-256 Elliptic Curve Digital Signature Algorithm (ECDSA) host key when the ECDSA host key file is missing. Generate the P-384 key at a new path with <code>ssh-keygen -t ecdsa -b 384 -f /etc/ssh/ssh_host_ecdsa_p384_key -N ""</code> and follow the <a href="#rotating-host-keys">staged rotation steps</a>. List the allowed key files with <code>HostKey</code> and restrict what the server offers with <code>HostKeyAlgorithms</code>. <a href="https://man.openbsd.org/sshd_config#HostKey">Server configuration manual</a>.</li>
+<li>Keep private host key files owned by root with no group or world access (mode <code>0600</code>). sshd refuses a private host key file that is group or world accessible.</li>
+<li>Do not accept a host key type that your policy excludes just because it is the default. The server's default <code>HostKeyAlgorithms</code> list contains Ed25519, P-256 and <code>ssh-mldsa44-ed25519</code> entries. Check what your client will accept with <code>ssh -G host | grep -i hostkeyalgorithms</code>.</li>
+<li>After authenticating the server with an already trusted plain key from <code>UserKnownHostsFile</code>, the client can add the server's other host keys. Look for <code>Learned new hostkey</code> in verbose output. OpenSSH 10.6p2 filters additional keys against the client's <code>HostKeyAlgorithms</code> list before accepting them. Set <code>UpdateHostKeys no</code> only if you distribute host keys another way, because you must then distribute new host keys manually and skip any rotation steps that rely on clients learning the new key. <a href="https://man.openbsd.org/ssh_config#UpdateHostKeys">Client configuration manual</a>.</li>
+</ul>
+<h3 id="verifying-a-host">Verifying a host<a class="headerlink" href="#verifying-a-host" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Do not accept a fingerprint you were not given through a trusted channel. Get the fingerprint from the server itself (<code>ssh-keygen -l -f /etc/ssh/ssh_host_ecdsa_p384_key.pub</code>) or from your provider's console, and compare it with what the client shows.</li>
+<li>Set <code>StrictHostKeyChecking yes</code> for production hosts. For plain-key verification, add the host key to <code>known_hosts</code> through a verified channel before the first connection, or it will fail. The default, <code>ask</code>, depends on each user answering the prompt correctly, and <code>accept-new</code> accepts any key on first connection.</li>
+<li>Never set <code>StrictHostKeyChecking no</code>. It lets a client continue after a host key has changed (with some restrictions).</li>
+<li>Investigate unexpected host key changes. Confirm the new fingerprint through a trusted channel before updating <code>known_hosts</code>.</li>
+<li><code>HashKnownHosts yes</code> stores hashes instead of plaintext hostnames in new <code>known_hosts</code> entries. Guessed names can still be tested, and hashing can break hostname completion.</li>
+<li>Generate SSH fingerprint (SSHFP) records with <code>ssh-keygen -r host.example.com. -f /etc/ssh/ssh_host_ecdsa_p384_key.pub</code> and check them with <code>dig -t SSHFP host.example.com</code>. With <code>VerifyHostKeyDNS yes</code>, the client trusts a matching fingerprint without a prompt, even with <code>StrictHostKeyChecking yes</code>, if the resolver reports that DNS Security Extensions (DNSSEC) validated it. Use a trusted local validating resolver or an authenticated connection to a trusted validating resolver. Otherwise, use <code>VerifyHostKeyDNS ask</code> with <code>StrictHostKeyChecking yes</code> and a verified <code>known_hosts</code> entry, or use host certificates. <a href="https://man.openbsd.org/ssh_config#VerifyHostKeyDNS">Client configuration manual</a>, <a href="https://www.rfc-editor.org/rfc/rfc4255.html#section-2.4">SSHFP trust requirements</a>.</li>
+<li><code>VisualHostKey yes</code> shows an ASCII picture of the host key at each login. A different picture signals a changed key, but similar pictures are not proof that the key is the same.</li>
+<li>List the fingerprints and pictures of all known hosts with <code>ssh-keygen -lv -f ~/.ssh/known_hosts</code>.</li>
+</ul>
+<h3 id="rotating-host-keys">Rotating host keys<a class="headerlink" href="#rotating-host-keys" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Add the new host key first and keep the old one for a while. With <code>UpdateHostKeys</code> enabled, a client can learn the new key before you remove the old one. It defaults to off if you override <code>UserKnownHostsFile</code> or enable <code>VerifyHostKeyDNS</code>.</li>
+<li><code>UpdateHostKeys</code> does not work when the host authenticated with a certificate or via <code>GlobalKnownHostsFile</code>. In those cases, ship the new key or certificate through your normal distribution.</li>
+<li>Distribute and verify the new key before removing the old one. Clients that lack a trusted key may warn or refuse to connect. Finish host key migration before narrowing <code>HostKeyAlgorithms</code> to the final list.</li>
+</ul>
+<h3 id="revoking-host-keys">Revoking host keys<a class="headerlink" href="#revoking-host-keys" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Use <code>RevokedHostKeys</code> on the client with a file or Key Revocation List (KRL). If that file is missing or unreadable, host authentication is refused for all hosts, so deploy it atomically and monitor it.</li>
+</ul>
+<h3 id="example-configuration_1">Example configuration<a class="headerlink" href="#example-configuration_1" title="Permanent link">&para;</a></h3>
+<p>Server (<code>/etc/ssh/sshd_config</code>):</p>
+<div class="highlight"><pre><span></span><code>HostKey /etc/ssh/ssh_host_ecdsa_p384_key
+HostKeyAlgorithms ecdsa-sha2-nistp384
+</code></pre></div>
+<p>Client (<code>~/.ssh/config</code>):</p>
+<p><code>RequiredRSASize 3072</code> makes the client refuse RSA host keys smaller than 3072 bits.</p>
+<div class="highlight"><pre><span></span><code>Host *
+    StrictHostKeyChecking yes
+    HostKeyAlgorithms ecdsa-sha2-nistp384,rsa-sha2-512,rsa-sha2-256
+    RequiredRSASize 3072
+</code></pre></div>
+<h3 id="verify_2">Verify<a class="headerlink" href="#verify_2" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Host key types your build supports: <code>ssh -Q HostKeyAlgorithms</code></li>
+<li>Server's effective setting: <code>sudo sshd -T | grep -iE 'hostkey'</code></li>
+<li>Fingerprint of a host key file: <code>ssh-keygen -l -f /etc/ssh/ssh_host_ecdsa_p384_key.pub</code></li>
+<li>Key a server presented: <code>ssh -v host</code> and read the <code>Server host key:</code> line.</li>
+</ul>
+<h2 id="ssh-certificates">SSH Certificates<a class="headerlink" href="#ssh-certificates" title="Permanent link">&para;</a></h2>
+<h3 id="recommended_2">Recommended<a class="headerlink" href="#recommended_2" title="Permanent link">&para;</a></h3>
+<ul>
+<li>An OpenSSH certificate binds a public key to an identity, principals, and usage options under a certificate authority (CA) signature. Trust the CA to verify many keys. OpenSSH uses its own certificate format, distinct from X.509. <a href="https://man.openbsd.org/ssh-keygen#CERTIFICATES">Certificate manual</a>.</li>
+<li>Keep the CA private key off ordinary servers. Anyone who can sign with a trusted CA key can issue credentials within that CA's trust scope. Sign using a CA key on a PKCS#11 token (<code>ssh-keygen -D</code>) or in a dedicated <code>ssh-agent</code> (<code>ssh-keygen -U</code>). With either option, pass the CA public key to <code>-s</code>. Keep signing access limited. Post-quantum key exchange leaves classical CA signatures vulnerable to a sufficiently powerful quantum computer. <a href="https://man.openbsd.org/ssh-keygen#CERTIFICATES">Certificate signing</a>, <a href="https://www.openssh.org/pq.html">OpenSSH post-quantum guidance</a>.</li>
+<li>Prefer a P-384 CA key. If issuing certificates with an RSA CA key, require at least 3072 bits at issuance. <code>CASignatureAlgorithms</code> controls the signature algorithms only. Set <code>CASignatureAlgorithms ecdsa-sha2-nistp384,rsa-sha2-512,rsa-sha2-256</code> on the server for user certificates and on the client for host certificates. <a href="https://man.openbsd.org/sshd_config#CASignatureAlgorithms">Server option</a>, <a href="https://man.openbsd.org/ssh_config#CASignatureAlgorithms">client option</a>.</li>
+</ul>
+<h3 id="example-configuration_2">Example configuration<a class="headerlink" href="#example-configuration_2" title="Permanent link">&para;</a></h3>
+<p>Issue short-lived certificates. Set an explicit expiry with <code>ssh-keygen -V</code> based on the access window or renewal schedule. Set the maximum lifetime for your deployment. <a href="https://man.openbsd.org/ssh-keygen#V">Validity option in ssh-keygen(1)</a>.</p>
+<p>Give each certificate a principal (<code>-n</code>), an ID for audit (<code>-I</code>), and a distinct serial number per CA (<code>-z</code>). Use <code>-h</code> for a host certificate. Start user certificates with <code>-O clear</code> and enable only the permissions needed. <code>verify-required</code> and <code>no-touch-required</code> apply only to FIDO keys. The lifetimes below are illustrative. <a href="https://man.openbsd.org/ssh-keygen#CERTIFICATES">Certificate signing options</a>.</p>
+<div class="highlight"><pre><span></span><code>ssh-keygen -s ca -I alice-access -n alice -V +1h -z 1 -O clear -O permit-pty user.pub
+ssh-keygen -s ca -I example-host -h -n example.com -V +1d -z 2 host.pub
+</code></pre></div>
+<ul>
+<li><strong>Trust user certificates.</strong> Point <code>TrustedUserCAKeys</code> at a file containing the public keys of trusted user CAs, one per line. For these CAs, if you configure an <code>AuthorizedPrincipalsFile</code>, at least one certificate principal must appear in that account's file. With no principals file or command configured, the login username must appear in the certificate. Audit <code>cert-authority</code> entries in <code>authorized_keys</code> and use <code>principals=</code> on those entries to restrict their CAs separately. Where trust must be centrally managed, keep the authorized keys files and their parent directories unwritable by users. <a href="https://man.openbsd.org/sshd_config#TrustedUserCAKeys">Trusted user CAs</a>, <a href="https://man.openbsd.org/sshd_config#AuthorizedPrincipalsFile">authorized principals</a>, <a href="https://man.openbsd.org/sshd#AUTHORIZED_KEYS_FILE_FORMAT">authorized keys format</a>.</li>
+<li><strong>Trust host certificates.</strong> Set <code>HostCertificate</code> to the host certificate file and make sure its public key matches a configured <code>HostKey</code>. In the client's <code>known_hosts</code>, use an <code>@cert-authority</code> entry with the permitted hostnames or patterns and the CA public key. If <code>StrictHostKeyChecking</code> is off, the client can continue after an <code>@revoked</code> match (observed on OpenSSH 10.6p2). For fail-closed revocation, use <code>RevokedHostKeys</code> with an atomically replaced file. <a href="https://man.openbsd.org/sshd#SSH_KNOWN_HOSTS_FILE_FORMAT">Known hosts format</a>, <a href="https://man.openbsd.org/ssh_config#RevokedHostKeys">client revocation setting</a>.</li>
+<li><strong>Allow the certificate algorithms.</strong> Add permitted certificate variants, such as <code>ecdsa-sha2-nistp384-cert-v01@openssh.com</code>, to the <code>PubkeyAcceptedAlgorithms</code> lists in <a href="#authentication-user-keys">Authentication</a>, including applicable user <code>Match</code> lists, and to the client and server <code>HostKeyAlgorithms</code> lists in <a href="#host-keys-and-host-verification">Host Keys</a>. Exclude <code>ssh-mldsa44-ed25519-cert</code>. <a href="https://man.openbsd.org/sshd_config#PubkeyAcceptedAlgorithms">Server user algorithms</a>, <a href="https://man.openbsd.org/sshd_config#HostKeyAlgorithms">server host algorithms</a>, <a href="https://man.openbsd.org/ssh_config#HostKeyAlgorithms">client host algorithms</a>.</li>
+</ul>
+<p>Place <code>HostCertificate</code>, <code>TrustedUserCAKeys</code>, <code>AuthorizedPrincipalsFile</code> and <code>RevokedKeys</code> before the first <code>Match</code> block to apply them globally. <code>HostCertificate</code> is rejected inside <code>Match</code>.</p>
+<div class="highlight"><pre><span></span><code># Server: /etc/ssh/sshd_config
+TrustedUserCAKeys /etc/ssh/user_ca.pub
+AuthorizedPrincipalsFile /etc/ssh/auth_principals/%u
+RevokedKeys /etc/ssh/revoked.krl
+HostCertificate /etc/ssh/ssh_host_ecdsa_p384_key-cert.pub
+
+# Client: ~/.ssh/known_hosts
+@cert-authority example.com ecdsa-sha2-nistp384 &lt;base64-ca-public-key&gt;
+</code></pre></div>
+<h3 id="revoke-certificates">Revoke certificates<a class="headerlink" href="#revoke-certificates" title="Permanent link">&para;</a></h3>
+<p>Use a KRL. In <code>ssh-keygen</code>, use <code>-k</code> to create a KRL and <code>-k -u</code> to update a staging copy. To revoke a certificate by serial number or key ID, specify its CA public key with <code>-s</code> and supply a file with a <code>serial:</code> or <code>id:</code> entry. Distribute the KRL through <code>RevokedKeys</code> on servers and <code>RevokedHostKeys</code> on clients. Replace the configured file atomically. If it is unreadable, server public-key authentication fails for all users, or client host authentication fails for all hosts. Keep lifetimes short to limit how long a certificate can be used if revocation distribution fails. <a href="https://man.openbsd.org/ssh-keygen#KEY_REVOCATION_LISTS">KRL manual</a>, <a href="https://man.openbsd.org/sshd_config#RevokedKeys">server revocation setting</a>, <a href="https://man.openbsd.org/ssh_config#RevokedHostKeys">client revocation setting</a>.</p>
+<h3 id="verify_3">Verify<a class="headerlink" href="#verify_3" title="Permanent link">&para;</a></h3>
+<p>Inspect the certificate's principals, validity, serial, and extensions. Query the certificate itself to verify a serial-based revocation. Query the public key to check whether the underlying key was revoked.</p>
+<div class="highlight"><pre><span></span><code>ssh-keygen -L -f user-cert.pub
+ssh-keygen -Q -f krl user-cert.pub
+ssh-keygen -Q -f krl user.pub
+</code></pre></div>
+<h2 id="hardening">Hardening<a class="headerlink" href="#hardening" title="Permanent link">&para;</a></h2>
+<h3 id="server">Server<a class="headerlink" href="#server" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Before disabling password or root login or enabling <code>AllowGroups</code>, verify a key-based login in a new session as a non-root user in an allowed group. Keep the existing session open until the new settings work.</li>
+<li>Allow only key-based login. Set <code>PasswordAuthentication no</code> and <code>KbdInteractiveAuthentication no</code> on both the server and client. On the server, pluggable authentication modules (PAM) can still prompt for an account password through keyboard-interactive authentication. Disable both methods to enforce key-only login. <a href="https://man.openbsd.org/sshd_config#KbdInteractiveAuthentication">Server configuration manual</a>.</li>
+<li>Set <code>AuthenticationMethods publickey</code> so that no other method is offered.</li>
+<li>Disable direct root login with <code>PermitRootLogin no</code>. The default is <code>prohibit-password</code>, which still allows root to log in with a key.</li>
+<li>Limit who can log in with <code>AllowUsers</code> or <code>AllowGroups</code>. For example, before setting <code>AllowGroups ssh-users</code>, create the group and add your account. If the group is missing or empty, no one can log in.</li>
+<li>Set <code>LogLevel VERBOSE</code> for more detailed server logs. <a href="https://man.openbsd.org/sshd_config#LogLevel">Server log levels</a>.</li>
+<li>Forwarding: if nobody needs it, set <code>DisableForwarding yes</code>. It turns off X11, agent, TCP and Unix-socket forwarding in one setting. TCP and agent forwarding are allowed by default, and the tested Debian package sets <code>X11Forwarding yes</code> in its default configuration. Keep <code>PermitTunnel no</code> (the default) to disable tunnel device forwarding separately. This option is allowed in <code>Match</code>. Before OpenSSH 10.0, <code>DisableForwarding</code> failed to disable X11 and agent forwarding, so also set <code>X11Forwarding no</code> and <code>AllowAgentForwarding no</code> unless your distribution backported the fix. <a href="https://www.openssh.org/txt/release-10.0">OpenSSH 10.0 release notes</a>.</li>
+<li>For restricted accounts, limit shell access as well. Users with a shell can run their own forwarders.</li>
+<li>Check what is in effect with <code>sudo sshd -T</code>, because a drop-in file in <code>/etc/ssh/sshd_config.d/</code> can override the main file.</li>
+</ul>
+<h3 id="agent-forwarding">Agent forwarding<a class="headerlink" href="#agent-forwarding" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Keep <code>ForwardAgent no</code> (the default). Anyone who can access the forwarded agent socket on the remote host can use the loaded identities, subject to confirmation and destination constraints.</li>
+<li>Use <code>ProxyJump</code> to reach a host through a jump host. The jump host forwards the TCP connection, and your client handles target authentication locally. <a href="https://man.openbsd.org/ssh#J">SSH client manual</a>.</li>
+<li>If you automatically add file-based keys to your agent, use <code>AddKeysToAgent confirm</code> to require approval for each use. Add a lifetime, as in <code>AddKeysToAgent confirm 1h</code>, to remove the key after that interval. <a href="https://man.openbsd.org/ssh_config#AddKeysToAgent">Client configuration manual</a>.</li>
+</ul>
+<h3 id="port-and-x11-forwarding">Port and X11 forwarding<a class="headerlink" href="#port-and-x11-forwarding" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Keep <code>GatewayPorts no</code> (the default) on the server to restrict remote TCP listeners to loopback. The client setting of the same name defaults to <code>no</code> for local listeners.</li>
+<li>If forwarding is needed for some users, limit it per user in a <code>Match</code> block. <code>PermitOpen host:port</code> limits where TCP forwardings may connect, <code>PermitListen</code> limits where remote forwardings may listen, and <code>none</code> for either prohibits all of that kind. <code>DisableForwarding</code> is also allowed in <code>Match</code>.</li>
+<li>Close idle forwarded TCP channels with <code>ChannelTimeout direct-tcpip=5m forwarded-tcpip=5m</code>. This closes the idle channels. The client can still open another forwarding channel.</li>
+<li>Set <code>Compression no</code> on the server and client unless you need it. The <a href="https://man.openbsd.org/sshd_config#Compression">server configuration manual</a> recommends keeping compression off when trusted and untrusted traffic share a connection because compression can reveal information about session contents. The server default is <code>yes</code> after authentication, and the client default is <code>no</code>. OpenSSH 10.6 disabled LZ77 dictionary compression to mitigate leaks between channels sharing a connection. Set <code>Compression</code> globally outside <code>Match</code> blocks on the server. <a href="https://www.openssh.org/txt/release-10.6">OpenSSH 10.6 release notes</a>.</li>
+<li>Keep <code>ForwardX11 no</code> on the client (the default). Debian sets <code>ForwardX11Trusted yes</code>. If you need X11 forwarding, set <code>ForwardX11Trusted no</code> to limit remote applications' access to the local display. This is the upstream default. <a href="https://man.openbsd.org/ssh_config#ForwardX11Trusted">Client configuration manual</a>.</li>
+</ul>
+<h3 id="verify_4">Verify<a class="headerlink" href="#verify_4" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Client's effective settings for a host: <code>ssh -G host.example.com</code></li>
+<li>Server's effective settings: <code>sudo sshd -T</code></li>
+<li>Test a configuration file before using it: <code>sudo sshd -t</code></li>
+</ul>
+<h2 id="key-lifecycle">Key Lifecycle<a class="headerlink" href="#key-lifecycle" title="Permanent link">&para;</a></h2>
+<h3 id="rotate-keys">Rotate keys<a class="headerlink" href="#rotate-keys" title="Permanent link">&para;</a></h3>
+<p>Generate a new hardware-backed key, enroll it, and test a new login with it. Revoke the old key after the test succeeds. Give each existing-key exception a named owner and an expiry date. Review it on that date and remove it when the replacement works.</p>
+<h3 id="audit-access">Audit access<a class="headerlink" href="#audit-access" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Check each path in <code>AuthorizedKeysFile</code>. The 10.6p2 defaults are <code>~/.ssh/authorized_keys</code> and <code>~/.ssh/authorized_keys2</code>. List fingerprints from each file, for example with <code>ssh-keygen -l -f ~/.ssh/authorized_keys</code>, and check which account and owner still need each key. <a href="https://man.openbsd.org/sshd_config#AuthorizedKeysFile">Authorized key paths</a>, <a href="https://man.openbsd.org/ssh-keygen#l">fingerprint command</a>.</li>
+<li>Apply per-entry limits where you keep plain keys. Use <code>restrict</code> to turn off forwarding, terminal allocation, and user startup scripts for keys that do not need them. It leaves command execution available. For single-purpose keys, also use <code>command=</code> or another forced-command mechanism. Use <code>from=</code> to limit where a key can be used when the source address is predictable. Prefer short-lived certificates to long-lived per-key entries where you can operate a CA. <a href="https://man.openbsd.org/sshd#AUTHORIZED_KEYS_FILE_FORMAT">Authorized keys format</a>.</li>
+<li>Use distinct certificate key IDs to tie issuance records to authentication events. sshd logs the certificate ID when the certificate is used for authentication. Check your deployment's log output before relying on a specific fingerprint or log format. <a href="https://man.openbsd.org/ssh-keygen#CERTIFICATES">Certificate key IDs</a>, <a href="https://man.openbsd.org/sshd_config#LogLevel">server logging</a>.</li>
+</ul>
+<h3 id="offboard-users">Offboard users<a class="headerlink" href="#offboard-users" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Revoke the outgoing user's key or certificate in the KRL. Check for other issued certificates that are still within their validity periods and revoke those too.</li>
+<li>Remove the user's <code>authorized_keys</code> and certificate principal entries from the applicable files.</li>
+<li>Confirm the replacement KRL was deployed atomically, is readable by the verifier, and reports the intended keys and certificates as revoked.</li>
+<li>Revoking credentials leaves existing sessions, multiplexed connections, and forwarding channels open. End the user's active sessions and connections as appropriate. <a href="https://man.openbsd.org/sshd_config#RevokedKeys">Revoked keys</a>, <a href="https://man.openbsd.org/ssh_config#ControlMaster">connection sharing</a>.</li>
+</ul>
+<h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://www.rfc-editor.org/rfc/rfc10042.html#section-2.3.3">RFC 10042 (Informational), SSH hybrid key exchange with ML-KEM</a></li>
+<li>OpenSSH release notes for <a href="https://www.openssh.org/txt/release-9.9">9.9</a>, <a href="https://www.openssh.org/txt/release-10.0">10.0</a>, <a href="https://www.openssh.org/txt/release-10.1">10.1</a>, and <a href="https://www.openssh.org/txt/release-10.6p2">10.6p2</a></li>
+<li>OpenSSH manuals for <a href="https://man.openbsd.org/ssh">ssh</a>, <a href="https://man.openbsd.org/sshd">sshd</a>, <a href="https://man.openbsd.org/ssh_config">ssh_config</a>, <a href="https://man.openbsd.org/sshd_config">sshd_config</a>, and <a href="https://man.openbsd.org/ssh-keygen">ssh-keygen</a></li>
+<li><a href="Post_Quantum_Cryptography_Cheat_Sheet.html">Post-Quantum Cryptography Cheat Sheet</a></li>
+</ul>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      ©Copyright <script>document.write(new Date().getFullYear())</script> - Cheat Sheets Series Team - This work is licensed under <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">Creative Commons Attribution-ShareAlike 4.0 International</a>.
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.expand"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
