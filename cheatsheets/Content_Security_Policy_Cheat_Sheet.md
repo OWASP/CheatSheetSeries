@@ -306,13 +306,13 @@ The most basic policy assumes:
 - There are no form-submissions to external websites.
 
 ```text
-Content-Security-Policy: default-src 'self'; frame-ancestors 'self'; form-action 'self';
+Content-Security-Policy: default-src 'self'; frame-ancestors 'self'; form-action 'self';
 ```
 
 To tighten further, one can apply the following:
 
 ```text
-Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; frame-ancestors 'self'; form-action 'self';
+Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; frame-ancestors 'self'; form-action 'self';
 ```
 
 This policy allows images, scripts, AJAX, and CSS from the same origin and does not allow any other resources to load (e.g., object, frame, media, etc.).
@@ -328,11 +328,11 @@ Content-Security-Policy: upgrade-insecure-requests;
 ### Preventing framing attacks (clickjacking, cross-site leaks)
 
 - To prevent all framing of your content use:
-    - `Content-Security-Policy: frame-ancestors 'none';`
+    - `Content-Security-Policy: frame-ancestors 'none';`
 - To allow for the site itself, use:
-    - `Content-Security-Policy: frame-ancestors 'self';`
+    - `Content-Security-Policy: frame-ancestors 'self';`
 - To allow for trusted domain, do the following:
-    - `Content-Security-Policy: frame-ancestors trusted.com;`
+    - `Content-Security-Policy: frame-ancestors trusted.com;`
 
 ### Refactoring inline code
 
@@ -362,7 +362,7 @@ The inline code restriction also applies to `inline event handlers`, so that the
 This should be replaced by `addEventListener` calls:
 
 ```javascript
-document.getElementById("button1").addEventListener('click', doSomething);
+document.getElementById("button1").addEventListener('click', doSomething);
 ```
 
 ## References
