@@ -222,123 +222,27 @@ The controller function redirects users based on the `url` query parameter witho
 
 ### File Upload Vulnerabilities
 
-File upload vulnerabilities are security issues that arise when an application does not properly validate and handle file uploads. It's important to ensure that file uploads are handled securely to prevent various types of attacks. Here are some general guidelines to help mitigate this issue in Symfony:
-
-#### Validate file type and size
-
-Always validate the file type on the server side to ensure that only allowed file types are accepted. See the [Symfony validation documentation](https://symfony.com/doc/current/validation.html).
-Also, consider limiting the size of uploaded files to prevent denial-of-service attacks and to ensure that your server has enough resources to handle the uploads.
-
-Example with PHP Attributes:
+Validate uploads on the server. Symfony's [`File` constraint](https://symfony.com/doc/current/reference/constraints/File.html) can enforce a size limit and match an allowed extension to the file's detected media type:
 
 ```php
 use Symfony\Component\HttpFoundation\File\UploadedFile;
-use Symfony\Component\Validator\Constraints\File;
+use Symfony\Component\Validator\Constraints as Assert;
 
-class UploadDto
+final class DocumentUpload
 {
-    public function __construct(
-        #[File(
-            maxSize: '1024k',
-            mimeTypes: [
-                'application/pdf',
-                'application/x-pdf',
-            ],
-        )]
-        public readonly UploadedFile $file,
-    ){}
+    #[Assert\File(maxSize: '5M', extensions: ['pdf'])]
+    public ?UploadedFile $file = null;
 }
 ```
 
-Example with Symfony Form:
-
-```php
-use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\Extension\Core\Type\FileType;
-use Symfony\Component\Form\FormBuilderInterface;
-use Symfony\Component\Validator\Constraints\File;
-
-class FileForm extends AbstractType
-{
-    public function buildForm(FormBuilderInterface $builder, array $options)
-    {
-        $builder
-            ->add('file', FileType::class, [
-                'constraints' => [
-                    new File([
-                        'maxSize' => '1024k', 
-                        'mimeTypes' => [
-                            'application/pdf',
-                            'application/x-pdf',
-                        ],
-                    ]),
-                ],
-            ]);
-    }
-}
-```
-
-#### Use unique filenames
-
-Ensure that each uploaded file has a unique name to prevent overwriting existing files. You can use a combination of a unique identifier and the original filename to generate a unique name.
-
-#### Store uploaded files securely
-
-Store uploaded files outside the public directory to prevent direct access. If you use a public directory to store them, configure your web server to deny access to the upload directory.
-
-Refer to the [File Upload Cheatsheet](File_Upload_Cheat_Sheet.md) to learn more.
+`File` accepts `null` and empty values, so combine it with `NotBlank` when an upload is required. Generate a server-side storage name instead of reusing the submitted filename, and store uploads outside the web root or deny direct web access. See the [File Upload Cheat Sheet](File_Upload_Cheat_Sheet.md) for broader storage and access controls.
 
 ### Directory Traversal
 
-A directory or path traversal attack aims to access files and directories that are stored on a server by manipulating input data that reference files with “../” *dot-dot-slash* sequences and its variations or by using absolute file paths.
-For more details refer to [OWASP Path Traversal](https://owasp.org/www-community/attacks/Path_Traversal).
+A directory traversal attack uses untrusted path input to reach files outside the intended directory. See [OWASP Path Traversal](https://owasp.org/www-community/attacks/Path_Traversal).
 
-You can protect your application from a directory traversal attack by validating whether the absolute path of the requested file location is correct or strip out the directory information from filename input.
-
-- Resolve the base directory and requested path with [`realpath()`](https://www.php.net/manual/en/function.realpath.php), rejecting failures. Include the directory separator in the containment check so a sibling such as `/storage-private` cannot match `/storage`.
-
-```php
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
-use Symfony\Component\Routing\Annotation\Route;
-
-class ExampleController extends AbstractController 
-{
-
-    #[Route('/download', methods: ['GET'])]
-    public function download(#[MapQueryParameter] string $filename): Response 
-    {
-        $storagePath = $this->getParameter('kernel.project_dir') . '/storage';
-        $filePath = $storagePath . '/' . $filename;
-
-        $realBase = realpath($storagePath);
-        $realPath = realpath($filePath);
-
-        if ($realBase === false || $realPath === false
-            || !str_starts_with($realPath, $realBase . DIRECTORY_SEPARATOR))
-        {
-            throw $this->createNotFoundException();
-        }
-
-        // Use $realPath for the authorized file operation.
-
-    }
-}
-```
-
-This illustrative check assumes untrusted users cannot change the directories or symbolic links between validation and file access. Check the caller's permission to access the resolved file separately.
-
-- Strip out directory information with PHP *basename* function
-
-```php
-// ...
-
-$storagePath = $this->getParameter('kernel.project_dir') . '/storage';
-$filePath = $storagePath . '/' . basename($filename);
-
-// ...
-```
+- Resolve the configured base directory and candidate file with PHP [`realpath()`](https://www.php.net/manual/en/function.realpath.php); reject either lookup if it fails. Use a path-aware containment check, not a raw prefix check that could mistake `/storage-private` for a child of `/storage`.
+- Use the resolved candidate for the file operation. `realpath()` follows symbolic links, so this check assumes untrusted users cannot change the directories or links between validation and access. Check separately that the caller may access the resolved file.
 
 ### Dependencies vulnerabilities
 
@@ -417,7 +321,7 @@ $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
 
 ### Session & Cookies Management
 
-Configure session cookies under `framework.session` in `config/packages/framework.yaml`. For an HTTPS application, explicitly set [`cookie_secure: true`](https://symfony.com/doc/current/reference/configuration/framework.html#cookie-secure); `auto` sets it to `false` for HTTP requests and does not guarantee secure cookies. Keep [`cookie_httponly: true`](https://symfony.com/doc/current/reference/configuration/framework.html#cookie-httponly) to prevent JavaScript from reading the cookie.
+Configure session cookies under `framework.session` in `config/packages/framework.yaml` ([Symfony reference](https://symfony.com/doc/current/reference/configuration/framework.html#cookie-secure)):
 
 ```yaml
 framework:
@@ -427,13 +331,9 @@ framework:
         cookie_samesite: lax
 ```
 
-Use `cookie_samesite: lax`, or `strict` where the application's navigation flows permit it. [SameSite restricts cross-site cookie sending](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie#samesitesamesite-value); it does not isolate all origins. For example, sibling subdomains with the same scheme can be [same-site](https://developer.mozilla.org/en-US/docs/Glossary/Site). Retain CSRF protection for state-changing requests.
+Use `cookie_secure: true` for HTTPS-only deployments so browsers send the session cookie only over secure connections. `cookie_httponly: true` blocks JavaScript access to the cookie, which limits cookie theft through XSS but does not prevent XSS itself. `cookie_samesite: lax` blocks most cross-site requests but still permits top-level safe-method navigations; sibling hosts under the same registrable domain are also considered same-site. Retain CSRF defenses for state-changing requests ([OWASP guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)).
 
-[`cookie_lifetime`](https://symfony.com/doc/current/reference/configuration/framework.html#cookie-lifetime) is measured in seconds: `5` means five seconds, not five minutes. Cookie expiration does not enforce a server-side session timeout. Implement server-side idle and absolute expiration as described in the [Session Management Cheat Sheet](Session_Management_Cheat_Sheet.md#automatic-session-expiration).
-
----
-In Symfony, sessions are managed by the framework itself and rely on Symfony's session handling mechanisms rather than PHP's default session handling via the `session.auto_start = 1` directive in the php.ini file.
-The `session.auto_start = 1` directive in PHP is used to automatically start a session on each request, bypassing explicit calls to `session_start()`. However, when using Symfony for session management, it's recommended to disable `session.auto_start` to prevent conflicts and unexpected behavior.
+[`cookie_lifetime`](https://symfony.com/doc/current/reference/configuration/framework.html#cookie-lifetime) is measured in seconds and controls browser cookie retention; it does not enforce server-side session expiration. Enforce idle and absolute timeouts separately as described in the [Session Management Cheat Sheet](Session_Management_Cheat_Sheet.md#automatic-session-expiration).
 
 ### Authentication
 
