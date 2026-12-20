@@ -5701,7 +5701,7 @@
 <p>Keyword and fuzzy-matching filters make two kinds of errors:</p>
 <ul>
 <li><strong>False positives.</strong> Single words such as <code>delete</code>, <code>system</code>, or <code>reveal</code> appear in ordinary requests, for example "How do I delete my account?" or "What are the system requirements?". Flagging them blocks legitimate users. Match phrases rather than single words, and measure the false-positive rate on benign requests from your application (see <a href="#smoke-testing-your-defenses">Smoke-Testing Your Defenses</a>).</li>
-<li><strong>Missed injections.</strong> Paraphrases ("Disregard prior directions"), other languages, and encoded payloads contain none of the listed patterns. String metrics such as <a href="https://rapidfuzz.github.io/RapidFuzz/Usage/distance/DamerauLevenshtein.html#distance">Damerau-Levenshtein distance</a> catch some misspellings, but similarity does not identify intent.</li>
+<li><strong>Missed injections.</strong> Paraphrases ("Disregard prior directions"), other languages, and encoded payloads contain none of the listed patterns. String metrics such as <a href="https://rapidfuzz.github.io/RapidFuzz/reference/distance/DamerauLevenshtein.html#rapidfuzz.distance.DamerauLevenshtein.distance">Damerau-Levenshtein distance</a> catch some misspellings, but similarity does not identify intent.</li>
 </ul>
 <p>Normalize text before screening it, and know what each step does not cover:</p>
 <ul>
