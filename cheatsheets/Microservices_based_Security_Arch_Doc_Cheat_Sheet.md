@@ -128,7 +128,7 @@ Collect information on the parameters listed below related to each "asset-to-sto
 
 ### Create a graphical presentation of application architecture
 
-It is advisable to create graphical presentation of application architecture (building blocks and relations defined above) in form of services call graph or data flow diagram. In order to do that one can use special software tools (e.g. Enterprise Architect) or [DOT language](https://en.wikipedia.org/wiki/DOT_%28graph_description_language%29). See example of using DOT language [here](https://gist.github.com/vladgolubev/80c5523336ddec3859c0e90d9a070882).
+Draw a service call graph or data flow diagram using the services, data stores, and message queues you identified above. Mark trust boundaries and label the data that crosses them. The [Graphviz example with DOT source](https://graphviz.org/Gallery/directed/cluster.html) shows how to group nodes and draw connections between groups.
 
 ### Use collected information in secure software development practices
 
