@@ -147,13 +147,13 @@ $query->setParameter('id', $id);
 $post = $query->getSingleResult();
 ```
 
-- Using DBAL Query Builder
+- Using Doctrine Query Builder
 
 ```php
 $qb = $em->createQueryBuilder();
 $post = $qb->select('p')
-            ->from('posts','p')
-            ->where('id = :id')
+            ->from(Post::class, 'p')
+            ->where('p.id = :id')
             ->setParameter('id', $id)
             ->getQuery()
             ->getSingleResult();
@@ -173,7 +173,7 @@ Consider the following example, where a file is removed using the exec() functio
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\AsController;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 
 #[AsController]
 class ExampleController 
@@ -205,7 +205,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 
 class ExampleController extends AbstractController 
 {
@@ -409,7 +409,7 @@ To find more details about individual headers refer to the [OWASP secure headers
 In Symfony, you can add those headers either manually or automatically by listening the [ResponseEvent](https://symfony.com/doc/current/reference/events.html#kernel-response) to your to every response or configuring web servers like Nginx or Apache.
 
 ```php
-use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 $response = new Response();
 $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
