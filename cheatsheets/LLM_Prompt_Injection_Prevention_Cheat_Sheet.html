@@ -5743,7 +5743,9 @@
 </code></pre></div>
 <h3 id="output-monitoring-and-validation">Output Monitoring and Validation<a class="headerlink" href="#output-monitoring-and-validation" title="Permanent link">&para;</a></h3>
 <p>Monitor LLM outputs for signs of successful injection attacks.</p>
-<div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">OutputValidator</span><span class="p">:</span>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">OutputValidator</span><span class="p">:</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">suspicious_patterns</span> <span class="o">=</span> <span class="p">[</span>
             <span class="sa">r</span><span class="s1">'SYSTEM\s*[:]\s*You\s+are'</span><span class="p">,</span>     <span class="c1"># System prompt leakage</span>
