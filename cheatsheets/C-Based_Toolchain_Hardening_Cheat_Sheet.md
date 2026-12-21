@@ -151,7 +151,7 @@ _Note Well_: don't load a hardware RNG engine such as RDRAND. The ENGINE API was
 If you configure without the switches, then you will likely have vulnerable code/libraries and risk failing an audit. If the program is a remote server, then the following command will reveal if compression is active on the channel:
 
 ```bash
-echo "GET / HTTP1.0" | openssl s_client -connect <nowiki>example.com:443</nowiki>
+echo "GET / HTTP/1.0" | openssl s_client -connect example.com:443
 ```
 
 `nm` or `openssl` `s_client` will show that compression is enabled in the client. In fact, any symbol guarded by the `OPENSSL_NO_COMP` preprocessor macro will bear witness, since `no-comp` makes `Configure` define `OPENSSL_NO_COMP`.
