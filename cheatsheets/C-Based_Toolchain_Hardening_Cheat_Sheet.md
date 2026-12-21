@@ -146,7 +146,7 @@ Another example is including OpenSSL. You know (1) [SSLv2 is insecure](https://w
 
 Configure options take the form `no-<feature>` without a leading dash; arguments that start with `-` are passed to the compiler instead. See the build options in OpenSSL's [INSTALL.md](https://github.com/openssl/openssl/blob/master/INSTALL.md) for the current list.
 
-_Note Well_: you might want engines, especially on Ivy Bridge microarchitectures (3rd generation Intel Core i5 and i7 processors). To have OpenSSL use the processor's random number generator (via the `rdrand` instruction), you will need to call OpenSSL's `ENGINE_load_rdrand()` function and then `ENGINE_set_default` with `ENGINE_METHOD_RAND`. See [OpenSSL's Random Numbers](https://wiki.openssl.org/index.php/Random_Numbers) for details.
+_Note Well_: don't load a hardware RNG engine such as RDRAND. The ENGINE API was deprecated in OpenSSL 3.0 and [removed in OpenSSL 4.0](https://openssl-library.org/post/2025-12-18-remove-engines/). By default, OpenSSL seeds its random number generator from a trusted operating system entropy source (see `--with-rand-seed` in [INSTALL.md](https://github.com/openssl/openssl/blob/master/INSTALL.md)), so applications should call `RAND_bytes()`.
 
 If you configure without the switches, then you will likely have vulnerable code/libraries and risk failing an audit. If the program is a remote server, then the following command will reveal if compression is active on the channel:
 
