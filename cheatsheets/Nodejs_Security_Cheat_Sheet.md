@@ -172,7 +172,7 @@ Authorization prevents users from acting outside of their intended permissions. 
 
 ### Permissions
 
-Starting with Node.js v20, a Permission Model is available to restrict application privileges. As of Node.js v23.5.0, the model is considered stable and can be enabled using the `--permission` flag (earlier versions require `--experimental-permission`).
+Starting with Node.js v20, a Permission Model is available to restrict application privileges. As of Node.js v23.5.0 and v22.13.0, the model is considered stable and can be enabled using the `--permission` flag (earlier versions require `--experimental-permission`).
 
 #### Usage
 
@@ -188,7 +188,7 @@ Use only `--permission` to restrict all permissions by default:
 node --permission index.js
 ```
 
-Use `--allow‑fs‑read` to specify which files or directories Node.js is allowed to read. This is especially useful to prevent Local File Inclusion (LFI) vulnerabilities:
+Use `--allow-fs-read` to specify which files or directories Node.js is allowed to read. This is especially useful to prevent Local File Inclusion (LFI) vulnerabilities:
 
 ```bash
 node --permission --allow-fs-read=/uploads/ index.js
