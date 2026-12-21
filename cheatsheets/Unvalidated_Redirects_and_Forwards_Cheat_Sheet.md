@@ -20,8 +20,8 @@ PHP
 
 ```php
 <?php
-/* Redirect browser */
-header("Location: http://www.mysite.com");
+/* Redirect browser */
+header("Location: http://www.mysite.com");
 /* Exit to prevent the rest of the code from executing */
 exit;
 ?>
@@ -36,7 +36,7 @@ Response.Redirect("~/folder/Login.aspx")
 Rails
 
 ```ruby
-redirect_to login_path
+redirect_to login_path
 ```
 
 Rust actix web
@@ -64,21 +64,21 @@ response.sendRedirect(request.getParameter("url"));
 The following PHP code obtains a URL from the query string (via the parameter named `url`) and then redirects the user to that URL. Additionally, the PHP code after this `header()` function will continue to execute, so if the user configures their browser to ignore the redirect, they may be able to access the rest of the page.
 
 ```php
-$redirect_url = $_GET['url'];
-header("Location: " . $redirect_url);
+$redirect_url = $_GET['url'];
+header("Location: " . $redirect_url);
 ```
 
 A similar example of C\# .NET Vulnerable Code:
 
 ```csharp
-string url = request.QueryString["url"];
+string url = request.QueryString["url"];
 Response.Redirect(url);
 ```
 
 And in Rails:
 
 ```ruby
-redirect_to params[:url]
+redirect_to params[:url]
 ```
 
 Rust actix web
