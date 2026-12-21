@@ -191,7 +191,7 @@ user.massAssign(req.body);
 
 /** Static massUpdate method **/
 var input = { userid: 'bhelx', isAdmin: 'true' };
-User.update({ '_id': someId }, { $set: User.massUpdate(input) }, console.log);
+User.updateOne({ '_id': someId }, { $set: User.massUpdate(input) }).then(console.log);
 ```
 
 Take a look [here](https://www.npmjs.com/package/mongoose-mass-assign) for the documentation.
