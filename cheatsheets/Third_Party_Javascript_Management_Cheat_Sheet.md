@@ -71,12 +71,12 @@ There are three basic deployment mechanisms for **tags**. These mechanisms can b
 This is where the vendor provides the host with the JavaScript and the host puts it on the host page. To be secure the host company must review the code for any vulnerabilities like [XSS attacks](https://owasp.org/www-community/attacks/xss/) or malicious actions such as sending sensitive data from the DOM to a malicious site. This is often difficult because the JavaScript is commonly obfuscated.
 
 ```html
-<!-- Some host, e.g. foobar.com, HTML code here -->
+<!-- Some host, e.g. foobar.com, HTML code here -->
 <html>
 <head></head>
     <body>
         ...
-        <script type="text/javascript">/* 3rd party vendor javascript here */</script>
+        <script type="text/javascript">/* 3rd party vendor javascript here */</script>
     </body>
 </html>
 ```
@@ -86,14 +86,14 @@ This is where the vendor provides the host with the JavaScript and the host puts
 This is where one or a few lines of code on the host page each request a JavaScript file or URL directly from the vendor site. When the host page is being created, the developer includes the lines of code provided by the vendor that will request the vendor JavaScript. Each time the page is accessed the requests are made to the vendor site for the JavaScript, which then executes on the user browser.
 
 ```html
-<!-- Some host, e.g. foobar.com, HTML code here -->
+<!-- Some host, e.g. foobar.com, HTML code here -->
 <html>
     <head></head>
     <body>
         ...
-        <!-- 3rd party vendor javascript -->
-        <script src="https://analytics.vendor.com/v1.1/script.js"></script>
-        <!-- /3rd party vendor javascript -->
+        <!-- 3rd party vendor javascript -->
+        <script src="https://analytics.vendor.com/v1.1/script.js"></script>
+        <!-- /3rd party vendor javascript -->
     </body>
 </html>
 ```
@@ -114,24 +114,24 @@ The tag manager developer user interface will generate code that does what the m
 Similar to java frameworks that provide functions and global data to the developer, the container JavaScript executes on the browser and lets the business user use the tag manager developer user interface to specify high level functionality without needing to know JavaScript.
 
 ```html
-<!-- Some host, e.g. foobar.com, HTML code here -->
- <html>
-   <head></head>
-     <body>
-       ...
-       <!-- Tag Manager -->
-       <script>(function(w, d, s, l, i){
-         w[l] = w[l] || [];
-         w[l].push({'tm.start':new Date().getTime(), event:'tm.js'});
-         var f = d.getElementsByTagName(s)[0],
-         j = d.createElement(s),
-         dl = l != 'dataLayer' ? '&l=' + l : '';
-         j.async=true;
-         j.src='https://tagmanager.com/tm.js?id=' + i + dl;
-         f.parentNode.insertBefore(j, f);
-       })(window, document, 'script', 'dataLayer', 'TM-FOOBARID');</script>
-       <!-- /Tag Manager -->
-   </body>
+<!-- Some host, e.g. foobar.com, HTML code here -->
+ <html>
+   <head></head>
+     <body>
+       ...
+       <!-- Tag Manager -->
+       <script>(function(w, d, s, l, i){
+         w[l] = w[l] || [];
+         w[l].push({'tm.start':new Date().getTime(), event:'tm.js'});
+         var f = d.getElementsByTagName(s)[0],
+         j = d.createElement(s),
+         dl = l != 'dataLayer' ? '&l=' + l : '';
+         j.async=true;
+         j.src='https://tagmanager.com/tm.js?id=' + i + dl;
+         f.parentNode.insertBefore(j, f);
+       })(window, document, 'script', 'dataLayer', 'TM-FOOBARID');</script>
+       <!-- /Tag Manager -->
+   </body>
 </html>
 ```
 
@@ -207,9 +207,9 @@ Both of these tools can be used by sites to sandbox/clean DOM data.
 [Subresource Integrity](https://www.w3.org/TR/SRI/) will ensure that only the code that has been reviewed is executed. The developer generates integrity metadata for the vendor JavaScript, and adds it to the script element like this:
 
 ```javascript
-<script src="https://analytics.vendor.com/v1.1/script.js"
-   integrity="sha384-MBO5IDfYaE6c6Aao94oZrIOiC7CGiSNE64QUbHNPhzk8Xhm0djE6QqTpL0HzTUxk"
-   crossorigin="anonymous">
+<script src="https://analytics.vendor.com/v1.1/script.js"
+   integrity="sha384-MBO5IDfYaE6c6Aao94oZrIOiC7CGiSNE64QUbHNPhzk8Xhm0djE6QqTpL0HzTUxk"
+   crossorigin="anonymous">
 </script>
 ```
 
@@ -239,40 +239,40 @@ Also, iframes can be secured with the iframe [sandbox attribute](https://web.dev
 For high risk applications, consider the use of [Content Security Policy (CSP)](https://www.w3.org/TR/CSP2/) in addition to iframe sandboxing. CSP makes hardening against XSS even stronger.
 
 ```html
-<!-- Some host, e.g. somehost.com, HTML code here -->
- <html>
-   <head></head>
-     <body>
-       ...
-       <!-- Include iframe with 3rd party vendor javascript -->
-       <iframe
+<!-- Some host, e.g. somehost.com, HTML code here -->
+ <html>
+   <head></head>
+     <body>
+       ...
+       <!-- Include iframe with 3rd party vendor javascript -->
+       <iframe
        src="https://somehost-static.net/analytics.html"
-       sandbox="allow-same-origin allow-scripts">
+       sandbox="allow-same-origin allow-scripts">
        </iframe>
-   </body>
- </html>
+   </body>
+ </html>
 
-<!-- somehost-static.net/analytics.html -->
- <html>
-   <head></head>
-     <body>
-       ...
-       <script>
-       window.addEventListener("message", receiveMessage, false);
-       function receiveMessage(event) {
-         if (event.origin !== "https://somehost.com") {
-           return;
-         } else {
-         // Make some DOM here and initialize other
-        //data required for 3rd party code
-         }
-       }
-       </script>
-       <!-- 3rd party vendor javascript -->
-       <script src="https://analytics.vendor.com/v1.1/script.js"></script>
-       <!-- /3rd party vendor javascript -->
-   </body>
- </html>
+<!-- somehost-static.net/analytics.html -->
+ <html>
+   <head></head>
+     <body>
+       ...
+       <script>
+       window.addEventListener("message", receiveMessage, false);
+       function receiveMessage(event) {
+         if (event.origin !== "https://somehost.com") {
+           return;
+         } else {
+         // Make some DOM here and initialize other
+        //data required for 3rd party code
+         }
+       }
+       </script>
+       <!-- 3rd party vendor javascript -->
+       <script src="https://analytics.vendor.com/v1.1/script.js"></script>
+       <!-- /3rd party vendor javascript -->
+   </body>
+ </html>
 ```
 
 ### Virtual iframe Containment
