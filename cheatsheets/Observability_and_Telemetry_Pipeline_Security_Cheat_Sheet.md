@@ -2,7 +2,7 @@
 
 ## Introduction
 
-Most services now ship with tracing, metrics and profiling built in: [OpenTelemetry](https://opentelemetry.io/) SDKs and Collectors, Prometheus exporters, language debug endpoints and the agents and backends that receive all of it. This pipeline sees request metadata, internal topology and sometimes secrets, and it is often treated as internal tooling, so it gets less review than the application it observes. This cheat sheet covers securing that plumbing. For what to put in application logs, see the [Logging Cheat Sheet](Logging_Cheat_Sheet.md).
+Most services now ship with tracing, metrics and profiling built-in: [OpenTelemetry](https://opentelemetry.io/) SDKs and Collectors, Prometheus exporters, language debug endpoints and the agents and backends that receive all of it. This pipeline sees request metadata, internal topology and sometimes secrets, and it is often treated as internal tooling, so it gets less review than the application it observes. This cheat sheet covers securing that plumbing. For what to put in application logs, see the [Logging Cheat Sheet](Logging_Cheat_Sheet.md).
 
 ## Keep Sensitive Data Out of Telemetry
 
@@ -49,10 +49,10 @@ Services that accept requests from the internet receive `traceparent`, `tracesta
 
 ## Related Cheat Sheets
 
-- [Logging Cheat Sheet](Logging_Cheat_Sheet.md): what to record in application logs and how to protect them.
-- [Kubernetes Security Cheat Sheet](Kubernetes_Security_Cheat_Sheet.md): network policies and RBAC for Collector deployments.
-- [Microservices Security Cheat Sheet](Microservices_Security_Cheat_Sheet.md): service-to-service authentication, which also applies to telemetry traffic.
-- [Zero Trust Architecture Cheat Sheet](Zero_Trust_Architecture_Cheat_Sheet.md): treating internal networks as untrusted.
+- [Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html): what to record in application logs and how to protect them.
+- [Kubernetes Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Kubernetes_Security_Cheat_Sheet.html): network policies and RBAC for Collector deployments.
+- [Microservices Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Microservices_Security_Cheat_Sheet.html): service-to-service authentication, which also applies to telemetry traffic.
+- [Zero Trust Architecture Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Zero_Trust_Architecture_Cheat_Sheet.html): treating internal networks as untrusted.
 
 ## References
 
