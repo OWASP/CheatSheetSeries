@@ -5625,7 +5625,7 @@ For detailed information on input validation, please refer to <a href="https://c
 <h4 id="use-access-control-lists">Use access control lists<a class="headerlink" href="#use-access-control-lists" title="Permanent link">&para;</a></h4>
 <p>Authorization prevents users from acting outside of their intended permissions. In order to do so, users and their roles should be determined with consideration of the principle of least privilege. Each user role should only have access to the resources they must use. For your Node.js applications, you can use the <a href="https://www.npmjs.com/package/acl">acl</a> module to provide ACL (access control list) implementation. With this module, you can create roles and assign users to these roles.</p>
 <h3 id="permissions">Permissions<a class="headerlink" href="#permissions" title="Permanent link">&para;</a></h3>
-<p>Starting with Node.js v20, a Permission Model is available to restrict application privileges. As of Node.js v23.5.0, the model is considered stable and can be enabled using the <code>--permission</code> flag (earlier versions require <code>--experimental-permission</code>).</p>
+<p>Starting with Node.js v20, a Permission Model is available to restrict application privileges. As of Node.js v23.5.0 and v22.13.0, the model is considered stable and can be enabled using the <code>--permission</code> flag (earlier versions require <code>--experimental-permission</code>).</p>
 <h4 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code>node<span class="w"> </span>--permission<span class="w"> </span><span class="o">[</span>--allow-&lt;type&gt;<span class="o">=</span>...<span class="o">]</span><span class="w"> </span>app.js
 </code></pre></div>
@@ -5633,7 +5633,7 @@ For detailed information on input validation, please refer to <a href="https://c
 <p>Use only <code>--permission</code> to restrict all permissions by default:</p>
 <div class="highlight"><pre><span></span><code>node<span class="w"> </span>--permission<span class="w"> </span>index.js
 </code></pre></div>
-<p>Use <code>--allow‑fs‑read</code> to specify which files or directories Node.js is allowed to read. This is especially useful to prevent Local File Inclusion (LFI) vulnerabilities:</p>
+<p>Use <code>--allow-fs-read</code> to specify which files or directories Node.js is allowed to read. This is especially useful to prevent Local File Inclusion (LFI) vulnerabilities:</p>
 <div class="highlight"><pre><span></span><code>node<span class="w"> </span>--permission<span class="w"> </span>--allow-fs-read<span class="o">=</span>/uploads/<span class="w"> </span>index.js
 </code></pre></div>
 <p>Use <code>--allow-fs-write</code> to specify where Node.js is allowed to write files:</p>
