@@ -138,22 +138,21 @@ For Ubuntu, DMalloc is available from the package manager and can be installed w
 
 In addition, project level integration is an opportunity to harden third party libraries you chose to include. Because you chose to include them, you and your users are responsible for them. If you or your users endure a `SP800-53` audit, third party libraries will be in scope because the supply chain is included (specifically, item SA-12, Supply Chain Protection). The audits are not limited to those in the US Federal arena - financial institutions perform reviews, too. A perfect example of violating this guidance is [CVE-2012-1525](https://nvd.nist.gov/vuln/detail/CVE-2012-1525), which was due to [Adobe's inclusion of a defective Sablotron library](https://www.agarri.fr/blog/index.html).
 
-Another example is including OpenSSL. You know (1) [SSLv2 is insecure](https://www.schneier.com/academic/paperfiles/paper-ssl-revised.pdf), (2) [SSLv3 is insecure](https://blog.qualys.com/ssllabs/2014/10/15/ssl-3-is-dead-killed-by-the-poodle-attack), and (3) [compression is insecure](https://arstechnica.com/security/2012/09/crime-hijacks-https-sessions/) (among others). In addition, suppose you don't use hardware and engines, and only allow static linking. Given the knowledge and specifications, you would configure the OpenSSL library as follows:
+Another example is including OpenSSL. Because [compression is insecure](https://arstechnica.com/security/2012/09/crime-hijacks-https-sessions/) (CRIME), suppose you want to disable TLS compression, disallow dynamic shared object (DSO) loading, and build only static libraries. In OpenSSL's [`Configure`](https://github.com/openssl/openssl/blob/master/INSTALL.md) script, build options use the `no-<feature>` form without a leading dash (arguments with a single leading dash fall through to `CFLAGS`):
 
 ```bash
-$ Configure darwin64-x86_64-cc -no-hw -no-engine -no-comp -no-shared
-    -no-dso -no-ssl2 -no-ssl3 --openssldir=…
+./Configure darwin64-x86_64-cc no-comp no-shared no-dso --openssldir=…
 ```
 
-_Note Well_: you might want engines, especially on Ivy Bridge microarchitectures (3rd generation Intel Core i5 and i7 processors). To have OpenSSL use the processor's random number generator (via the `rdrand` instruction), you will need to call OpenSSL's `ENGINE_load_rdrand()` function and then `ENGINE_set_default` with `ENGINE_METHOD_RAND`. See [OpenSSL's Random Numbers](https://wiki.openssl.org/index.php/Random_Numbers) for details.
+_Note Well_: Earlier versions of this guide recommended calling `ENGINE_load_rdrand()` and `ENGINE_set_default(..., ENGINE_METHOD_RAND)` to use the processor's `rdrand` instruction. The `ENGINE` API was deprecated in [OpenSSL 3.0](https://docs.openssl.org/3.0/man7/migration_guide/) and removed in [OpenSSL 4.0](https://github.com/openssl/openssl/blob/master/INSTALL.md); in modern OpenSSL, hardware random number generation such as `RDRAND` is handled automatically by the default provider without manual engine setup.
 
-If you configure without the switches, then you will likely have vulnerable code/libraries and risk failing an audit. If the program is a remote server, then the following command will reveal if compression is active on the channel:
+If you configure without `no-comp` (or mistakenly pass `-no-comp` with a leading dash), compression remains enabled and you risk failing an audit. If the program is a remote server, then the following command will reveal if compression is active on the channel:
 
 ```bash
 echo "GET / HTTP1.0" | openssl s_client -connect <nowiki>example.com:443</nowiki>
 ```
 
-`nm` or `openssl` `s_client` will show that compression is enabled in the client. In fact, any symbol within the `OPENSSL_NO_COMP` preprocessor macro will bear witness since `-no-comp` is translated into a `CFLAGS` define.
+`nm` or `openssl` `s_client` will show that compression is enabled in the client when `OPENSSL_NO_COMP` is not defined by `Configure`.
 
 ```bash
 $ nm /usr/local/ssl/iphoneos/lib/libcrypto.a 2>/dev/null | egrep -i "(COMP_CTX_new|COMP_CTX_free)"
