@@ -40,7 +40,7 @@ They are defined by the `LoginModule` and their usage is managed inside the `Log
 - Execution syntax:
 
 ```text
-Java –Djava.security.auth.login.config==packageName/packageName.config
+java -Djava.security.auth.login.config==packageName/packageName.config
         packageName.Main Stanza1
 
 Where:
