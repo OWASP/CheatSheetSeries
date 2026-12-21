@@ -154,7 +154,7 @@ If you configure without the switches, then you will likely have vulnerable code
 echo "GET / HTTP1.0" | openssl s_client -connect <nowiki>example.com:443</nowiki>
 ```
 
-`nm` or `openssl` `s_client` will show that compression is enabled in the client. In fact, any symbol within the `OPENSSL_NO_COMP` preprocessor macro will bear witness since `-no-comp` is translated into a `CFLAGS` define.
+`nm` or `openssl` `s_client` will show that compression is enabled in the client. In fact, any symbol guarded by the `OPENSSL_NO_COMP` preprocessor macro will bear witness, since `no-comp` makes `Configure` define `OPENSSL_NO_COMP`.
 
 ```bash
 $ nm /usr/local/ssl/iphoneos/lib/libcrypto.a 2>/dev/null | egrep -i "(COMP_CTX_new|COMP_CTX_free)"
