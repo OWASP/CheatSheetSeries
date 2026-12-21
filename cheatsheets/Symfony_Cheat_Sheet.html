@@ -5220,12 +5220,12 @@ The following example shows <strong>insecure DQL usage</strong>:</p>
 <span class="x">$post = $query-&gt;getSingleResult();</span>
 </code></pre></div>
 <ul>
-<li>Using DBAL Query Builder</li>
+<li>Using Doctrine Query Builder</li>
 </ul>
 <div class="highlight"><pre><span></span><code><span class="x">$qb = $em-&gt;createQueryBuilder();</span>
 <span class="x">$post = $qb-&gt;select('p')</span>
-<span class="x">            -&gt;from('posts','p')</span>
-<span class="x">            -&gt;where('id = :id')</span>
+<span class="x">            -&gt;from(Post::class, 'p')</span>
+<span class="x">            -&gt;where('p.id = :id')</span>
 <span class="x">            -&gt;setParameter('id', $id)</span>
 <span class="x">            -&gt;getQuery()</span>
 <span class="x">            -&gt;getSingleResult();</span>
@@ -5239,7 +5239,7 @@ For more information refer to <a href="OS_Command_Injection_Defense_Cheat_Sheet.
 <div class="highlight"><pre><span></span><code><span class="x">use Symfony\Component\HttpFoundation\Request;</span>
 <span class="x">use Symfony\Component\HttpFoundation\Response;</span>
 <span class="x">use Symfony\Component\HttpKernel\Attribute\AsController;</span>
-<span class="x">use Symfony\Component\Routing\Annotation\Route;</span>
+<span class="x">use Symfony\Component\Routing\Attribute\Route;</span>
 
 <span class="x">#[AsController]</span>
 <span class="x">class ExampleController </span>
@@ -5264,7 +5264,7 @@ For more information refer to <a href="OS_Command_Injection_Defense_Cheat_Sheet.
 <span class="x">use Symfony\Component\HttpFoundation\Request;</span>
 <span class="x">use Symfony\Component\HttpFoundation\Response;</span>
 <span class="x">use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;</span>
-<span class="x">use Symfony\Component\Routing\Annotation\Route;</span>
+<span class="x">use Symfony\Component\Routing\Attribute\Route;</span>
 
 <span class="x">class ExampleController extends AbstractController </span>
 <span class="x">{</span>
@@ -5423,7 +5423,7 @@ To address this concern, Symfony comes with <a href="https://symfony.com/doc/cur
 </ul>
 <p>To find more details about individual headers refer to the <a href="https://owasp.org/www-project-secure-headers/">OWASP secure headers project</a>.</p>
 <p>In Symfony, you can add those headers either manually or automatically by listening the <a href="https://symfony.com/doc/current/reference/events.html#kernel-response">ResponseEvent</a> to your to every response or configuring web servers like Nginx or Apache.</p>
-<div class="highlight"><pre><span></span><code><span class="x">use Symfony\Component\HttpFoundation\Request;</span>
+<div class="highlight"><pre><span></span><code><span class="x">use Symfony\Component\HttpFoundation\Response;</span>
 
 <span class="x">$response = new Response();</span>
 <span class="x">$response-&gt;headers-&gt;set('X-Frame-Options', 'SAMEORIGIN');</span>
