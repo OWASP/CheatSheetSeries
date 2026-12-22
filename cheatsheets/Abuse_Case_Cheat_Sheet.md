@@ -54,7 +54,7 @@ allowing an attacker to influence the feature or outcome of use of
 the feature based on the attacker action (or input).
 ```
 
-Synopsis defines an **Abuse Case** like this:
+Synopsys defines an **Abuse Case** like this:
 
 ```text
 Misuse and abuse cases describe how users misuse or exploit the weaknesses
@@ -68,7 +68,7 @@ Abuse cases can also be an effective way to drive security requirements
 that lead to proper protection of these critical business use cases.
 ```
 
-[Synopsis source](https://www.synopsys.com/blogs/software-security/abuse-cases-can-drive-security-requirements.html)
+[Synopsys source (now published by Black Duck)](https://www.blackduck.com/blog/abuse-cases-can-drive-security-requirements.html)
 
 #### How to define the list of Abuse Cases
 
@@ -201,7 +201,7 @@ used during the next workshop in combination with input from penetration testers
 
 The spreadsheet contains (at this stage) the list of all abuse cases that must be handled and, potentially (depending on the capacity) corresponding countermeasures.
 
-Now, there are two remaining task:
+Now, there are two remaining tasks:
 
 1. Key business people must update the specification of each feature (waterfall) or the User Story of each feature (agile) to include the associated abuse cases as Security Requirements (waterfall) or Acceptance Criteria (agile).
 2. Key technical people must evaluate the overhead in terms of expense/effort to take into account the countermeasure.
@@ -238,7 +238,7 @@ Validations can be of the following varieties:
     - Provide the list of all abuse cases addressed to pentesters so that they may validate the protection efficiency for each abuse case during an intrusion test against the application (the pentester will validate that the attacks identified are no longer effective and will also try to find other possible attacks).
     - ...
 
-Adding automated tests also allow teams to track the effectiveness of countermeasures against abuse cases and determine if the countermeasures are still in place during a maintenance or bug fixing phase of a project (to prevent accidental removal/disabling). It is also useful when a [Continuous Delivery](https://continuousdelivery.com/) approach is used, to ensure that all abuse cases protections are in place before opening access to the application.
+Adding automated tests also allows teams to track the effectiveness of countermeasures against abuse cases and determine if the countermeasures are still in place during a maintenance or bug fixing phase of a project (to prevent accidental removal/disabling). It is also useful when a [Continuous Delivery](https://continuousdelivery.com/) approach is used, to ensure that all abuse cases protections are in place before opening access to the application.
 
 ### Example of derivation of Abuse Cases as User Stories
 
@@ -258,7 +258,7 @@ Almost any source of data can be an injection vector, environment variables, par
 
 _Abuse Case:_
 
-As an attacker, I will perform an injection attack (SQL, LDAP, XPath, or NoSQL queries, OS commands, XML parsers, SMTP headers, expression languages, and ORM queries) against input fields of the User or API interfaces
+As an attacker, I will perform an injection attack (SQL, LDAP, XPath, or NoSQL queries, OS commands, XML parsers, SMTP headers, expression languages, and ORM queries) against input fields of the User or API interfaces.
 
 #### A2:2017-Broken Authentication
 
@@ -330,7 +330,7 @@ As an attacker, I bypass access control checks by modifying the URL, internal ap
 
 _Abuse Case:_
 
-As an attacker, I manipulate the primary key and change it to access another's users record, allowing viewing or editing someone else's account.
+As an attacker, I manipulate the primary key and change it to access another user's record, allowing viewing or editing someone else's account.
 
 _Abuse Case:_
 
@@ -342,7 +342,7 @@ As an attacker, I leverage metadata manipulation, such as replaying or tampering
 
 _Abuse Case:_
 
-As an attacker, I exploit Cross-Origin Resource Sharing CORS misconfiguration allowing unauthorized API access.
+As an attacker, I exploit Cross-Origin Resource Sharing (CORS) misconfiguration allowing unauthorized API access.
 
 _Abuse Case:_
 
@@ -364,7 +364,7 @@ As an attacker, I find areas where the user agent (e.g. app, mail client) does n
 
 _Epic:_
 
-Attackers will often attempt to exploit unpatched flaws or access default accounts, unused pages, unprotected files and directories, etc to gain unauthorized access or knowledge of the system.
+Attackers will often attempt to exploit unpatched flaws or access default accounts, unused pages, unprotected files and directories, etc., to gain unauthorized access or knowledge of the system.
 
 _Abuse Case:_
 
@@ -392,7 +392,7 @@ As an attacker, I find security settings in the application servers, application
 
 _Abuse Case:_
 
-As an attacker, I find the server does not send security headers or directives or are set to insecure values.
+As an attacker, I find the server does not send security headers or directives, or sets them to insecure values.
 
 #### A7:2017-Cross-Site Scripting (XSS)
 
@@ -410,7 +410,7 @@ As an attacker, I perform stored XSS where the application or API stores unsanit
 
 _Abuse Case:_
 
-As an attacker, I perform DOM XSS where JavaScript frameworks, single-page applications, and APIs that dynamically include attacker-controllable data to a page is vulnerable to DOM XSS.
+As an attacker, I perform DOM XSS where JavaScript frameworks, single-page applications, and APIs that dynamically include attacker-controllable data in a page are vulnerable to DOM XSS.
 
 #### A8:2017-Insecure Deserialization
 
@@ -420,7 +420,7 @@ Exploitation of deserialization is somewhat difficult, as off-the-shelf exploits
 
 _Abuse Case:_
 
-As an attacker, I find areas of the application and APIs where deserialization of hostile or tampered objects can be supplied. As a result, I can focus on an object and data structure related attacks where the attacker modifies application logic or achieves arbitrary remote code execution if there are classes available to the application that can change behavior during or after deserialization. Or I focus on data tampering attacks such as access-control-related attacks where existing data structures are used but the content is changed.
+As an attacker, I find areas of the application and APIs where deserialization of hostile or tampered objects can be supplied. As a result, I can focus on object and data structure related attacks where the attacker modifies application logic or achieves arbitrary remote code execution if there are classes available to the application that can change behavior during or after deserialization. Or I focus on data tampering attacks such as access-control-related attacks where existing data structures are used but the content is changed.
 
 #### A9:2017-Using Components with Known Vulnerabilities
 
@@ -430,13 +430,13 @@ While it is easy to find already-written exploits for many known vulnerabilities
 
 _Abuse Case:_
 
-As an attacker, I find common open source or closed source packages with weaknesses and perform attacks against vulnerabilities and exploits which are disclosed
+As an attacker, I find common open source or closed source packages with weaknesses and perform attacks against vulnerabilities and exploits which are disclosed.
 
 #### A10:2017-Insufficient Logging & Monitoring
 
 _Epic:_
 
-Exploitation of insufficient logging and monitoring is the bedrock of nearly every major incident. Attackers rely on the lack of monitoring and timely response to achieve their goals without being detected. In 2016, identifying a breach took an [average of 191 days](https://www-01.ibm.com/common/ssi/cgi-bin/ssialias?htmlfid=SEL03130WWEN) allowing substantial chance for damage to be inflicted.
+Exploitation of insufficient logging and monitoring is the bedrock of nearly every major incident. Attackers rely on the lack of monitoring and timely response to achieve their goals without being detected. In 2016, identifying a breach took an [average of 191 days](https://owasp.org/www-project-top-ten/2017/A10_2017-Insufficient_Logging%2526Monitoring) allowing substantial chance for damage to be inflicted.
 
 _Abuse Case:_
 
