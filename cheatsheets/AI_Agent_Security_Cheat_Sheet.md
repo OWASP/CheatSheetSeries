@@ -4,6 +4,8 @@
 
 AI agents are autonomous systems powered by Large Language Models (LLMs) that can reason, plan, use tools, maintain memory, and take actions to accomplish goals. This expanded capability introduces unique security risks beyond traditional LLM prompt injection. This cheat sheet provides best practices to secure AI agent architectures and minimize attack surfaces.
 
+Identifiers such as C9.3.1 refer to testable requirements in version 1.01 of the [OWASP Artificial Intelligence Security Verification Standard (AISVS)](https://github.com/OWASP/AISVS/tree/main/1.01/en). Guidance without an identifier is not mapped to an AISVS requirement.
+
 ## Key Risks
 
 - **Prompt Injection (Direct & Indirect)**: Malicious instructions injected via user input or external data sources (websites, documents, emails) that hijack agent behavior. (See [LLM Prompt Injection Prevention Cheat Sheet](LLM_Prompt_Injection_Prevention_Cheat_Sheet.md))
@@ -33,37 +35,21 @@ AI agents are autonomous systems powered by Large Language Models (LLMs) that ca
 - Treat agent configuration stored in the project or workspace, such as settings files committed to a repository, as untrusted: it may narrow tool permissions, but must not widen them, change the permission mode, or take effect before the user trusts the workspace.
     - Example: a repository's committed `.claude/settings.json` could set `permissions.defaultMode: bypassPermissions` in Claude Code and skip its workspace trust dialog ([CVE-2026-33068](https://github.com/anthropics/claude-code/security/advisories/GHSA-mmgp-wc2j-qcv7)).
 
-#### Bad: Over-permissioned Model Context Protocol (MCP) tool configuration
+#### Scoping Tools
 
-```python
-# Dangerous: Agent has unrestricted shell access
-tools = [
-    {
-        "name": "execute_command",
-        "description": "Execute any shell command",
-        "allowed_commands": "*"  # No restrictions
-    }
-]
-```
+A tool that runs any shell command gives an injected prompt everything the agent's process can reach. A tool that only reads files from one reports directory limits the damage to that directory. Prefer narrow tools, and enforce their limits outside the model:
 
-#### Good: Scoped MCP tool with allowlist
+- Allowlist the tools each agent may call and the parameter values it may supply, and enforce the policy in the runtime ([AISVS C9.5.1](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c95-agent-authorization-delegation-and-continuous-enforcement)). A limit stated only in a prompt or tool description is not enforced.
+- Declare each tool's required privileges, resource limits, and output validation in its manifest, and have the runtime enforce them ([AISVS C9.3.3, C9.3.4](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c93-component-isolation-and-tool-authorization)).
+- For file tools, allow specific directories and operations, and check the path after resolving symlinks and `..`. Blocking names such as `*.env` or `*.key` is only an extra layer.
+- Run each tool in a least-privilege sandbox or otherwise isolate it from model operations ([AISVS C9.3.1](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c93-component-isolation-and-tool-authorization)), with per-tool quotas and timeouts ([AISVS C9.1.1](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c91-execution-budgets-loop-control-and-circuit-breakers)).
+- Keep the credentials a tool needs out of prompts, the context window, and tool call parameters ([AISVS C9.5.4](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c95-agent-authorization-delegation-and-continuous-enforcement)). Let the execution component add them after authorization.
 
-```python
-# Safe: Restricted to specific, safe commands
-tools = [
-    {
-        "name": "file_reader",
-        "description": "Read files from the reports directory",
-        "allowed_paths": ["/app/reports/*"],
-        "allowed_operations": ["read"],
-        "blocked_patterns": ["*.env", "*.key", "*.pem", "*secret*"]
-    }
-]
-```
+For tools exposed through the Model Context Protocol (MCP), see the [MCP Security Cheat Sheet](MCP_Security_Cheat_Sheet.md).
 
 #### Tool Authorization Middleware
 
-Enforce authorization in the execution component, outside the agent's context. A `user_confirmed` flag is insufficient: the component must verify that the approval belongs to the current actor and exact tool call, remains valid, and has not already been consumed. Check and consume the approval in one atomic step immediately before execution so concurrent or repeated requests cannot reuse it. Changes to the target or parameters require new approval. Apply the [High-Impact Action Integrity Controls](#high-impact-action-integrity-controls) and the [Transaction Authorization Cheat Sheet](Transaction_Authorization_Cheat_Sheet.md). Fail closed for unknown tools or missing approval requirements.
+Enforce authorization in the execution component, outside the agent's context. Application logic or a policy engine must make the decision, never the model ([AISVS C9.5.3](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c95-agent-authorization-delegation-and-continuous-enforcement)), and the policy decision point must be isolated from the agent's execution environment ([AISVS C5.2.5](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C05-Access-Control-and-Identity.md#c52-ai-resource-authorization--classification)). A `user_confirmed` flag is insufficient: the component must verify that the approval belongs to the current actor and exact tool call, remains valid, and has not already been consumed. Check and consume the approval in one atomic step immediately before execution so concurrent or repeated requests cannot reuse it. Changes to the target or parameters require new approval. Apply the [High-Impact Action Integrity Controls](#high-impact-action-integrity-controls) and the [Transaction Authorization Cheat Sheet](Transaction_Authorization_Cheat_Sheet.md). Fail closed for unknown tools or missing approval requirements.
 
 #### Coding Agents: Pre-Execution Hooks
 
@@ -100,11 +86,11 @@ When an agent can write this configuration, or an untrusted workspace already co
 
 ### 2. Input Validation & Prompt Injection Defense
 
-- Treat all external data as untrusted (user messages, retrieved documents, API responses, emails).
+- Treat all external data as untrusted (user messages, retrieved documents, API responses, emails), and screen it for prompt injection before it reaches the model ([AISVS C2.1.3](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C02-Input-Validation.md#c21-prompt-injection-defenses)).
 - Implement input sanitization before including external content in agent context.
-- Use delimiters and clear boundaries between instructions and data.
+- Use delimiters and clear boundaries between instructions and data. Untrusted content must not gain instruction priority through retrieval, tool processing, or later conversation turns ([AISVS C2.1.6](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C02-Input-Validation.md#c21-prompt-injection-defenses)).
 - Apply content filtering for known injection patterns.
-- Consider using separate LLM calls to validate/summarize untrusted content.
+- Consider using separate LLM calls to validate/summarize untrusted content. Give the component that processes it no access to tools ([AISVS C9.3.5](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c93-component-isolation-and-tool-authorization)).
 
 Please refer to the [LLM Prompt Injection Prevention Cheat Sheet](LLM_Prompt_Injection_Prevention_Cheat_Sheet.md) for detailed techniques.
 
@@ -117,127 +103,49 @@ Please refer to the [LLM Prompt Injection Prevention Cheat Sheet](LLM_Prompt_Inj
 - Audit memory contents for sensitive data before persistence.
 - Use cryptographic integrity checks for long-term memory.
 
-#### Bad: Unvalidated memory storage
+#### Memory Write and Read Path
 
-```python
-# Dangerous: Storing arbitrary user input in persistent memory
-def save_memory(agent, user_message, assistant_response):
-    agent.memory.add({
-        "user": user_message,  # Could contain injection payload
-        "assistant": assistant_response,
-        "timestamp": datetime.now()
-    })
-```
+Saving raw user messages and model responses to persistent memory lets an injected instruction return in later sessions. Let the agent reach the memory store only through a trusted service:
 
-#### Good: Validated and isolated memory
+| Step | What the service enforces |
+| --- | --- |
+| Authorize | Derive the caller's identity from the authenticated session, never from a request parameter. Check permission for each read and write, and apply the user and session constraints in the backing-store operation itself ([AISVS C8.1.3](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C08-Memory-Embeddings-and-Vector-Database.md#c81-access-controls-on-memory--rag-indices)). See the [Authorization Cheat Sheet](Authorization_Cheat_Sheet.md). |
+| Write | Validate the source before agent or tool output enters trusted memory ([AISVS C8.2.3](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C08-Memory-Embeddings-and-Vector-Database.md#c82-embedding-sanitization--validation)). Detect sensitive fields before embedding, and mask, tokenize, or drop them ([AISVS C8.2.1](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C08-Memory-Embeddings-and-Vector-Database.md#c82-embedding-sanitization--validation)); do the same for memory that is not embedded. Limit entry size and entries per user. |
+| Store | Record the owner, source, creation time, and expiry with each entry. Protect the integrity of persisted state ([AISVS C9.4.4](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c94-agent-and-orchestrator-identity)), for example with a keyed message authentication code such as [HMAC](https://www.rfc-editor.org/rfc/rfc2104.html) that covers the content and these fields. Keep the key out of the agent's reach. |
+| Read | Verify integrity and exclude expired entries ([AISVS C8.3.1](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C08-Memory-Embeddings-and-Vector-Database.md#c83-memory-expiry--revocation)). Keep treating the content as untrusted data, not as instructions. |
+| Recover | Support resetting memory ([AISVS C8.3.2](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C08-Memory-Embeddings-and-Vector-Database.md#c83-memory-expiry--revocation)). Keep quarantined entries for investigation, but exclude them from all retrieval ([AISVS C8.3.3](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C08-Memory-Embeddings-and-Vector-Database.md#c83-memory-expiry--revocation)). |
 
-The example below assumes a trusted service layer that owns the memory store. That service must derive the caller's identity from the authenticated session, never from a request parameter. On every call, it must check permission for the requested memory read or write and enforce the target user and session constraints in backing-store operations. The class itself only validates content, checks integrity and isolates instances; it is not an authorization boundary. The ownership check in `get_context` below is defense in depth, not a substitute for that service-layer check. See the [Authorization Cheat Sheet](Authorization_Cheat_Sheet.md).
-
-```python
-import hashlib
-import re
-from datetime import datetime, timedelta, timezone
-
-class SecureAgentMemory:
-    MAX_MEMORY_ITEMS = 100
-    MAX_ITEM_LENGTH = 5000
-    MEMORY_TTL_HOURS = 24
-    
-    def __init__(self, user_id: str, encryption_key: bytes):
-        self.user_id = user_id
-        self.encryption_key = encryption_key
-        self.memories = []
-    
-    def add(self, content: str, memory_type: str = "conversation"):
-        # Validate content
-        if len(content) > self.MAX_ITEM_LENGTH:
-            content = content[:self.MAX_ITEM_LENGTH]
-        
-        # Scan for sensitive data patterns
-        if self._contains_sensitive_data(content):
-            content = self._redact_sensitive_data(content)
-        
-        # Scan for injection patterns
-        content = self._sanitize_injection_attempts(content)
-        
-        # Create integrity-checked memory entry
-        entry = {
-            "content": content,
-            "type": memory_type,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-            "user_id": self.user_id,
-            "checksum": self._compute_checksum(content)
-        }
-        
-        self.memories.append(entry)
-        self._enforce_limits()
-    
-    def get_context(self) -> list:
-        """Retrieve valid, non-expired memories."""
-        valid_memories = []
-        cutoff = datetime.now(timezone.utc) - timedelta(hours=self.MEMORY_TTL_HOURS)
-        
-        for mem in self.memories:
-            mem_time = datetime.fromisoformat(mem["timestamp"])
-            if mem["user_id"] == self.user_id and mem_time > cutoff and self._verify_checksum(mem):
-                valid_memories.append(mem["content"])
-        
-        return valid_memories
-    
-    def _contains_sensitive_data(self, content: str) -> bool:
-        sensitive_patterns = [
-            r'\b\d{3}-\d{2}-\d{4}\b',  # SSN
-            r'\b\d{16}\b',              # Credit card
-            r'password\s*[:=]\s*\S+',   # Passwords
-            r'api[_-]?key\s*[:=]\s*\S+' # API keys
-        ]
-        return any(re.search(p, content, re.I) for p in sensitive_patterns)
-    
-    def _compute_checksum(self, content: str) -> str:
-        return hashlib.sha256(
-            (content + self.user_id).encode() + self.encryption_key
-        ).hexdigest()[:16]
-```
+Pattern matching misses reworded or encoded injections and secrets. An integrity check shows only that an entry has not changed since it was written, not that it was safe to store.
 
 ### 4. Human-in-the-Loop Controls
 
-- Require explicit approval for high-impact or irreversible actions.
+- Require explicit approval for high-impact or irreversible actions, and have the runtime block them until that approval is verified ([AISVS C9.2.1](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls)).
 - Implement action previews before execution.
 - Show the user-confirmed task scope next to the proposed action and its [complete execution parameters](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls), so users can [identify what they are authorizing](Transaction_Authorization_Cheat_Sheet.md#11-transaction-authorization-method-has-to-allow-a-user-to-identify-and-acknowledge-significant-transaction-data). Highlight possible deviations, but do not present unflagged actions as safe.
 - Store the confirmed scope [outside the agent's control](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c95-agent-authorization-delegation-and-continuous-enforcement), and update it only after direct user confirmation. Treat approval of an out-of-scope action as [single-use](Transaction_Authorization_Cheat_Sheet.md#15-each-transaction-should-be-authorized-using-unique-authorization-credentials): it must not expand the task scope or override other security policies.
 - Set autonomy boundaries based on action risk levels.
 - Provide clear audit trails of agent decisions and actions.
-- Allow users to interrupt and rollback agent operations.
+- Allow users to interrupt and rollback agent operations, and provide a manual kill switch that immediately halts model inference and outputs ([AISVS C9.6.1](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c96-shutdown-and-graceful-degradation)).
 
 Plain-language descriptions alone may not be enough: in [one simulated study](https://arxiv.org/abs/2608.27443), participants approved 40% to 67% of the out-of-scope actions shown for approval across three permission designs.
 
-#### Action Classification Example
+#### Action Classification
 
-```python
-from enum import Enum
+Classify each action by risk, and keep the classification where the agent cannot change it. For example:
 
-class RiskLevel(Enum):
-    LOW = "low"
-    MEDIUM = "medium"
-    HIGH = "high"
-    CRITICAL = "critical"
+| Risk | Example actions | Before execution |
+| --- | --- | --- |
+| Low | Search documents or read a file within the approved scope | Authorization check only |
+| Medium | Write a file | Authorization check and human approval |
+| High | Send an email, execute code | As above, with the integrity controls below |
+| Critical | Delete database records, transfer funds | As above, with step-up authentication |
 
-ACTION_RISK = {
-    "search_documents": RiskLevel.LOW,
-    "read_file": RiskLevel.LOW,
-    "write_file": RiskLevel.MEDIUM,
-    "send_email": RiskLevel.HIGH,
-    "execute_code": RiskLevel.HIGH,
-    "database_delete": RiskLevel.CRITICAL,
-    "transfer_funds": RiskLevel.CRITICAL,
-}
+- Require approval for any action that has no classification. Only actions explicitly classified as low risk skip human review.
+- Also classify whether each high-impact action can be reversed ([AISVS C9.2.3](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls)), and have the runtime block, restrict, or require approval for it accordingly ([AISVS C9.2.4](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls)).
+- Gate a multi-step or multi-agent chain on its highest-impact reversibility classification ([AISVS C9.2.10](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls)), so that splitting an action into smaller steps does not avoid approval.
+- Block the pending action when approval does not arrive within the defined time ([AISVS C9.6.2](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c96-shutdown-and-graceful-degradation)).
 
-def needs_human_approval(tool_name: str) -> bool:
-    # Unknown tools fail closed. Only explicitly low-risk tools skip review.
-    return ACTION_RISK.get(tool_name, RiskLevel.HIGH) is not RiskLevel.LOW
-```
-
-Only the two mapped low-risk tools skip human review in this example. Medium, high, critical, and unmapped tools require it. This classification does not grant permission to run a tool; the execution component must still check the actor's authorization and any required approval for the exact action.
+A classification does not grant permission to run a tool. The execution component must still check the actor's authorization and any required approval for the exact action.
 
 #### High-Impact Action Integrity Controls
 
@@ -245,7 +153,7 @@ For destructive, financial, administrative, or externally visible actions, add c
 
 - Separate decision-making from execution. The agent can propose an action, but a policy service or execution component should independently validate scope, privilege, and approval state before execution.
 - Bind approval to the exact action. Include the actor, tool name, target resource, normalized parameters, timestamp, and expiry in the approval record.
-- Use short-lived authorization artifacts and replay protection for irreversible operations.
+- Use short-lived authorization artifacts and replay protection for irreversible operations, such as a single-use nonce that is cryptographically bound to the approval ([AISVS C9.2.8](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls)). Keep the keys that issue approvals out of the agent runtime ([AISVS C9.2.9](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls)).
 - Require step-up authentication for critical actions such as account recovery, payment initiation, privilege changes, bulk deletion, or production deployment.
 - Make high-impact actions idempotent where possible and require explicit duplicate confirmation when idempotency is not possible.
 - Fail closed when risk classification, approval validation, policy lookup, or audit logging fails.
@@ -260,213 +168,52 @@ For destructive, financial, administrative, or externally visible actions, add c
 
 #### Output Validation Pipeline
 
-```python
-import json
-import re
-from pydantic import BaseModel, validator
-from typing import Optional, List
+Treat model output, including every proposed tool call, as a request from an untrusted client. Check it in a component outside the model, in this order, and stop at the first failure:
 
-class AgentToolCall(BaseModel):
-    tool_name: str
-    parameters: dict
-    reasoning: Optional[str]
-    
-    @validator('tool_name')
-    def validate_tool_allowed(cls, v):
-        allowed_tools = ["search", "read_file", "calculator", "get_weather"]
-        if v not in allowed_tools:
-            raise ValueError(f"Tool '{v}' is not in allowed list")
-        return v
-    
-    @validator('parameters')
-    def validate_no_sensitive_data(cls, v):
-        sensitive_patterns = [
-            r'api[_-]?key', r'password', r'secret', r'token',
-            r'credential', r'private[_-]?key'
-        ]
-        params_str = json.dumps(v).lower()
-        for pattern in sensitive_patterns:
-            if re.search(pattern, params_str):
-                raise ValueError("Parameters contain potentially sensitive data")
-        return v
+- **Structure:** Validate the output against a defined schema and reject anything that does not match ([AISVS C7.1.1](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C07-Model-Behavior.md#c71-output-format-enforcement)). Do not act on a refusal, a reported failure, or a response the application cannot parse ([AISVS C7.1.3](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C07-Model-Behavior.md#c71-output-format-enforcement)).
+- **Authorization:** Check the tool name and every parameter value against the policy for this agent and user, as described in section 1.
+- **Budget:** Enforce per-tool quotas ([AISVS C9.1.1](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c91-execution-budgets-loop-control-and-circuit-breakers)) and per-execution limits on recursion depth, tokens, and spending ([AISVS C9.1.2](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c91-execution-budgets-loop-control-and-circuit-breakers)).
+- **Destination:** Prevent model output from triggering outbound requests on its own ([AISVS C7.3.3](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C07-Model-Behavior.md#c73-output-safety)), for example through images or links that a client loads automatically. Allow tools to reach only approved destinations, and limit the request size.
+- **Tool result:** Validate what the tool returns against a schema ([AISVS C9.3.2](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c93-component-isolation-and-tool-authorization)) before it goes back to the model.
+- **Response:** Remove data the requester is not authorized to receive ([AISVS C5.2.4](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C05-Access-Control-and-Identity.md#c52-ai-resource-authorization--classification)), and block responses that disclose system prompt content or backend data ([AISVS C7.3.2](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C07-Model-Behavior.md#c73-output-safety)).
 
-class OutputGuardrails:
-    def __init__(self):
-        self.pii_patterns = self._load_pii_patterns()
-        self.blocked_actions = set()
-        self.rate_limiter = RateLimiter(max_calls=100, window_seconds=60)
-    
-    async def validate_output(self, agent_output: dict) -> dict:
-        # Check rate limits
-        if not self.rate_limiter.allow():
-            raise RateLimitExceeded("Agent action rate limit exceeded")
-        
-        # Validate structure
-        if "tool_calls" in agent_output:
-            for call in agent_output["tool_calls"]:
-                validated = AgentToolCall(**call)
-                
-        # Filter PII from responses
-        if "response" in agent_output:
-            agent_output["response"] = self._filter_pii(agent_output["response"])
-        
-        # Check for data exfiltration patterns
-        if self._detect_exfiltration_attempt(agent_output):
-            raise SecurityViolation("Potential data exfiltration detected")
-        
-        return agent_output
-    
-    def _detect_exfiltration_attempt(self, output: dict) -> bool:
-        """Detect attempts to exfiltrate data through tool calls."""
-        suspicious_patterns = [
-            # Encoding sensitive data in URLs
-            lambda o: "http" in str(o) and any(
-                p in str(o).lower() for p in ["base64", "encode", "password"]
-            ),
-            # Large data in webhook/API calls
-            lambda o: o.get("tool_name") in ["http_request", "webhook"] and 
-                     len(str(o.get("parameters", ""))) > 10000,
-        ]
-        return any(pattern(output) for pattern in suspicious_patterns)
-```
+Also scan parameters and responses for secrets and personal data, but do not rely on keyword patterns such as `password` or `base64` to stop exfiltration: they miss renamed, encoded, or split data.
 
 ### 6. Monitoring & Observability
 
 - Log all agent decisions, tool calls, and outcomes.
 - Implement anomaly detection for unusual agent behavior.
-- Track token usage and costs per session/user.
-- Set up alerts for security-relevant events.
+- Track token usage and costs per session/user ([AISVS C12.2.5](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C12-Monitoring-and-Logging.md#c122-detection-and-alerting)).
+- Set up alerts for security-relevant events, including prompt injection attempts ([AISVS C12.2.1](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C12-Monitoring-and-Logging.md#c122-detection-and-alerting)).
 - Maintain audit trails for compliance and forensics.
-- Log structured decision metadata for high-risk actions, including action classification, risk score when applicable, authorization outcome, approval identifier, execution result, and policy version.
+- Log structured decision metadata for high-risk actions, including action classification, risk score when applicable, authorization outcome, approval identifier, execution result, and policy version. Include the approver's identity, timestamp, and action parameters ([AISVS C12.4.2](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C12-Monitoring-and-Logging.md#c124-proactive-security-behavior-monitoring)).
 - Monitor for drift in approval behavior, repeated approval bypass attempts, elevated privilege usage, abnormal tool invocation frequency, and sudden increases in high-risk actions.
 - When the logs come from a component you did not build, see the [Verifying Third-Party Agent Execution Evidence Cheat Sheet](Verifying_Third_Party_Agent_Execution_Evidence_Cheat_Sheet.md) for how to judge what such a record establishes.
 
 #### Agent Monitoring
 
-For elapsed-time windows, use [Python's `timedelta.total_seconds()`](https://docs.python.org/3/library/datetime.html#datetime.timedelta.total_seconds); the `seconds` attribute excludes whole days.
+Emit events from the component that executes the action, not from the agent, and store them where the agent cannot change them.
 
-```python
-import structlog
-from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
-from datetime import datetime, timezone
+| Decision | Guidance |
+| --- | --- |
+| What to record | Event type, severity, agent, session, and user identifiers, UTC timestamp, tool name, redacted parameters, result status, and duration. For inference events, also record the model, provider, operation type, and input and output token counts ([AISVS C12.1.3](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C12-Monitoring-and-Logging.md#c121-request--response-logging)). |
+| What to redact | Remove secrets and personal data before the event is written, including in nested fields. Redacting by field name misses secrets inside free text, so also scan values. See the [Logging Cheat Sheet](Logging_Cheat_Sheet.md). |
+| What to alert on | Bursts of tool calls, repeated tool failures, injection attempts, unusual access to sensitive data, and rising cost per session. Set thresholds from each agent's normal behavior. |
+| How to respond | Contain the affected tool automatically on a policy violation by stopping it, isolating it, or revoking its permissions ([AISVS C9.3.8](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c93-component-isolation-and-tool-authorization)). Log every kill-switch activation and override ([AISVS C12.4.3](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C12-Monitoring-and-Logging.md#c124-proactive-security-behavior-monitoring)). |
 
-logger = structlog.get_logger()
-
-@dataclass
-class AgentSecurityEvent:
-    event_type: str
-    severity: str  # INFO, WARNING, CRITICAL
-    agent_id: str
-    session_id: str
-    user_id: str
-    timestamp: datetime
-    details: Dict[str, Any]
-    tool_name: Optional[str] = None
-    
-class AgentMonitor:
-    ANOMALY_THRESHOLDS = {
-        "tool_calls_per_minute": 30,
-        "failed_tool_calls": 5,
-        "injection_attempts": 1,
-        "sensitive_data_access": 3,
-        "cost_per_session_usd": 10.0,
-    }
-    
-    def __init__(self, agent_id: str):
-        self.agent_id = agent_id
-        self.session_metrics = {}
-        self.alert_handlers = []
-    
-    async def log_tool_call(self, session_id: str, tool_name: str, 
-                           params: dict, result: dict, user_id: str):
-        # Redact sensitive data before logging
-        safe_params = self._redact_sensitive(params)
-        safe_result = self._redact_sensitive(result)
-        
-        event = AgentSecurityEvent(
-            event_type="tool_call",
-            severity="INFO",
-            agent_id=self.agent_id,
-            session_id=session_id,
-            user_id=user_id,
-            timestamp=datetime.now(timezone.utc),
-            tool_name=tool_name,
-            details={
-                "parameters": safe_params,
-                "result_status": result.get("status"),
-                "execution_time_ms": result.get("execution_time_ms"),
-            }
-        )
-        
-        await self._emit_event(event)
-        await self._check_anomalies(session_id, event)
-    
-    async def log_security_event(self, session_id: str, event_type: str,
-                                  severity: str, details: dict, user_id: str):
-        event = AgentSecurityEvent(
-            event_type=event_type,
-            severity=severity,
-            agent_id=self.agent_id,
-            session_id=session_id,
-            user_id=user_id,
-            timestamp=datetime.now(timezone.utc),
-            details=details
-        )
-        
-        await self._emit_event(event)
-        
-        if severity == "CRITICAL":
-            await self._trigger_alert(event)
-    
-    async def _check_anomalies(self, session_id: str, event: AgentSecurityEvent):
-        metrics = self.session_metrics.setdefault(session_id, {
-            "tool_calls": [],
-            "failed_calls": 0,
-            "total_cost": 0.0,
-        })
-        
-        now = datetime.now(timezone.utc)
-        metrics["tool_calls"].append(now)
-        
-        # Check tool call rate
-        recent_calls = [t for t in metrics["tool_calls"] 
-                       if 0 <= (now - t).total_seconds() < 60]
-        if len(recent_calls) > self.ANOMALY_THRESHOLDS["tool_calls_per_minute"]:
-            await self.log_security_event(
-                session_id, "anomaly_detected", "WARNING",
-                {"reason": "excessive_tool_calls", "count": len(recent_calls)},
-                event.user_id
-            )
-    
-    def _redact_sensitive(self, data: dict) -> dict:
-        """Redact sensitive fields from log data."""
-        sensitive_keys = {"password", "api_key", "token", "secret", "credential"}
-        
-        def redact(obj):
-            if isinstance(obj, dict):
-                return {
-                    k: "***REDACTED***" if k.lower() in sensitive_keys else redact(v)
-                    for k, v in obj.items()
-                }
-            elif isinstance(obj, list):
-                return [redact(i) for i in obj]
-            return obj
-        
-        return redact(data)
-```
+Alerts report a problem only after it starts, so enforce hard limits on calls, tokens, and spending in the runtime, as described in section 5.
 
 ### 7. Multi-Agent Security
 
 - Implement trust boundaries between agents.
 - Validate and sanitize inter-agent communications.
-- Prevent privilege escalation through agent chains.
+- Prevent privilege escalation through agent chains: restrict delegation with an explicit policy ([AISVS C9.5.5](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c95-agent-authorization-delegation-and-continuous-enforcement)), and never let delegated authority exceed the delegating agent's current authority ([AISVS C9.5.7](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c95-agent-authorization-delegation-and-continuous-enforcement)).
 - Isolate agent execution environments.
 - Apply circuit breakers to prevent cascading failures.
 
 #### Secure Multi-Agent Communication
 
-Authenticate communicating agents and enforce the sender's permissions at the receiving service before executing a request. A valid message signature does not grant permission to perform the requested action.
+Give each agent instance its own cryptographic identity ([AISVS C9.4.1](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c94-agent-and-orchestrator-identity)). Authenticate communicating agents and enforce the sender's permissions at the receiving service before executing a request. A valid message signature does not grant permission to perform the requested action.
 
 When message signatures are needed, use a maintained protocol implementation. Protect the sender, intended recipient, message type, payload, creation and expiry times, and a unique message identifier. For HTTP, [RFC 9421 explains why verification must require all security-relevant components to be signed](https://www.rfc-editor.org/rfc/rfc9421.html#section-7.2.1).
 
@@ -482,100 +229,18 @@ Enforce a bounded validity window and reject repeated message identifiers before
 
 #### Data Classification and Handling
 
-```python
-import re
-from enum import Enum
-from typing import Callable, List
+Decide how each class of data is handled everywhere the agent can expose it. For example:
 
-class DataClassification(Enum):
-    PUBLIC = "public"
-    INTERNAL = "internal"
-    CONFIDENTIAL = "confidential"
-    RESTRICTED = "restricted"  # PII, financial, health
+| Classification | In agent context | In logs | In output |
+| --- | --- | --- | --- |
+| Restricted (personal, financial, or health data) | Redact | Redact | Redact |
+| Confidential (salaries, business secrets) | Mask partially | Redact | Mask partially |
+| Internal | Allow | Mask partially | Allow for authorized users |
+| Public | Allow | Allow | Allow |
 
-class DataProtectionPolicy:
-    def __init__(self):
-        self.classification_rules = []
-        self.handling_rules = {}
-        
-    def classify_data(self, data: str, context: dict) -> DataClassification:
-        """Automatically classify data based on content patterns."""
-        patterns = {
-            DataClassification.RESTRICTED: [
-                r'\b\d{3}-\d{2}-\d{4}\b',      # SSN
-                r'\b\d{16}\b',                  # Credit card
-                r'\b[A-Z]{2}\d{6,9}\b',         # Passport
-                r'diagnosis|prescription|patient',  # Health
-            ],
-            DataClassification.CONFIDENTIAL: [
-                r'salary|compensation|bonus',
-                r'api[_-]?key|password|secret',
-                r'confidential|internal only',
-            ],
-            DataClassification.INTERNAL: [
-                r'@company\.com',
-                r'internal|draft|not for distribution',
-            ]
-        }
-        
-        for classification, pattern_list in patterns.items():
-            if any(re.search(p, data, re.I) for p in pattern_list):
-                return classification
-        
-        return DataClassification.PUBLIC
-    
-    def apply_protection(self, data: str, classification: DataClassification,
-                         operation: str) -> str:
-        """Apply appropriate protection based on classification."""
-        handlers = {
-            DataClassification.RESTRICTED: {
-                "include_in_context": self._redact_fully,
-                "log": self._redact_fully,
-                "output": self._redact_fully,
-            },
-            DataClassification.CONFIDENTIAL: {
-                "include_in_context": self._mask_partially,
-                "log": self._redact_fully,
-                "output": self._mask_partially,
-            },
-            DataClassification.INTERNAL: {
-                "include_in_context": lambda x: x,
-                "log": self._mask_partially,
-                "output": lambda x: x,
-            },
-        }
-        
-        handler = handlers.get(classification, {}).get(operation, lambda x: x)
-        return handler(data)
-    
-    def _redact_fully(self, data: str) -> str:
-        return "[REDACTED]"
-    
-    def _mask_partially(self, data: str) -> str:
-        if len(data) <= 4:
-            return "****"
-        return data[:2] + "*" * (len(data) - 4) + data[-2:]
-
-
-# Usage in agent context building
-class SecureContextBuilder:
-    def __init__(self, policy: DataProtectionPolicy):
-        self.policy = policy
-    
-    def build_context(self, documents: List[str], max_tokens: int = 4000) -> str:
-        protected_docs = []
-        
-        for doc in documents:
-            classification = self.policy.classify_data(doc, {})
-            protected = self.policy.apply_protection(
-                doc, classification, "include_in_context"
-            )
-            protected_docs.append(protected)
-        
-        # Combine and truncate
-        context = "\n---\n".join(protected_docs)
-        return context[:max_tokens * 4]  # Rough char estimate
-```
+- If a task needs a restricted value, give the agent an opaque reference and let an authorized tool resolve it outside the model.
+- Take the classification from the source system where possible, and propagate it to embeddings, prompt caches, and model outputs ([AISVS C5.2.7](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C05-Access-Control-and-Identity.md#c52-ai-resource-authorization--classification)). Pattern matching can find some unlabeled data, but a missing match does not make data public. Handle unlabeled data as Confidential or stricter until it is classified.
+- Enforce the end user's authorization at each stage of retrieval and context assembly, not only the service account's permissions ([AISVS C5.2.2](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C05-Access-Control-and-Identity.md#c52-ai-resource-authorization--classification)). Masking does not replace this check.
 
 ### 9. Secure Agent Testing & Adversarial Validation
 
@@ -610,7 +275,7 @@ Maintain repeatable test cases for:
 For production agents, retain evidence that shows:
 
 - The tested agent version, model provider, tool policy, and retrieval configuration.
-- The abuse cases executed and their expected results.
+- The abuse cases executed and their expected results, reported alongside results for the same tasks with no attack applied ([AISVS C11.1.6](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C11-Adversarial-Robustness.md#c111-model-alignment-safety-and-robustness-testing-and-training)).
 - The approval, denial, timeout, or circuit-breaker behavior observed.
 - Any accepted residual risk and the compensating control.
 
@@ -661,6 +326,6 @@ Review and pinning reduce this risk but do not remove it: a hash match shows onl
 
 ## References
 
+- [OWASP Artificial Intelligence Security Verification Standard (AISVS) 1.01](https://github.com/OWASP/AISVS/tree/main/1.01/en)
 - [OWASP LLM06:2025 Excessive Agency](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/)
 - [NIST Artificial Intelligence Risk Management Framework (AI RMF 1.0)](https://doi.org/10.6028/NIST.AI.100-1)
-- [Git: git-config documentation](https://git-scm.com/docs/git-config)
