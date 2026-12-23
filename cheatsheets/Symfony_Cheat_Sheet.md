@@ -226,10 +226,7 @@ File upload vulnerabilities are security issues that arise when an application d
 
 #### Validate file type and size
 
-Always validate the file type on the server side to ensure that only allowed file types are accepted. See the [Symfony validation documentation](https://symfony.com/doc/current/validation.html).
-Also, consider limiting the size of uploaded files to prevent denial-of-service attacks and to ensure that your server has enough resources to handle the uploads.
-
-Example with PHP Attributes:
+Validate every upload on the server with the [`File` constraint](https://symfony.com/doc/current/reference/constraints/File.html):
 
 ```php
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -238,45 +235,16 @@ use Symfony\Component\Validator\Constraints\File;
 class UploadDto
 {
     public function __construct(
-        #[File(
-            maxSize: '1024k',
-            mimeTypes: [
-                'application/pdf',
-                'application/x-pdf',
-            ],
-        )]
+        #[File(maxSize: '1024k', extensions: ['pdf'])]
         public readonly UploadedFile $file,
-    ){}
+    ) {}
 }
 ```
 
-Example with Symfony Form:
+- [`maxSize`](https://symfony.com/doc/current/reference/constraints/File.html#maxsize) rejects files above the given size.
+- [`extensions`](https://symfony.com/doc/current/reference/constraints/File.html#extensions) rejects other file extensions, and files whose content is detected as a type that does not belong to the extension, such as an HTML page named `report.pdf`.
 
-```php
-use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\Extension\Core\Type\FileType;
-use Symfony\Component\Form\FormBuilderInterface;
-use Symfony\Component\Validator\Constraints\File;
-
-class FileForm extends AbstractType
-{
-    public function buildForm(FormBuilderInterface $builder, array $options)
-    {
-        $builder
-            ->add('file', FileType::class, [
-                'constraints' => [
-                    new File([
-                        'maxSize' => '1024k', 
-                        'mimeTypes' => [
-                            'application/pdf',
-                            'application/x-pdf',
-                        ],
-                    ]),
-                ],
-            ]);
-    }
-}
-```
+A file that passes can still contain malicious content, so the steps below are needed as well. With Symfony Forms, pass the same constraint in the [`constraints` option of the `FileType` field](https://symfony.com/doc/current/controller/upload_file.html).
 
 #### Use unique filenames
 
@@ -298,36 +266,19 @@ You can protect your application from a directory traversal attack by validating
 - Resolve the base directory and requested path with [`realpath()`](https://www.php.net/manual/en/function.realpath.php), rejecting failures. Include the directory separator in the containment check so a sibling such as `/storage-private` cannot match `/storage`.
 
 ```php
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
-use Symfony\Component\Routing\Annotation\Route;
+$storagePath = $this->getParameter('kernel.project_dir') . '/storage';
+$realBase = realpath($storagePath);
+$realPath = realpath($storagePath . '/' . $filename);
 
-class ExampleController extends AbstractController 
-{
-
-    #[Route('/download', methods: ['GET'])]
-    public function download(#[MapQueryParameter] string $filename): Response 
-    {
-        $storagePath = $this->getParameter('kernel.project_dir') . '/storage';
-        $filePath = $storagePath . '/' . $filename;
-
-        $realBase = realpath($storagePath);
-        $realPath = realpath($filePath);
-
-        if ($realBase === false || $realPath === false
-            || !str_starts_with($realPath, $realBase . DIRECTORY_SEPARATOR))
-        {
-            throw $this->createNotFoundException();
-        }
-
-        // Use $realPath for the authorized file operation.
-
-    }
+if ($realBase === false || $realPath === false
+    || !str_starts_with($realPath, $realBase . DIRECTORY_SEPARATOR)) {
+    throw $this->createNotFoundException();
 }
+
+// Use $realPath for the authorized file operation.
 ```
 
-This illustrative check assumes untrusted users cannot change the directories or symbolic links between validation and file access. Check the caller's permission to access the resolved file separately.
+This check assumes untrusted users cannot change the directories or symbolic links between validation and file access. Check the caller's permission to access the resolved file separately.
 
 - Strip out directory information with PHP *basename* function
 
@@ -417,7 +368,7 @@ $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
 
 ### Session & Cookies Management
 
-Configure session cookies under `framework.session` in `config/packages/framework.yaml`. For an HTTPS application, explicitly set [`cookie_secure: true`](https://symfony.com/doc/current/reference/configuration/framework.html#cookie-secure); `auto` sets it to `false` for HTTP requests and does not guarantee secure cookies. Keep [`cookie_httponly: true`](https://symfony.com/doc/current/reference/configuration/framework.html#cookie-httponly) to prevent JavaScript from reading the cookie.
+Configure session cookies under `framework.session` in `config/packages/framework.yaml`:
 
 ```yaml
 framework:
@@ -427,9 +378,10 @@ framework:
         cookie_samesite: lax
 ```
 
-Use `cookie_samesite: lax`, or `strict` where the application's navigation flows permit it. [SameSite restricts cross-site cookie sending](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie#samesitesamesite-value); it does not isolate all origins. For example, sibling subdomains with the same scheme can be [same-site](https://developer.mozilla.org/en-US/docs/Glossary/Site). Retain CSRF protection for state-changing requests.
-
-[`cookie_lifetime`](https://symfony.com/doc/current/reference/configuration/framework.html#cookie-lifetime) is measured in seconds: `5` means five seconds, not five minutes. Cookie expiration does not enforce a server-side session timeout. Implement server-side idle and absolute expiration as described in the [Session Management Cheat Sheet](Session_Management_Cheat_Sheet.md#automatic-session-expiration).
+- [`cookie_secure: true`](https://symfony.com/doc/current/reference/configuration/framework.html#cookie-secure) sends the cookie over HTTPS only. Set it explicitly for an HTTPS application: `auto` sets it to `false` for HTTP requests and does not guarantee secure cookies.
+- [`cookie_httponly: true`](https://symfony.com/doc/current/reference/configuration/framework.html#cookie-httponly) prevents JavaScript from reading the cookie. It does not prevent XSS.
+- [`cookie_samesite: lax`](https://symfony.com/doc/current/reference/configuration/framework.html#cookie-samesite), or `strict` where the application's navigation flows permit it, [restricts cross-site cookie sending](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie#samesitesamesite-value). Sibling subdomains with the same scheme can still be [same-site](https://developer.mozilla.org/en-US/docs/Glossary/Site), so retain CSRF protection for state-changing requests.
+- [`cookie_lifetime`](https://symfony.com/doc/current/reference/configuration/framework.html#cookie-lifetime) is measured in seconds: `5` means five seconds, not five minutes. It does not enforce a server-side session timeout. Implement server-side idle and absolute expiration as described in the [Session Management Cheat Sheet](Session_Management_Cheat_Sheet.md#automatic-session-expiration).
 
 ---
 In Symfony, sessions are managed by the framework itself and rely on Symfony's session handling mechanisms rather than PHP's default session handling via the `session.auto_start = 1` directive in the php.ini file.
