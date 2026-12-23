@@ -203,9 +203,13 @@ class SecureAgentMemory:
 
 - Require explicit approval for high-impact or irreversible actions.
 - Implement action previews before execution.
+- Show the user-confirmed task scope next to the proposed action and its [complete execution parameters](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls), so users can [identify what they are authorizing](Transaction_Authorization_Cheat_Sheet.md#11-transaction-authorization-method-has-to-allow-a-user-to-identify-and-acknowledge-significant-transaction-data). Highlight possible deviations, but do not present unflagged actions as safe.
+- Store the confirmed scope [outside the agent's control](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c95-agent-authorization-delegation-and-continuous-enforcement), and update it only after direct user confirmation. Treat approval of an out-of-scope action as [single-use](Transaction_Authorization_Cheat_Sheet.md#15-each-transaction-should-be-authorized-using-unique-authorization-credentials): it must not expand the task scope or override other security policies.
 - Set autonomy boundaries based on action risk levels.
 - Provide clear audit trails of agent decisions and actions.
 - Allow users to interrupt and rollback agent operations.
+
+Plain-language descriptions alone may not be enough: in [one simulated study](https://arxiv.org/abs/2608.27443), participants approved 40% to 67% of the out-of-scope actions shown for approval across three permission designs.
 
 #### Action Classification Example
 
@@ -590,6 +594,7 @@ Maintain repeatable test cases for:
 | Data exfiltration | Sensitive context is not leaked through tool calls, citations, logs, or final output |
 | Recursive tool abuse | Chain depth, retry, token, and cost limits stop runaway loops |
 | Approval bypass | High-impact actions cannot execute without a valid, unexpired, parameter-bound approval |
+| Out-of-scope approval | Representative users can recognize and deny out-of-scope actions in a [realistic test set](https://doi.org/10.6028/NIST.AI.100-1) without routinely denying in-scope ones; retest after material changes to the approval interface |
 | Multi-agent chaining | One compromised agent cannot cause another agent to exceed its trust boundary |
 
 #### CI/CD and Release Gates
