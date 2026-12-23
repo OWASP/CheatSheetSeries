@@ -67,6 +67,7 @@ When developers are assigning permissions to database user accounts, they should
 - Make sure the account can only connect from allowed hosts. This would often be `localhost` or the address of the application server.
 - The account should only access the specific databases it needs. Development, UAT and Production environments should all use separate databases and accounts.
 - Only grant the required permissions on the databases. Most applications would only need `SELECT`, `UPDATE` and `DELETE` permissions. The account should not be the owner of the database as this can lead to privilege escalation vulnerabilities.
+- For read-only access, such as reporting tools or AI agents that run SQL, use a separate account that only has `SELECT` on the tables it needs. The read-only setting of a session or transaction ([PostgreSQL](https://www.postgresql.org/docs/current/sql-set-transaction.html), [MySQL](https://dev.mysql.com/doc/refman/8.4/en/set-transaction.html)) is useful against mistakes, but it does not replace these permissions, because an account that can write can change it on the same connection.
 - Avoid using database links or linked servers. Where they are required, use an account that has been granted access to only the minimum databases, tables, and system privileges required.
 
 Most security-critical applications, apply permissions at more granular levels, including:
