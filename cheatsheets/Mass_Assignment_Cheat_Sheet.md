@@ -24,40 +24,40 @@ Suppose there is a form for editing a user's account information:
 
 ```html
 <form>
-     <input name="userid" type="text">
-     <input name="password" type="text">
-     <input name="email" text="text">
-     <input type="submit">
-</form>  
+     <input name="userid" type="text">
+     <input name="password" type="text">
+     <input name="email" text="text">
+     <input type="submit">
+</form>  
 ```
 
 Here is the object that the form is binding to:
 
 ```java
-public class User {
-   private String userid;
-   private String password;
-   private String email;
-   private boolean isAdmin;
+public class User {
+   private String userid;
+   private String password;
+   private String email;
+   private boolean isAdmin;
 
-   //Getters & Setters
+   //Getters & Setters
 }
 ```
 
 Here is the controller handling the request:
 
 ```java
-@RequestMapping(value = "/addUser", method = RequestMethod.POST)
-public String submit(User user) {
-   userService.add(user);
-   return "successPage";
+@RequestMapping(value = "/addUser", method = RequestMethod.POST)
+public String submit(User user) {
+   userService.add(user);
+   return "successPage";
 }
 ```
 
 Here is the typical request:
 
 ```text
-POST /addUser
+POST /addUser
 ...
 userid=bobbytables&password=hashedpass&email=bobby@tables.com
 ```
@@ -65,7 +65,7 @@ userid=bobbytables&password=hashedpass&email=bobby@tables.com
 And here is the exploit in which we set the value of the attribute `isAdmin` of the instance of the class `User`:
 
 ```text
-POST /addUser
+POST /addUser
 ...
 userid=bobbytables&password=hashedpass&email=bobby@tables.com&isAdmin=true
 ```
@@ -93,14 +93,14 @@ DTOs and field allowlists restrict writable properties; they do not replace [aut
 An architectural approach is to create Data Transfer Objects and avoid binding input directly to domain objects. Only the fields that are meant to be editable by the user are included in the DTO.
 
 ```java
-public class UserRegistrationFormDTO {
- private String userid;
- private String password;
- private String email;
+public class UserRegistrationFormDTO {
+ private String userid;
+ private String password;
+ private String email;
 
- //NOTE: isAdmin field is not present
+ //NOTE: isAdmin field is not present
 
- //Getters & Setters
+ //Getters & Setters
 }
 ```
 
@@ -112,10 +112,10 @@ public class UserRegistrationFormDTO {
 
 ```java
 @Controller
-public class UserController
+public class UserController
 {
     @InitBinder
-    public void initBinder(WebDataBinder binder, WebRequest request)
+    public void initBinder(WebDataBinder binder, WebRequest request)
     {
         binder.setAllowedFields("userid", "password", "email");
     }
@@ -131,13 +131,13 @@ Spring describes `disallowedFields` as fragile because fields can be missed or a
 
 ```java
 @Controller
-public class UserController
+public class UserController
 {
-   @InitBinder
-   public void initBinder(WebDataBinder binder, WebRequest request)
-   {
-      binder.setDisallowedFields("isAdmin");
-   }
+   @InitBinder
+   public void initBinder(WebDataBinder binder, WebRequest request)
+   {
+      binder.setDisallowedFields("isAdmin");
+   }
 ...
 }
 ```
@@ -149,21 +149,19 @@ See the [Spring data binding limitations](https://docs.spring.io/spring-framewor
 #### Allow-listing
 
 ```javascript
-var UserSchema = new mongoose.Schema({
-    userid: String,
-    password: String,
-    email : String,
-    isAdmin : Boolean,
+var UserSchema = new mongoose.Schema({
+    userid: String,
+    password: String,
+    email : String,
+    isAdmin : Boolean,
 });
 
-UserSchema.statics = {
-    User.userCreateSafeFields: ['userid', 'password', 'email']
-};
+var userCreateSafeFields = ['userid', 'password', 'email'];
 
-var User = mongoose.model('User', UserSchema);
+var User = mongoose.model('User', UserSchema);
 
-_ = require('underscore');
-var user = new User(_.pick(req.body, User.userCreateSafeFields));
+_ = require('underscore');
+var user = new User(_.pick(req.body, userCreateSafeFields));
 ```
 
 Take a look [here](http://underscorejs.org/#pick) for the documentation.
@@ -171,29 +169,29 @@ Take a look [here](http://underscorejs.org/#pick) for the documentation.
 #### Block-listing
 
 ```javascript
-var massAssign = require('mongoose-mass-assign');
+var massAssign = require('mongoose-mass-assign');
 
-var UserSchema = new mongoose.Schema({
-    userid: String,
-    password: String,
-    email : String,
-    isAdmin : { type: Boolean, protect: true, default: false }
+var UserSchema = new mongoose.Schema({
+    userid: String,
+    password: String,
+    email : String,
+    isAdmin : { type: Boolean, protect: true, default: false }
 });
 
 UserSchema.plugin(massAssign);
 
-var User = mongoose.model('User', UserSchema);
+var User = mongoose.model('User', UserSchema);
 
-/** Static method, useful for creation **/
-var user = User.massAssign(req.body);
+/** Static method, useful for creation **/
+var user = User.massAssign(req.body);
 
-/** Instance method, useful for updating**/
-var user = new User;
+/** Instance method, useful for updating**/
+var user = new User;
 user.massAssign(req.body);
 
-/** Static massUpdate method **/
-var input = { userid: 'bhelx', isAdmin: 'true' };
-User.update({ '_id': someId }, { $set: User.massUpdate(input) }, console.log);
+/** Static massUpdate method **/
+var input = { userid: 'bhelx', isAdmin: 'true' };
+User.updateOne({ '_id': someId }, { $set: User.massUpdate(input) }).then(console.log);
 ```
 
 Take a look [here](https://www.npmjs.com/package/mongoose-mass-assign) for the documentation.
@@ -217,18 +215,18 @@ Take a look [here](https://odetocode.com/Blogs/scott/archive/2012/03/11/complete
 ```php
 <?php
 
-namespace App;
+namespace App;
 
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Model;
 
-class User extends Model
+class User extends Model
 {
-    private $userid;
-    private $password;
-    private $email;
-    private $isAdmin;
+    private $userid;
+    private $password;
+    private $email;
+    private $isAdmin;
 
-    protected $fillable = array('userid','password','email');
+    protected $fillable = array('userid','password','email');
 }
 ```
 
@@ -239,18 +237,18 @@ Take a look [here](https://laravel.com/docs/5.2/eloquent#mass-assignment) for th
 ```php
 <?php
 
-namespace App;
+namespace App;
 
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Model;
 
-class User extends Model
+class User extends Model
 {
-    private $userid;
-    private $password;
-    private $email;
-    private $isAdmin;
+    private $userid;
+    private $password;
+    private $email;
+    private $isAdmin;
 
-    protected $guarded = array('isAdmin');
+    protected $guarded = array('isAdmin');
 }
 ```
 

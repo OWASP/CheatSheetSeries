@@ -33,17 +33,15 @@ The best way to protect sensitive information is to not store it in the first pl
 
 For symmetric encryption **AES** with a key that's at least **128 bits** (ideally **256 bits**) and a secure [mode](#cipher-modes) should be used as the preferred algorithm.
 
-For public-key encryption, use a maintained library implementing an established hybrid encryption scheme, such as [Hybrid Public Key Encryption (HPKE)](https://www.rfc-editor.org/rfc/rfc9180.html#section-4), which combines key establishment, key derivation, and authenticated symmetric encryption. **[X25519 on Curve25519](https://www.rfc-editor.org/rfc/rfc7748.html#section-6.1)** is a key-agreement primitive; it does not encrypt stored data by itself. Select an appropriate [HPKE authentication mode](https://www.rfc-editor.org/rfc/rfc9180.html#section-5) if sender authentication is required; the base mode does not authenticate the sender. HPKE gives [only limited replay protection](https://www.rfc-editor.org/rfc/rfc9180.html#section-9.7.3), within a single context. If an attacker could resend a ciphertext, add your own replay check, such as a unique message ID the recipient tracks.
+When only your service needs to decrypt data, use [symmetric envelope encryption](#encrypting-stored-keys) with a key-encryption key held in a key management service or hardware security module. Migrate classical HPKE with X25519 or P-256 under the [curve retirement policy](Post_Quantum_Cryptography_Cheat_Sheet.md#stage-2-prioritize-migration-work). For existing integrations, select an [HPKE authentication mode](https://www.rfc-editor.org/rfc/rfc9180.html#section-5) when the recipient must authenticate the sender. Where replay matters, track unique message IDs because [HPKE replay protection](https://www.rfc-editor.org/rfc/rfc9180.html#section-9.7.3) is limited to one context.
 
-If **RSA** must be used, ensure that the key is at least **2048 bits**.
+Where interoperability still requires RSA encryption, use at least 2048 bits and plan to migrate. Under [NIST IR 8547, Table 4](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf), RSA key establishment is deprecated after 2030 and disallowed after 2035.
 
 ### Post-Quantum Consideration
 
-RSA and ECC-based public-key cryptography (including Curve25519) are not post-quantum secure. A future cryptographically relevant quantum computer could break them, which matters for data that must remain confidential over long periods.
+If a data key is wrapped using RSA or ECC, an adversary can retain the wrapped key and ciphertext for later decryption. Rewrapping the key cannot protect that copy.
 
-Where post-quantum key establishment is required, use a supported protocol or library integration of a standardized mechanism such as **[ML-KEM (NIST FIPS 203)](https://csrc.nist.gov/pubs/fips/203/final)**, typically in a hybrid construction alongside a classical algorithm during migration. ML-KEM establishes a shared secret for symmetric encryption; it does not replace AES for encrypting stored data. Include the public-key protection of stored encryption keys in the migration plan.
-
-For migration guidance, see the [Post-Quantum Cryptography Cheat Sheet](Post_Quantum_Cryptography_Cheat_Sheet.md).
+When you need public-key encryption, use a maintained protocol or library integration with ML-KEM-768, typically in a standardized hybrid where available. This matters most for data that must remain secret for years. ML-KEM establishes the secret used for symmetric encryption. [Post-quantum HPKE](https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/) is still a draft.
 
 When selecting cryptographic algorithms for a specific use case, consider:
 
@@ -202,4 +200,4 @@ A key derivation function (KDF) could be used to generate a KEK from user-suppli
 
 - [NIST SP 800-57 Part 1 Rev. 5: Recommendation for Key Management](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57pt1r5.pdf)
 - [NIST FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard](https://csrc.nist.gov/pubs/fips/203/final)
-- [NIST: Post-Quantum Cryptography FAQ](https://csrc.nist.gov/Projects/post-quantum-cryptography/faqs)
+- [NIST IR 8547: Transition to Post-Quantum Cryptography Standards](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf)

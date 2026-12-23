@@ -65,6 +65,19 @@ URL Signing for object storage involves using some method or either statically o
 |                                     |  Visibility into full file system    |
 |                                     |     Accidentally leak stored info      |
 
+### Account and Project Isolation
+
+Virtual Private Clouds (VPCs) isolate network traffic, not the cloud control plane. Because IAM permissions, encryption keys, service quotas, and administrative APIs operate at the account, subscription, or project level, sharing an account across workloads lets a compromised role pivot across VPCs. As outlined in the [CISA Cloud Security Technical Reference Architecture](https://www.cisa.gov/sites/default/files/publications/Cloud%20Security%20Technical%20Reference%20Architecture.pdf), treat the account or project as the primary blast-radius boundary.
+
+Avoid over-fragmenting into one account per workload before your automation can govern it, as account sprawl and policy drift are hard to consolidate later. Start with a low-overhead baseline and expand incrementally:
+
+- Separate production from non-production and sandbox environments, and isolate centralized audit logs and backup vaults in dedicated security or logging accounts.
+- Create additional accounts or projects only when justified by independent ownership, compliance or data-sensitivity boundaries, or critical blast-radius isolation.
+- Enforce organization guardrails using [AWS Service Control Policies (SCPs)](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html), [Azure Management Groups](https://learn.microsoft.com/en-us/azure/governance/management-groups/overview) with [Azure Policy](https://learn.microsoft.com/en-us/azure/governance/policy/overview), or [Google Cloud Resource Hierarchy](https://cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy) with [Organization Policy](https://cloud.google.com/resource-manager/docs/organization-policy/overview) so account administrators cannot disable baselines such as region limits, public-storage blocks, audit-trail protection, or root lockdown.
+- Keep production and non-production deployment identities separate across accounts.
+
+See also the [Workload Identity Federation Cheat Sheet](Workload_Identity_Federation_Cheat_Sheet.md) and [Infrastructure as Code Security Cheat Sheet](Infrastructure_as_Code_Security_Cheat_Sheet.md).
+
 ### VPCs and Subnets
 
 Virtual Private Clouds (VPC) and public/private network subnets allow an application and its network to be segmented into distinct chunks, adding layers of security within a cloud system. Unlike other private vs public trade-offs, an application will likely incorporate most or all of these components in a mature architecture. Each is explained below.
@@ -73,7 +86,7 @@ Virtual Private Clouds (VPC) and public/private network subnets allow an applica
 
 VPC's are used to create network boundaries within an application, where-in components can talk to each other, much like a physical network in a data center. The VPC will be made up of some number of subnets, both public and private. VPCs can be used to:
 
-- Separate entire applications within the same cloud account.
+- Segment networks within an account or project (pair VPCs with separate accounts, subscriptions, or projects to isolate production from non-production or distinct administrative domains).
 - Separate large components of application into distinct VPCs with isolated networks.
 - Create separations between duplicate applications used for different customers or data sets.
 
@@ -106,6 +119,44 @@ Consider the simple architecture diagram below. A VPC will house all of the comp
 *Note: This diagram intentionally skips routing and IAM elements for subnet interfacing, for simplicity and to be service provider agnostic.*
 
 This architecture prevents less hardened backend components or higher risk services like databases from being exposed to the internet directly. It also provides common, public functionality access to the internet to avoid additional routing overhead. This architecture can be secured more easily by focusing on security at the entry points and separating functionality, putting non-public or sensitive information inside a private subnet where it will be harder to access by external parties.
+
+### Security Groups and Workload Role Scoping
+
+A private subnet stops direct internet routing, but it doesn't make a host safe. If an attacker compromises a web or API server behind your load balancer, they are now inside the VPC. So scope security groups (or cloud firewall rules) by exposure and workload role, not by subnet.
+
+Watch out for defaults that let internal hosts talk freely to each other: the [AWS default security group](https://docs.aws.amazon.com/vpc/latest/userguide/default-security-group.html), Azure's [`AllowVNetInBound`](https://learn.microsoft.com/en-us/azure/virtual-network/network-security-groups-overview#allowvnetinbound) rule, and the [`default-allow-internal`](https://docs.cloud.google.com/firewall/docs/firewalls#more_rules_default_vpc) rule in Google Cloud's default VPC. With rules like these, one compromised server can reach SSH, RDP, and SMB on every host those rules cover.
+
+- Keep internet-facing tiers in their own groups, separate from databases and admin hosts.
+- Don't add self-referencing allow rules to web or API servers that don't need to talk to each other, and override the platform's default internal-allow rules.
+- Where you can, allow traffic between tiers by referencing the source security group, tag, or service account rather than broad CIDR ranges.
+- Keep production workloads off default groups. In older environments, check flow logs before you tighten rules.
+
+See also [network security policies](Network_Segmentation_Cheat_Sheet.md#network-security-policy) and [east-west traffic inspection](#east-west-traffic-inspection-and-tls-decryption).
+
+### Outbound Access and Centralized Egress
+
+Deny outbound traffic by default. A compromised workload without internet access has fewer ways to [download tools](https://attack.mitre.org/techniques/T1105/) but can still reach permitted internal services.
+
+- Remove or override allow-all outbound rules for IPv4 and IPv6. Allow only required internal services and approved egress paths.
+- Use private endpoints from [AWS PrivateLink](https://docs.aws.amazon.com/vpc/latest/privatelink/what-is-privatelink.html), [Azure Private Link](https://learn.microsoft.com/en-us/azure/private-link/private-link-overview), or [Google Cloud Private Service Connect](https://docs.cloud.google.com/vpc/docs/private-service-connect) for supported cloud APIs and storage.
+- Route required internet traffic through a central application-layer firewall or explicit proxy. Allow only required destinations and protocols. Block bypass routes, restrict DNS to approved resolvers, and log destinations by workload.
+
+HTTP `Host` and TLS Server Name Indication (SNI) are client-supplied names. Filtering these names alone [cannot reveal HTTPS payloads](https://learn.microsoft.com/en-us/azure/firewall/premium-features#tls-inspection). Review the [trade-offs of TLS inspection](#east-west-traffic-inspection-and-tls-decryption).
+
+For [AWS Network Firewall domain filtering](https://docs.aws.amazon.com/network-firewall/latest/developerguide/stateful-rule-groups-domain-names.html), the rule group's `HOME_NET` defaults to the firewall VPC's address range. Keep that range and add each spoke VPC's ranges. With strict rule order, explicitly drop unmatched traffic. Test allowed and blocked destinations from each VPC.
+
+### Cloud IAM and Fail-Closed Boundaries
+
+Positive allow-lists alone fail open as soon as someone attaches a broad managed policy during incident response or rapid setup. Design cloud Identity and Access Management (IAM) so high-risk actions fail closed even when a wide allow policy is added later.
+
+Watch out for overly broad built-in roles like `*FullAccess`, `Contributor`, or [Google Cloud basic roles](https://docs.cloud.google.com/iam/docs/roles-overview#basic) (such as `Owner` and `Editor`). They bundle routine app access with resource creation, deletion, key administration, or secret reads. Start with high-leverage guardrails before layering on fine-grained custom policies:
+
+- Put explicit deny guardrails (such as explicit `Deny` statements in IAM or resource policies, [Azure Policy `denyAction` effects](https://learn.microsoft.com/en-us/azure/governance/policy/concepts/effect-deny-action), or [Google Cloud IAM deny policies](https://cloud.google.com/iam/docs/deny-overview)) over deleting critical data stores, backups, audit logs, or encryption keys and editing IAM policies, since [explicit deny overrides allow](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html). For delegated or high-privilege roles, add [AWS IAM permissions boundaries](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html) to cap the maximum permissions a role can be granted.
+- Retire broad roles in production in favor of [job-function or task-scoped roles](https://learn.microsoft.com/en-us/azure/role-based-access-control/best-practices) where practical, and keep read-only troubleshooting roles (such as `ReadOnlyAccess` or `Reader`) from reading secrets or raw credentials.
+- Manage routine infrastructure changes through Infrastructure as Code (IaC) pipelines, and gate destructive (`Delete*`, `Purge*`) or IAM changes behind break-glass roles with multi-factor authentication (MFA) and approval.
+- Prefer explicit allow-lists over [`NotAction` exclusions](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_notaction.html), and verify that [policy conditions](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_condition_operators.html) fail closed when a context key is missing.
+
+See also the [Authorization Cheat Sheet](Authorization_Cheat_Sheet.md), [Workload Identity Federation Cheat Sheet](Workload_Identity_Federation_Cheat_Sheet.md), and [Infrastructure as Code Security Cheat Sheet](Infrastructure_as_Code_Security_Cheat_Sheet.md).
 
 ## Trust Boundaries
 

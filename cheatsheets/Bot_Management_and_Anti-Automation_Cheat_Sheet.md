@@ -89,6 +89,16 @@ Browser-side signals (last resort, with consent where required):
 - Set short retention windows (hours to days) for anti-bot signals — long enough to detect, short enough to limit surveillance risk.
 - Avoid fingerprinting authenticated, low-risk traffic (a logged-in user reading their own profile does not need to be fingerprinted again).
 
+**Fingerprinting limitations:**
+
+Fingerprints are a risk signal, not an identifier. Combine them with other signals, and don't block on a fingerprint match or mismatch alone (see [Response Strategy: Don't Always Block](#response-strategy-dont-always-block)).
+
+- **Spoofing:** Clients control most of the attributes a fingerprint is built from, so bots can imitate a legitimate browser.
+- **Collisions:** Different devices can produce the same fingerprint, so a match does not prove the requests came from the same device.
+- **Drift:** Browser updates, OS or hardware changes, and privacy settings change a fingerprint over time. Allow for partial matches, and expire stored fingerprints per the retention guidance above.
+
+For login risk scoring, see [Adaptive or Risk Based Authentication](Authentication_Cheat_Sheet.md#adaptive-or-risk-based-authentication).
+
 ## CAPTCHA and Its Modern Alternatives
 
 Visible CAPTCHAs (image grids, distorted text) are accessibility-hostile, machine-solvable by ML, and outsourced to human solver farms for fractions of a cent per solve. Treat them as a **last-resort step-up**, not a primary defense.
@@ -184,11 +194,14 @@ Mask credentials and PII in logs (see the [Logging Cheat Sheet](Logging_Cheat_Sh
 
 Build dashboards for: requests-per-second by endpoint, 4xx/5xx rate, fail rate by route, signup-to-purchase funnel, login success rate. Sudden shifts (more than 3-sigma) on these are bot signals.
 
+**Note:** Session IDs should be [validated by the application's session management mechanism](Session_Management_Cheat_Sheet.md#manage-session-id-as-any-other-user-input) before being used for log correlation. For missing, empty, or invalid session IDs, pass `None` to `log_decision` so that the `session` field is logged as `null`.
+
 ```python
 # Minimal structured log record for an anti-bot decision.
 import json, hashlib, time
 
-def log_decision(req, score, decision, rule):
+def log_decision(req, score, decision, rule, validated_sid=None):
+    sid = validated_sid
     record = {
         "ts": int(time.time() * 1000),
         "route": req.path,
@@ -196,9 +209,10 @@ def log_decision(req, score, decision, rule):
         "asn": req.headers.get("X-ASN"),  # set by your edge
         "ja4": req.headers.get("X-TLS-JA4"),
         "ua": req.headers.get("User-Agent"),
-        "session": hashlib.sha256(
-            (req.cookies.get("sid") or "").encode()
-        ).hexdigest()[:16],
+        "session": (
+            hashlib.sha256(sid.encode()).hexdigest()[:16]
+            if sid else None
+        ),
         "score": score,
         "decision": decision,   # allow | challenge | tarpit | block
         "rule": rule,

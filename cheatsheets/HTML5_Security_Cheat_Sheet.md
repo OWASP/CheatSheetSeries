@@ -17,18 +17,16 @@ Web Messaging (also known as Cross Domain Messaging) provides a means of messagi
 - Don't assume you have control over the `data` attribute. A single [Cross Site Scripting](Cross_Site_Scripting_Prevention_Cheat_Sheet.md) flaw in the sending page allows an attacker to send messages of any given format.
 - Both pages should only interpret the exchanged messages as **data**. Never evaluate passed messages as code (e.g. via `eval()`) or insert it to a page DOM (e.g. via `innerHTML`), as that would create a DOM-based XSS vulnerability. For more information see [DOM based XSS Prevention Cheat Sheet](DOM_based_XSS_Prevention_Cheat_Sheet.md).
 - To assign the data value to an element, instead of using a insecure method like `element.innerHTML=data;`, use the safer option: `element.textContent=data;`
-- Check the origin properly exactly to match the FQDN(s) you expect. Note that the following code: `if(message.origin.indexOf(".owasp.org")!=-1) { /* ... */ }` is very insecure and will not have the desired behavior as `owasp.org.attacker.com` will match.
+- Compare `event.origin` exactly against the full origin(s) you expect, for example `event.origin === "https://www.owasp.org"`. The value is the [serialized origin](https://html.spec.whatwg.org/multipage/browsers.html#ascii-serialisation-of-an-origin) of the sender: the scheme, `://`, the host, and the port only when it is not the default. A comparison against a bare hostname such as `"www.owasp.org"` never matches.
+- Partial matches are insecure. The following code: `if(message.origin.indexOf(".owasp.org")!=-1) { /* ... */ }` will not have the desired behavior as `owasp.org.attacker.com` will match.
+- Do not accept messages because their `origin` is the string `"null"`. A document in a sandboxed `iframe` without `allow-same-origin` has an [opaque origin](https://html.spec.whatwg.org/multipage/browsers.html#sandboxed-origin-browsing-context-flag), which serializes to `"null"`, and any site can create such a frame. If you need to receive messages from a sandboxed frame you created, check that [`event.source`](https://developer.mozilla.org/en-US/docs/Web/API/MessageEvent/source) is that frame's `contentWindow` instead. This identifies the frame, not the document in it: the frame's [`WindowProxy`](https://html.spec.whatwg.org/multipage/nav-history-apis.html#windowproxy) stays the same when the frame navigates, so treat its messages as untrusted data and do not grant sensitive actions based on `event.source` alone.
 - If you need to embed external content/untrusted gadgets and allow user-controlled scripts (which is highly discouraged), please check the information on [sandboxed frames](HTML5_Security_Cheat_Sheet.md#sandboxed-frames).
 
 ### Cross Origin Resource Sharing
 
-- Validate URLs passed to `XMLHttpRequest.open`. Current browsers allow these URLs to be cross domain; this behavior can lead to code injection by a remote attacker. Pay extra attention to absolute URLs.
-- Ensure that URLs responding with `Access-Control-Allow-Origin: *` do not include any sensitive content or information that might aid attacker in further attacks. Use the `Access-Control-Allow-Origin` header only on chosen URLs that need to be accessed cross-domain. Don't use the header for the whole domain.
-- Allow only selected, trusted domains in the `Access-Control-Allow-Origin` header. Prefer allowing specific domains over blocking or allowing any domain (do not use `*` wildcard nor blindly return the `Origin` header content without any checks).
-- Keep in mind that CORS does not prevent the requested data from going to an unauthorized location. It's still important for the server to perform usual [CSRF](Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.md) prevention.
-- While the [Fetch Standard](https://fetch.spec.whatwg.org/#http-cors-protocol) recommends a pre-flight request with the `OPTIONS` verb, current implementations might not perform this request, so it's important that "ordinary" (`GET` and `POST`) requests perform any access control necessary.
-- Discard requests received over plain HTTP with HTTPS origins to prevent mixed content bugs.
-- Don't rely only on the Origin header for Access Control checks. Browser always sends this header in CORS requests, but may be spoofed outside the browser. Application-level protocols should be used to protect sensitive data.
+- Validate URLs passed to `XMLHttpRequest.open` and `fetch`. Current browsers allow these URLs to be cross domain; this behavior can lead to code injection by a remote attacker. Pay extra attention to absolute URLs.
+- Browsers send some cross-origin requests, such as `GET` and form `POST`, without a preflight, so the server processes them even when the calling page can't read the response ([MDN: Simple requests](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS#simple_requests)). Perform any access control necessary on every request, not only on ones that were preflighted.
+- For choosing which origins to allow, credentials, and caching headers, see the [CORS Security Cheat Sheet](CORS_Security_Cheat_Sheet.md).
 
 ### WebSockets
 
@@ -123,7 +121,7 @@ Compatibility matrix:
 It is possible to have a [fine-grained control](https://html.spec.whatwg.org/multipage/iframe-embed-object.html#attr-iframe-sandbox) over `iframe` capabilities using the value of the `sandbox` attribute.
 
 - In old versions of user agents where this feature is not supported, this attribute will be ignored. Use this feature as an additional layer of protection or check if the browser supports sandboxed frames and only show the untrusted content if supported.
-- Apart from this attribute, to prevent Clickjacking attacks and unsolicited framing it is encouraged to use the header `X-Frame-Options` which supports the `deny` and `same-origin` values. Other solutions like framebusting `if(window!==window.top) { window.top.location=location;}` are not recommended.
+- Apart from this attribute, to prevent Clickjacking attacks and unsolicited framing it is encouraged to use the header `X-Frame-Options` with the value `DENY` or `SAMEORIGIN`, or the CSP `frame-ancestors` directive (see the [Clickjacking Defense Cheat Sheet](Clickjacking_Defense_Cheat_Sheet.md)). Browsers [ignore any other `X-Frame-Options` value](https://html.spec.whatwg.org/multipage/speculative-loading.html#the-x-frame-options-header), including `same-origin`, and allow the page to be framed. Other solutions like framebusting `if(window!==window.top) { window.top.location=location;}` are not recommended.
 
 ## Credential and Personally Identifiable Information (PII) Input hints
 

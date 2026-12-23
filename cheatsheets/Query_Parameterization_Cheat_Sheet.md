@@ -86,13 +86,13 @@ command.Parameters["@CustomerId"].Value = 1;
 ## Create
 Project.create!(:name => 'owasp')
 ## Read
-Project.all(:conditions => "name = ?", name)
-Project.all(:conditions => { :name => name })
+Project.where("name = ?", name)
+Project.where(:name => name)
 Project.where("name = :name", :name => name)
 ## Update
-project.update_attributes(:name => 'owasp')
+project.update(:name => 'owasp')
 ## Delete
-Project.delete(:name => 'name')
+Project.where(:name => name).delete_all
 ```
 
 #### Using Ruby built-in feature
@@ -134,7 +134,7 @@ $sth->execute( $bar, $baz );
 // Input from CLI args but could be anything
 let username = std::env::args().last().unwrap();
 
-// Using build-in macros (compile time checks)
+// Using built-in macros (compile time checks)
 let users = sqlx::query_as!(
         User,
         "SELECT * FROM users WHERE name = ?",

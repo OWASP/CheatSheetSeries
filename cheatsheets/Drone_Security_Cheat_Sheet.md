@@ -73,7 +73,7 @@ Fortunately, IoT also has a number of security controls for such cases:
 
 - **Secure Boot** – Secure Boot ensures that the drone starts only with trusted software:
     - Every piece of firmware is signed with a cryptographic key. Only signed software is allowed to run.
-    - A first-stage bootloader is immutable (in ROM or eFuse-locked code). It verifies signature on the second bootloader.
+    - A first-stage bootloader is immutable (in ROM or eFuse-locked code). It verifies the signature on the second bootloader. On new hardware, select a first-stage verifier and update format that support a [post-quantum signature](Post_Quantum_Cryptography_Cheat_Sheet.md) such as ML-DSA, SLH-DSA or stateful LMS/XMSS. Plan hardware replacement for fielded devices whose immutable verifier requires P-256.
     - Each component verifies the next component (e.g., second stage bootloader -> kernel -> application).
 
 - **Measured Boot** – Measured Boot takes Secure Boot further by recording what software was loaded at each stage. This allows remote systems (like a fleet manager or ground station) to verify that the drone is running only trusted code. It also allows to authorize actions locally, such as releasing decryption keys only when the device boots properly.
@@ -146,7 +146,7 @@ Defense-in-depth beyond message signing. Because signing is frequently disabled 
 
 4. **Bluetooth** – Used for device connections, such as drone controllers or mobile applications.
 
-   - You must enforce **Strict Pairing Modes** that is LE (Low Energy) Secure Connections over Bluetooth 4.2+. This uses the Elliptic curve Diffie-Hellman cryptosystem to generate keys. Essentially, its state of the art.
+   - Require Bluetooth Low Energy (LE) Secure Connections pairing on Bluetooth 4.2 or later. It uses [ECDH on P-256 (NIST SP 800-121, Section 3.2)](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-121r2-upd1.pdf), which this series [treats as broken](Post_Quantum_Cryptography_Cheat_Sheet.md#stage-2-prioritize-migration-work). Protect sensitive traffic with authenticated application-layer encryption using independent keys, such as device-specific keys provisioned securely at manufacture.
 
    - Pairing methods such as [_Just works_](https://devzone.nordicsemi.com/f/nordic-q-a/17165/ble-just-works-pairing) are vulnerable to MITM attacks! Do not use them if you're setting up your own Bluetooth adapters.
 

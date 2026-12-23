@@ -212,7 +212,7 @@ Analyze application workflows for:
 
 ### Cryptography
 
-- [ ] **Strong algorithms**: Modern algorithms (AES-256, RSA-2048+, ECDSA P-256+)
+- [ ] **Algorithm selection**: Check for authenticated AES encryption, SHA-256 or stronger for integrity hashes (see [Password Storage](Password_Storage_Cheat_Sheet.md) for passwords), ML-KEM for key establishment, and ML-DSA or SLH-DSA for new long-lived signatures. Require a documented migration plan for classical RSA or ECC (P-384 or P-521). See the [PQC migration guidance](Post_Quantum_Cryptography_Cheat_Sheet.md).
 - [ ] **Key management**: Proper key generation, storage, and rotation (for more information, see [Key Management Cheat Sheet](Key_Management_Cheat_Sheet.md))
 - [ ] **Certificate validation**: Proper validation including hostname verification
 - [ ] **Random generation**: Cryptographically secure random number generation

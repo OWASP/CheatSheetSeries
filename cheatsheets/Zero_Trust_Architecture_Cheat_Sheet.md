@@ -291,7 +291,7 @@ Zero Trust is never done:
 
 **Stay current** - Update threat intelligence, adjust risk scoring, and change policies based on new attack methods. What worked last year might not work now.
 
-**Plan ahead** - Start thinking about post-quantum cryptography, new authentication methods, and AI-powered security tools.
+**Inventory cryptography now** - Identify where connections, credentials, and trust roots depend on classical public-key algorithms. The [NCSC migration timeline](https://www.ncsc.gov.uk/guidance/pqc-migration-timelines) calls for discovery by 2028. Use the [PQC migration guidance](Post_Quantum_Cryptography_Cheat_Sheet.md) to prioritize replacements.
 
 **Measure what matters** - Track how fast you detect threats, how fast you respond, how many policy violations happen, and whether users are happy. Use this data to keep improving.
 

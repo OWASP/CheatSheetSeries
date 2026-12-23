@@ -40,7 +40,7 @@ They are defined by the `LoginModule` and their usage is managed inside the `Log
 - Execution syntax:
 
 ```text
-Java –Djava.security.auth.login.config==packageName/packageName.config
+java -Djava.security.auth.login.config==packageName/packageName.config
         packageName.Main Stanza1
 
 Where:
@@ -127,11 +127,11 @@ The release of the users principals and credentials when `LoginContext.logout` i
 ```java
 public boolean logout() {
     if (!subject.isReadOnly()) {
-        Set principals = subject.getPrincipals(UserGroupPrincipal.class);
+        Set principals = subject.getPrincipals(UserGroupPrincipal.class);
         subject.getPrincipals().removeAll(principals);
-        Set creds = subject.getPublicCredentials(UsernameCredential.class);
+        Set creds = subject.getPublicCredentials(UsernameCredential.class);
         subject.getPublicCredentials().removeAll(creds);
-        return true;
+        return true;
     } else {
         return false;
     }

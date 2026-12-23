@@ -49,7 +49,7 @@ Token security is a critical aspect of OAuth 2.0 implementations. Sender-constra
 
 **DPoP (Demonstration of Proof of Possession - RFC 9449):**
 
-- The client generates a public-private key pair. The Authorization Server binds each DPoP access token to this public key. For JWT access tokens, the Authorization Server represents the binding using the `cnf` (confirmation) claim with a JWK thumbprint (`jkt`), as specified in [RFC 9449 Section 6.1](https://www.rfc-editor.org/rfc/rfc9449.html#section-6.1). For opaque tokens, the Resource Server can obtain the same binding through [token introspection](https://www.rfc-editor.org/rfc/rfc9449.html#section-6.2). For each API request, the client includes a proof-of-possession of its private key taking the form of a JWT signed with this private key that includes a hash of the access token. The Resource Server validates both the access token and the DPoP proof (including the token hash) to ensure the request originates from the legitimate token holder.
+- The client generates a public-private key pair. The Authorization Server binds each DPoP access token to this public key. For JWT access tokens, the Authorization Server represents the binding using the `cnf` (confirmation) claim with a JWK thumbprint (`jkt`), as specified in [RFC 9449 Section 6.1](https://www.rfc-editor.org/rfc/rfc9449.html#section-6.1). For opaque tokens, the Resource Server can obtain the same binding through [token introspection](https://www.rfc-editor.org/rfc/rfc9449.html#section-6.2). For each API request, the client includes a proof-of-possession of its private key taking the form of a JWT signed with this private key that includes a hash of the access token. The Resource Server validates both the access token and the DPoP proof (including the token hash) to ensure the request originates from the legitimate token holder. Select DPoP proof algorithms using the [JWT signature guidance](JSON_Web_Token_Cheat_Sheet.md#public-key-signatures).
 - It does not require mutual TLS authentication; proof is provided via the DPoP HTTP headers; suitable for various client types including browsers and mobile applications; requires additional cryptographic operations per request.
 
 **Mutual TLS Certificate-Bound Access Tokens (RFC 8705):**
@@ -96,7 +96,7 @@ The Device Authorization Grant ([RFC 8628](https://www.rfc-editor.org/rfc/rfc862
 
 ## Client Authentication
 
-22. Authorization Servers are using client authentication if possible. It is recommended to use asymmetric (public-key based) methods for client authentication such as mTLS or "private_key_jwt" (OpenID Connect). When asymmetric methods for client authentication are used, Authorization Servers do not need to store sensitive symmetric keys, making these methods more robust against several attacks.
+22. Authorization Servers are using client authentication if possible. It is recommended to use asymmetric (public-key based) methods for client authentication such as mTLS or "private_key_jwt" (OpenID Connect). When asymmetric methods for client authentication are used, Authorization Servers do not need to store sensitive symmetric keys, making these methods more robust against several attacks. For `private_key_jwt`, follow the [JWT signature guidance](JSON_Web_Token_Cheat_Sheet.md#public-key-signatures). For mTLS, follow the [TLS certificate migration guidance](Transport_Layer_Security_Cheat_Sheet.md#use-strong-keys-and-protect-them).
 
 ## Other Recommendations
 

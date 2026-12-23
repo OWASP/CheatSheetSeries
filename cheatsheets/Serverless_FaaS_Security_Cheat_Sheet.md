@@ -208,7 +208,7 @@ def log_event(event):
 
 - Scan dependencies (`npm audit`, `pip-audit`, `safety`).
 - Use minimal deployment packages.
-- Sign deployment packages and verify signatures against an approved publisher before deployment. A checksum alone does not authenticate the publisher.
+- Follow the [code signing guidance](Software_Supply_Chain_Security_Cheat_Sheet.md#enforce-code-signing) to sign deployment packages and verify signatures against an approved publisher before deployment. A checksum alone does not authenticate the publisher.
 
 For AWS Lambda, use [code signing configurations](https://docs.aws.amazon.com/lambda/latest/dg/configuration-codesigning.html) with allowed signing profiles and `UntrustedArtifactOnDeployment` set to `Enforce`; the default `Warn` setting allows deployments that fail expiry, publisher, or revocation checks. Layers added to functions with code signing enabled must also be signed by an allowed profile.
 

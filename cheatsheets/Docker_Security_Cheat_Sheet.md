@@ -72,7 +72,7 @@ As a Kubernetes cluster administrator, you can configure a hardened default usin
 
 ### RULE \#3: Limit capabilities (Grant only specific capabilities, needed by a container)
 
-[Linux kernel capabilities](http://man7.org/linux/man-pages/man7/capabilities.7.html) are a set of privileges that can be used by privileged. Docker, by default, runs with only a subset of capabilities.
+[Linux kernel capabilities](https://man7.org/linux/man-pages/man7/capabilities.7.html) split traditional superuser privileges into separate capabilities that can be enabled or disabled independently. Docker, by default, runs with only a subset of capabilities.
 You can change it and drop some capabilities (using `--cap-drop`) to harden your docker containers, or add some capabilities (using `--cap-add`) if needed.
 Remember not to run containers with the `--privileged` flag - this will add ALL Linux kernel capabilities to the container.
 
@@ -222,7 +222,7 @@ You can also do this for Kubernetes: [Assign Memory Resources to Containers and 
 **Run containers with a read-only filesystem** using `--read-only` flag. For example:
 
 ```bash
-docker run --read-only alpine sh -c 'echo "whatever" > /tmp'
+docker run --rm --read-only alpine sh -c 'echo "whatever" > /tmp/file'
 ```
 
 If an application inside a container has to save something temporarily, combine `--read-only` flag with `--tmpfs` like this:
@@ -384,7 +384,7 @@ Building on the principles in [Rule \#9](#rule-9-integrate-container-scanning-to
 
 - [Image Provenance](https://slsa.dev/spec/v1.0/provenance): Document the origin and history of container images to ensure traceability and integrity.
 - [SBOM Generation](https://cyclonedx.org/guides/CycloneDX%20One%20Pager.pdf): Create a Software Bill of Materials (SBOM) for each image, detailing all components, libraries, and dependencies for transparency and vulnerability management.
-- [Image Signing](https://github.com/notaryproject/notary): Digitally sign images to verify their integrity and authenticity, establishing trust in their security.
+- [Image Signing](https://github.com/notaryproject/notary): Sign images and verify their signatures before deployment. Follow the [code signing guidance](Software_Supply_Chain_Security_Cheat_Sheet.md#enforce-code-signing).
 - [Trusted Registry](https://snyk.io/learn/container-security/container-registry-security/): Store the documented, signed images with their SBOMs in a secure registry that enforces strict [access controls](Access_Control_Cheat_Sheet.md) and supports metadata management.
 - [Secure Deployment](https://www.openpolicyagent.org/docs/latest/#overview): Implement secure deployment polices, such as image validation, runtime security, and continuous monitoring, to ensure the security of the deployed images.
 - Continuous Vulnerability Management: Match the SBOM of each deployed image against newly disclosed vulnerabilities, and rebuild and redeploy patched images. See the [Vulnerable Dependency Management Cheat Sheet](Vulnerable_Dependency_Management_Cheat_Sheet.md).
@@ -396,6 +396,21 @@ Building on the principles in [Rule \#9](#rule-9-integrate-container-scanning-to
 1. Daemonless Architecture: Unlike Docker, which requires a central daemon (dockerd) to create, run, and manage containers, Podman directly employs the fork-exec model. When a user requests to start a container, Podman forks from the current process, then the child process execs into the container's runtime.
 2. Rootless Containers: The fork-exec model facilitates Podman's ability to run containers without requiring root privileges. When a non-root user initiates a container start, Podman forks and execs under the user's permissions.
 3. SELinux Integration: Podman is built to work with SELinux, which provides an additional layer of security by enforcing mandatory access controls on containers and their interactions with the host system.
+
+## Stronger isolation with VM-based containers
+
+Standard Linux containers share the host kernel, so a kernel vulnerability or container escape can expose the host and every other container on it. For workloads that need a strong isolation boundary, such as untrusted or multi-tenant code or code written and run by AI agents, run each container or pod in its own microVM so that it gets its own guest kernel:
+
+- [Kata Containers](https://katacontainers.io/) is an open source runtime that runs each container or pod in its own lightweight VM. It integrates with Kubernetes through containerd and CRI-O.
+- [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/architecture/) run a separate Docker daemon inside a microVM for each sandbox, aimed at isolating AI coding agents. Containers in the same sandbox share that VM's kernel.
+
+Keep the following considerations in mind:
+
+- A VM boundary limits the impact of a container escape: an attacker who compromises the guest kernel still has to break out of the hypervisor to reach the host.
+- When several containers share one VM, as in a single Docker Sandbox or a [Podman machine](https://docs.podman.io/en/latest/markdown/podman-machine.1.html), there is no VM boundary between them. Their isolation from each other still depends on container controls.
+- A VM does not protect what you share with it. A read-write host mount, an exposed credential, or allowed network access crosses the boundary by design, so keep these to the minimum and review files the workload changed before using them on the host (see [Docker Sandboxes isolation layers](https://docs.docker.com/ai/sandboxes/security/isolation/)).
+- VM isolation does not replace the other rules in this cheat sheet. Least privilege, read-only filesystems, image scanning, and secrets management still apply inside the VM.
+- The trade-offs are slower startup, higher memory use per workload, and some performance overhead, especially for I/O-heavy workloads. Nested virtualization may also be required, depending on the host.
 
 ## References
 

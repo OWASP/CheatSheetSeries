@@ -663,7 +663,7 @@ CRITICAL
     "datetime": "2021-02-01T08:30:00-0500",
     "appid": "foobar.netportal_auth",
     "event": "input_validation_discrete_fail:country,joebob1",
-    "level": "WARN",
+    "level": "CRITICAL",
     "description": "User joebob1 submitted an invalid value for the 'country' field.",
     ...
 }

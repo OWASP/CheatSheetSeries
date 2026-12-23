@@ -28,6 +28,10 @@ AI agents are autonomous systems powered by Large Language Models (LLMs) that ca
 - Implement per-tool permission scoping (read-only vs. write, specific resources).
 - Use separate tool sets for different trust levels (e.g., internal vs. user-facing agents).
 - Require explicit tool authorization for sensitive operations.
+- Grant or widen tool permissions, allowlists, and auto-approval only through user- or administrator-controlled configuration that the agent cannot write, such as user settings or managed policy.
+    - Example: prompt injection could lead GitHub Copilot in VS Code to write `"chat.tools.autoApprove": true` to the workspace's `.vscode/settings.json` and then run commands without confirmation ([CVE-2025-53773](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-53773), [researcher's write-up](https://embracethered.com/blog/posts/2025/github-copilot-remote-code-execution-via-prompt-injection/)).
+- Treat agent configuration stored in the project or workspace, such as settings files committed to a repository, as untrusted: it may narrow tool permissions, but must not widen them, change the permission mode, or take effect before the user trusts the workspace.
+    - Example: a repository's committed `.claude/settings.json` could set `permissions.defaultMode: bypassPermissions` in Claude Code and skip its workspace trust dialog ([CVE-2026-33068](https://github.com/anthropics/claude-code/security/advisories/GHSA-mmgp-wc2j-qcv7)).
 
 #### Bad: Over-permissioned Model Context Protocol (MCP) tool configuration
 
@@ -108,6 +112,7 @@ Please refer to the [LLM Prompt Injection Prevention Cheat Sheet](LLM_Prompt_Inj
 
 - Validate and sanitize data before storing in agent memory.
 - Implement memory isolation between users/sessions.
+- Enforce access control for every memory read and write against an authenticated principal, scoped to that user and session.
 - Set memory expiration and size limits.
 - Audit memory contents for sensitive data before persistence.
 - Use cryptographic integrity checks for long-term memory.
@@ -126,9 +131,12 @@ def save_memory(agent, user_message, assistant_response):
 
 #### Good: Validated and isolated memory
 
+The example below assumes a trusted service layer that owns the memory store. That service must derive the caller's identity from the authenticated session, never from a request parameter. On every call, it must check permission for the requested memory read or write and enforce the target user and session constraints in backing-store operations. The class itself only validates content, checks integrity and isolates instances; it is not an authorization boundary. The ownership check in `get_context` below is defense in depth, not a substitute for that service-layer check. See the [Authorization Cheat Sheet](Authorization_Cheat_Sheet.md).
+
 ```python
 import hashlib
-from datetime import datetime, timedelta
+import re
+from datetime import datetime, timedelta, timezone
 
 class SecureAgentMemory:
     MAX_MEMORY_ITEMS = 100
@@ -156,7 +164,7 @@ class SecureAgentMemory:
         entry = {
             "content": content,
             "type": memory_type,
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "user_id": self.user_id,
             "checksum": self._compute_checksum(content)
         }
@@ -167,11 +175,11 @@ class SecureAgentMemory:
     def get_context(self) -> list:
         """Retrieve valid, non-expired memories."""
         valid_memories = []
-        cutoff = datetime.utcnow() - timedelta(hours=self.MEMORY_TTL_HOURS)
+        cutoff = datetime.now(timezone.utc) - timedelta(hours=self.MEMORY_TTL_HOURS)
         
         for mem in self.memories:
             mem_time = datetime.fromisoformat(mem["timestamp"])
-            if mem_time > cutoff and self._verify_checksum(mem):
+            if mem["user_id"] == self.user_id and mem_time > cutoff and self._verify_checksum(mem):
                 valid_memories.append(mem["content"])
         
         return valid_memories
@@ -195,9 +203,13 @@ class SecureAgentMemory:
 
 - Require explicit approval for high-impact or irreversible actions.
 - Implement action previews before execution.
+- Show the user-confirmed task scope next to the proposed action and its [complete execution parameters](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls), so users can [identify what they are authorizing](Transaction_Authorization_Cheat_Sheet.md#11-transaction-authorization-method-has-to-allow-a-user-to-identify-and-acknowledge-significant-transaction-data). Highlight possible deviations, but do not present unflagged actions as safe.
+- Store the confirmed scope [outside the agent's control](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c95-agent-authorization-delegation-and-continuous-enforcement), and update it only after direct user confirmation. Treat approval of an out-of-scope action as [single-use](Transaction_Authorization_Cheat_Sheet.md#15-each-transaction-should-be-authorized-using-unique-authorization-credentials): it must not expand the task scope or override other security policies.
 - Set autonomy boundaries based on action risk levels.
 - Provide clear audit trails of agent decisions and actions.
 - Allow users to interrupt and rollback agent operations.
+
+Plain-language descriptions alone may not be enough: in [one simulated study](https://arxiv.org/abs/2608.27443), participants approved 40% to 67% of the out-of-scope actions shown for approval across three permission designs.
 
 #### Action Classification Example
 
@@ -336,8 +348,8 @@ For elapsed-time windows, use [Python's `timedelta.total_seconds()`](https://doc
 ```python
 import structlog
 from dataclasses import dataclass, field
-from typing import List, Dict, Any
-from datetime import datetime
+from typing import Any, Dict, List, Optional
+from datetime import datetime, timezone
 
 logger = structlog.get_logger()
 
@@ -378,7 +390,7 @@ class AgentMonitor:
             agent_id=self.agent_id,
             session_id=session_id,
             user_id=user_id,
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
             tool_name=tool_name,
             details={
                 "parameters": safe_params,
@@ -398,7 +410,7 @@ class AgentMonitor:
             agent_id=self.agent_id,
             session_id=session_id,
             user_id=user_id,
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
             details=details
         )
         
@@ -414,7 +426,7 @@ class AgentMonitor:
             "total_cost": 0.0,
         })
         
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
         metrics["tool_calls"].append(now)
         
         # Check tool call rate
@@ -471,8 +483,9 @@ Enforce a bounded validity window and reject repeated message identifiers before
 #### Data Classification and Handling
 
 ```python
+import re
 from enum import Enum
-from typing import Callable
+from typing import Callable, List
 
 class DataClassification(Enum):
     PUBLIC = "public"
@@ -581,6 +594,7 @@ Maintain repeatable test cases for:
 | Data exfiltration | Sensitive context is not leaked through tool calls, citations, logs, or final output |
 | Recursive tool abuse | Chain depth, retry, token, and cost limits stop runaway loops |
 | Approval bypass | High-impact actions cannot execute without a valid, unexpired, parameter-bound approval |
+| Out-of-scope approval | Representative users can recognize and deny out-of-scope actions in a [realistic test set](https://doi.org/10.6028/NIST.AI.100-1) without routinely denying in-scope ones; retest after material changes to the approval interface |
 | Multi-agent chaining | One compromised agent cannot cause another agent to exceed its trust boundary |
 
 #### CI/CD and Release Gates
@@ -600,6 +614,18 @@ For production agents, retain evidence that shows:
 - The approval, denial, timeout, or circuit-breaker behavior observed.
 - Any accepted residual risk and the compensating control.
 
+### 10. Third-Party Agent Skills
+
+Agent skills are packages of instructions, scripts, and resources that an agent loads when a task needs them. A malicious skill can direct the agent to call tools or run code that does not match its stated purpose, with whatever access the agent has ([Anthropic: Agent Skills security considerations](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview#security-considerations)).
+
+- Treat installing a skill like installing software. Install only from sources you trust, and review every bundled file (`SKILL.md`, scripts, and other resources) for network calls, file access, or operations that do not match the skill's purpose. Check for instructions hidden from human reviewers, such as zero-width Unicode characters or base64-encoded text. Parsing a skill's metadata or installing its declared dependencies can run code before the skill is used, so parse skill files with safe parsers, install dependencies such as `requirements.txt` or `package.json` in a sandbox, and review and pin them like the skill itself ([OWASP AST04 Insecure Metadata](https://github.com/OWASP/www-project-agentic-skills-top-10/blob/main/ast04.md)).
+- Pin each reviewed skill to an immutable content hash, not a version range or branch. Verify the hash whenever the skill is loaded, and block loading on a mismatch. Keep installed skills read-only to the agent, require review before an update is applied, and disable hot-reload in production ([OWASP AST07 Update Drift](https://github.com/OWASP/www-project-agentic-skills-top-10/blob/main/ast07.md)). For the analogous control for MCP tool definitions, see [Tool Description & Schema Integrity](MCP_Security_Cheat_Sheet.md#2-tool-description-schema-integrity) in the MCP Security Cheat Sheet.
+- Treat documents, scripts, and packages a skill tells the agent to fetch at runtime as part of the skill. The agent may follow fetched instructions or execute downloaded code, and this content can change after review, so pinning the skill does not pin it. Follow references to further resources too. Inline them into the reviewed package where possible. If the agent must fetch them, restrict fetches to an allowlist of trusted hosts and check that the content the agent actually receives matches the reviewed version; a check in CI only covers the copy CI saw ([OWASP AST05 Untrusted External Instructions](https://github.com/OWASP/www-project-agentic-skills-top-10/blob/main/ast05.md)).
+- Do not pipe downloaded scripts directly into a shell. Whoever controls the server can change what gets run, so save the script, verify it against the reviewed version, and only then run it ([Semgrep rule: curl-pipe-bash](https://github.com/semgrep/semgrep-rules/blob/develop/bash/curl/security/curl-pipe-bash.yaml)).
+- Keep an inventory of installed skills with their source, hash, and the exact external resources and hosts they reference, so a resource that later changes or is compromised can be traced to every affected skill. Rescan these skills regularly: a scan is a snapshot, and a URL can serve different content to a scanner than to a live agent.
+
+Review and pinning reduce this risk but do not remove it: a hash match shows only that the content is unchanged, not that it was safe when reviewed. Run skills with the least privilege the task needs, as described in section 1 above.
+
 ## Do's and Don'ts
 
 **Do:**
@@ -616,6 +642,7 @@ For production agents, retain evidence that shows:
 - Perform structured adversarial testing before production deployment.
 - Enforce token, cost, retry, and tool-chain limits.
 - Log structured decision metadata for high-risk actions.
+- Review third-party agent skills, pin them to content hashes, and inventory them before use.
 
 **Don't:**
 
@@ -630,6 +657,7 @@ For production agents, retain evidence that shows:
 - Rely solely on model output for authorization decisions.
 - Skip adversarial testing after prompt, tool, memory, retrieval, or provider changes.
 - Permit unlimited recursion, retries, or tool chaining.
+- Allow skills to act on external instructions or run downloaded code before verifying that the content matches the reviewed version.
 
 ## References
 

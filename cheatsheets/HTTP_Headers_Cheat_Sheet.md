@@ -431,4 +431,4 @@ Online tools usually test the homepage of the given address. But SmartScanner sc
 
 - [MDN Web Docs: X-Content-Type-Options](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options)
 - [MDN Web Docs: Cross-Origin-Opener-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cross-Origin-Opener-Policy)
-- [OWASP Secure Headers Project: Response Headers](https://owasp.github.io/www-project-secure-headers/response-headers/)
+- [OWASP Secure Headers Project: Response Headers](https://secure-headers-project.owasp.org/response-headers/)

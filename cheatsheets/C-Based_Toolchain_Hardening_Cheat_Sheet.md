@@ -10,8 +10,6 @@ This is a prescriptive article, and it will not debate semantics or speculate on
 
 A secure toolchain is not a silver bullet. It is one piece of an overall strategy in the engineering process to help ensure success. It will complement existing processes such as static analysis, dynamic analysis, secure coding, negative test suites, and the like. Tools such as Valgrind and Helgrind will still be needed, and a project will still require solid designs and architectures.
 
-The OWASP [ESAPI C++](https://code.google.com/p/owasp-esapi-cplusplus/source) project eats its own dog food. Many of the examples you will see in this article come directly from the ESAPI C++ project.
-
 ## Wisdom
 
 Code **must** be correct. It **should** be secure. It **can** be efficient.
@@ -126,62 +124,9 @@ A recent discussion on the Automake mailing list illuminates the issue: _[Enabli
 
 ### Makefiles
 
-Make is one of the earliest build tools dating back to the 1970s. It's available on Linux, macOS and Unix, so you will frequently encounter projects using it. Unfortunately, Make has a number of shortcomings (_[Recursive Make Considered Harmful](https://embeddedartistry.com/blog/2017/04/10/recursive-make-considered-harmful/)_ and _[What's Wrong With GNU make?](https://www.conifersystems.com/whitepapers/gnu-make/)_), and can cause some discomfort. Despite issues with Make, ESAPI C++ uses Make primarily for three reasons: first, it's omnipresent; second, it's easier to manage than the Autotools family; and third, `libtool` was out of the question.
+Keep required hardening flags separate from user-supplied options. For example, `make CFLAGS=-O2` can [override a makefile's default `CFLAGS`](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/make.html#tag_20_76_13_05) and drop a stack protection flag set there.
 
-Consider what happens when you: (1) type `make` `debug`, and then type `make` `release`. Each build would require different `CFLAGS` due to optimizations and level of debug support. In your makefile, you would extract the relevant target and set `CFLAGS` and `CXXFLAGS` similar to below (taken from [ESAPI C++ makefile](https://code.google.com/archive/p/owasp-esapi-cplusplus/source/default/source)):
-
-```text
-## makefile
-DEBUG_GOALS = $(filter $(MAKECMDGOALS), debug)
-ifneq ($(DEBUG_GOALS),)
-    WANT_DEBUG := 1
-    WANT_TEST := 0
-    WANT_RELEASE := 0
-endif
-…
-
-ifeq ($(WANT_DEBUG),1)
-    ESAPI_CFLAGS += -DDEBUG=1 -UNDEBUG -g3 -ggdb -O0
-    ESAPI_CXXFLAGS += -DDEBUG=1 -UNDEBUG -g3 -ggdb -O0
-endif
-
-ifeq ($(WANT_RELEASE),1)
-    ESAPI_CFLAGS += -DNDEBUG=1 -UDEBUG -g -O2
-    ESAPI_CXXFLAGS += -DNDEBUG=1 -UDEBUG -g -O2
-endif
-
-ifeq ($(WANT_TEST),1)
-    ESAPI_CFLAGS += -DESAPI_NO_ASSERT=1 -g2 -ggdb -O2 -Dprivate=public
-                                                      -Dprotected=public
-    ESAPI_CXXFLAGS += -DESAPI_NO_ASSERT=1 -g2 -ggdb -O2 -Dprivate=public
-                                                        -Dprotected=public
-endif
-…
-
-## Merge ESAPI flags with user supplied flags. We perform the extra step to ensure
-## user options follow our options, which should give user option's a preference.
-override CFLAGS := $(ESAPI_CFLAGS) $(CFLAGS)
-override CXXFLAGS := $(ESAPI_CXXFLAGS) $(CXXFLAGS)
-override LDFLAGS := $(ESAPI_LDFLAGS) $(LDFLAGS)
-…
-```
-
-Make will first build the program in a debug configuration for a session under the debugger using a rule similar to:
-
-```text
-%.cpp:%.o:
-        $(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
-```
-
-When you want the release build, Make will do nothing because it considers everything up to date despite the fact `CFLAGS` and `CXXFLAGS` have changed. Hence, your program will actually be in a debug configuration and risk a `SIGABRT` at runtime because debug instrumentation is present (recall `assert` calls `abort()` when `NDEBUG` is **not** defined). In essence, you have DoS'd yourself due to `make`.
-
-In addition, many projects do not honor the user's command-line. ESAPI C++ does its best to ensure a user's flags are honored via `override` as shown above, but other projects do not. For example, consider a project that should be built with Position Independent Executable (PIE or ASLR) enabled and data execution prevention (DEP) enabled. Dismissing user settings combined with insecure out of the box settings (and not picking them up during auto-setup or auto-configure) means a program built with the following will likely have neither defense:
-
-```bash
-make CFLAGS="-fPIE" CXXFLAGS="-fPIE" LDFLAGS="-pie -z,noexecstack, -z,noexecheap"
-```
-
-Defenses such as ASLR and DEP are especially important on Linux because [Data Execution - not Prevention - is the norm](https://linux.die.net/man/5/elf).
+Check the compiler and linker commands for the release build, then [verify the protections in the resulting binary](#verification).
 
 ### Integration
 
@@ -220,133 +165,15 @@ Even more egregious is the answer given to auditors who specifically ask about c
 
 ## Preprocessor
 
-The preprocessor is crucial to setting up a project for success. The C committee provided one macro - `NDEBUG` - and the macro can be used to derive a number of configurations and drive engineering processes. Unfortunately, the committee also left many related items to chance, which has resulted in programmers abusing built-in facilities. This section will help you set up your projects to integrate well with other projects and ensure reliability and security.
-
-There are three topics to discuss when hardening the preprocessor. The first is well defined configurations which produce well-defined behaviors, the second is useful behavior from assert, and the third is proper use of macros when integrating vendor code and third party libraries.
-
 ### Configurations
 
-To remove ambiguity, you should recognize two configurations: Release and Debug. Release is for production code on live servers, and its behavior is requested via the C/C++ `NDEBUG` macro. It's also the only macro observed by the C and C++ Committees and Posix. Diametrically opposed to release is Debug. While there is a compelling argument for `!defined(NDEBUG)`, you should have an explicit macro for the configuration and that macro should be `DEBUG`. This is because vendors and outside libraries use the `DEBUG` (or similar) macro for their configuration. For example, Carnegie Mellon's Mach kernel uses `DEBUG`, Microsoft's CRT uses [`_DEBUG`](https://www.microsoft.com/en-us/download/details.aspx?id=55979), and Wind River Workbench uses `DEBUG_MODE`.
-
-In addition to `NDEBUG` (Release) and `DEBUG` (Debug), you have two additional cross products: both are defined or neither are defined. Defining both should be an error, and defining neither should default to a release configuration. Below is from [ESAPI C++ EsapiCommon.h](https://code.google.com/archive/p/owasp-esapi-cplusplus/source/default/source), which is the configuration file used by all source files:
-
-```c
-// Only one or the other, but not both
-##if (defined(DEBUG) || defined(_DEBUG)) && (defined(NDEBUG)
-                                           || defined(_NDEBUG))
-## error Both DEBUG and NDEBUG are defined.
-##endif
-
-// The only time we switch to debug is when asked.
-// NDEBUG or {nothing} results
-// in release build (fewer surprises at runtime).
-##if defined(DEBUG) || defined(_DEBUG)
-## define ESAPI_BUILD_DEBUG 1
-##else
-## define ESAPI_BUILD_RELEASE 1
-##endif
-```
-
-When `DEBUG` is in effect, your code should receive full debug instrumentation, including the full force of assertions.
+Set preprocessor definitions explicitly for each [build configuration](#build-configurations). If a project uses `DEBUG` to enable extra checks, make sure its debug build leaves `NDEBUG` undefined so that standard assertions run too.
 
 ### ASSERT
 
-Asserts will help you create self-debugging code by helping you find the point of first failure quickly and easily. Asserts should be used throughout your program, including parameter validation, return value checking and program state. The `assert` will silently guard your code through its lifetime. It will always be there, even when not debugging a specific component of a module. If you have thorough code coverage, you will spend less time debugging and more time developing because programs will debug themselves.
+Use `assert` to check internal assumptions during development. Keep input validation and error handling in ordinary control flow so they run in every build.
 
-To use asserts effectively, you should assert everything. That includes parameters upon entering a function, return values from function calls, and any program state. Everywhere you place an `if` statement for validation or checking, you should have an assert. Everywhere you have an `assert` for validation or checking, you should have an `if` statement. They go hand-in-hand.
-
-If you are still using `printf`'s, then you have an opportunity for improvement. In the time it takes for you to write a `printf` or `NSLog` statement, you could have written an `assert`. Unlike the `printf` or `NSLog` which are often removed when no longer needed, the `assert` stays active forever. Remember, this is all about finding the point of first failure quickly so you can spend your time doing other things.
-
-There is one problem with using asserts - [Posix states `assert` should call `abort()`](https://pubs.opengroup.org/onlinepubs/9699919799/functions/assert.html) if `NDEBUG` is **not** defined. When debugging, `NDEBUG` will never be defined since you want the "program diagnostics" (quote from the Posix description). The behavior makes `assert` and its accompanying `abort()` completely useless for development. The result of "program diagnostics" calling `abort()` due to standard C/C++ behavior is disuse - developers simply don't use them. It's incredibly bad for the development community because self-debugging programs can help eradicate so many stability problems.
-
-Since self-debugging programs are so powerful, you will have to supply your own assert and signal handler with improved behavior. Your assert will exchange auto-aborting behavior for auto-debugging behavior. The auto-debugging facility will ensure the debugger snaps when a problem is detected, and you will find the point of first failure quickly and easily.
-
-ESAPI C++ supplies its own assert with the behavior described above. In the code below, `ASSERT` raises `SIGTRAP` when in effect or it evaluates to `void` in other cases.
-
-```c
-// A debug assert which should be sprinkled liberally.
-// This assert fires and then continues rather
-// than calling abort(). Useful when examining negative
-// test cases from the command-line.
-##if (defined(ESAPI_BUILD_DEBUG) && defined(ESAPI_OS_STARNIX))
-##  define ESAPI_ASSERT1(exp) {                                    \
-    if(!(exp)) {                                                  \
-        std::ostringstream oss;                                     \
-        oss << "Assertion failed: " << (char*)(__FILE__) << "("     \
-            << (int)__LINE__ << "): " << (char*)(__func__)          \
-            << std::endl;                                           \
-        std::cerr << oss.str();                                     \
-        raise(SIGTRAP);                                             \
-    }                                                             \
-    }
-##  define ESAPI_ASSERT2(exp, msg) {                               \
-    if(!(exp)) {                                                  \
-        std::ostringstream oss;                                     \
-        oss << "Assertion failed: " << (char*)(__FILE__) << "("     \
-            << (int)__LINE__ << "): " << (char*)(__func__)          \
-            << ": \"" << (msg) << "\"" << std::endl;                \
-        std::cerr << oss.str();                                     \
-        raise(SIGTRAP);                                             \
-    }                                                             \
-    }
-##elif (defined(ESAPI_BUILD_DEBUG) && defined(ESAPI_OS_WINDOWS))
-##  define ESAPI_ASSERT1(exp)      assert(exp)
-##  define ESAPI_ASSERT2(exp, msg) assert(exp)
-##else
-##  define ESAPI_ASSERT1(exp)      ((void)(exp))
-##  define ESAPI_ASSERT2(exp, msg) ((void)(exp))
-##endif
-
-##if !defined(ASSERT)
-##  define ASSERT(exp)     ESAPI_ASSERT1(exp)
-##endif
-```
-
-At program startup, a `SIGTRAP` handler will be installed if one is not provided by another component:
-
-```c
-    struct DebugTrapHandler
-    {
-      DebugTrapHandler()
-      {
-        struct sigaction new_handler, old_handler;
-
-        do
-          {
-            int ret = 0;
-
-            ret = sigaction (SIGTRAP, NULL, &old_handler);
-            if (ret != 0) break; // Failed
-
-            // Don't step on another's handler
-            if (old_handler.sa_handler != NULL) break;
-
-            new_handler.sa_handler = &DebugTrapHandler::NullHandler;
-            new_handler.sa_flags = 0;
-
-            ret = sigemptyset (&new_handler.sa_mask);
-            if (ret != 0) break; // Failed
-
-            ret = sigaction (SIGTRAP, &new_handler, NULL);
-            if (ret != 0) break; // Failed
-
-          } while(0);
-      }
-
-      static void NullHandler(int /*unused*/) { }
-
-    };
-
-    // We specify a relatively low priority, to make sure we run before other CTORs
-    // http://gcc.gnu.org/onlinedocs/gcc/C_002b_002b-Attributes.html#C_002b_002b-Attributes
-    static const DebugTrapHandler g_dummyHandler __attribute__ ((init_priority (110)));
-```
-
-On a Windows platform, you would call `_set_invalid_parameter_handler` (and possibly `set_unexpected` or `set_terminate`) to install a new handler.
-
-Live hosts running production code should always define `NDEBUG` (i.e., release configuration), which means they do not assert or auto-abort. Auto-abortion is not acceptable behavior, and anyone who asks for the behavior is completely abusing the functionality of "program diagnostics". If a program wants a core dump, then it should create the dump rather than crashing.
-
-For more reading on asserting effectively, please see one of John Robbin's books, such as _[Debugging Applications](https://www.amazon.com/dp/0735608865)_. John is a legendary bug slayer in Windows circles, and he will show you how to do nearly everything, from debugging a simple program to bug slaying in multithreaded programs.
+The [standard `assert` macro](https://pubs.opengroup.org/onlinepubs/9699919799/functions/assert.html) calls `abort()` when a check fails. Defining `NDEBUG` before including `<assert.h>` disables the check entirely. See the [range and error checks](#warning-suppression) below.
 
 ### Additional Macros
 
@@ -446,82 +273,11 @@ int main(int argc, char* argv[])
 }
 ```
 
-A potential minefield lies near "comparing unsigned and signed" values, and `-Wconversion` will catch it for you. This is because C/C++ promotion rules state the signed value will be promoted to an unsigned value and then compared. That means `-1` `>` `1` after promotion! To fix this, you cannot blindly cast - you must first range test the value:
+Fix the underlying conversion or truncation risk before suppressing a warning. Keep these checks active in release builds.
 
-```c
-int x = GetX();
-unsigned int y = GetY();
-
-ASSERT(x >= 0);
-if(!(x >= 0))
-    throw runtime_error("WTF??? X is negative.");
-
-if(static_cast<unsigned int>(x) > y)
-    cout << "x is greater than y" << endl;
-else
-    cout << "x is not greater than y" << endl;
-```
-
-Notice the code above will debug itself - you don't need to set a breakpoint to see if there is a problem with `x`. Just run the program and wait for it to tell you there is a problem. If there is a problem, the program will snap the debugger (and more importantly, not call a useless `abort()` as specified by POSIX). It beats the snot out of `printf`s that are removed when no longer needed or that pollute outputs.
-
-Another conversion problem you will encounter is conversion between types, and `-Wconversion` will also catch it for you. The following will always have an opportunity to fail, and should light up like a Christmas tree:
-
-```c
-struct sockaddr_in addr;
-…
-
-addr.sin_port = htons(atoi(argv[2]));
-```
-
-The following would probably serve you much better. Notice `atoi` and friends are not used because they can silently fail. In addition, the code is instrumented so you don't need to waste a lot of time debugging potential problems: Check the [16-bit transport port range](https://www.rfc-editor.org/rfc/rfc6335.html#section-6) before narrowing the value; the maximum value of `unsigned int` may be larger than a port can represent.
-
-```c
-const char* cstr = GetPortString();
-
-ASSERT(cstr != NULL);
-if(!(cstr != NULL))
-    throw runtime_error("WTF??? Port string is not valid.");
-
-istringstream iss(cstr);
-long long t = 0;
-iss >> t;
-
-ASSERT(!(iss.fail()));
-if(iss.fail())
-    throw runtime_error("WTF??? Failed to read port.");
-
-// Should this be a port above the reserved range ([0-1024] on Unix)?
-ASSERT(t > 0);
-if(!(t > 0))
-    throw runtime_error("WTF??? Port is too small");
-
-ASSERT(t <= 65535);
-if(!(t <= 65535))
-    throw runtime_error("WTF??? Port is too large");
-
-// OK to use port
-unsigned short port = static_cast<unsigned short>(t);
-…
-```
-
-Again, notice the code above will debug itself - you don't need to set a breakpoint to see if there is a problem with `port`. This code will continue checking conditions, years after being instrumented (assuming to write code to read a config file early in the project). There's no need to remove the `ASSERT`s as with `printf` since they are silent guardians.
-
-Another useful suppression trick is to avoid ignoring return values. Not only is it useful to suppress the warning, it's required for correct code. For example, `snprintf` will alert you to truncations through its return value. You should not make them silent truncations by ignoring the warning or casting to `void`:
-
-```c
-char path[PATH_MAX];
-…
-
-int ret = snprintf(path, sizeof(path), "%s/%s", GetDirectory(), GetObjectName());
-ASSERT(ret != -1);
-ASSERT(!(ret >= sizeof(path)));
-
-if(ret == -1 || ret >= sizeof(path))
-    throw runtime_error("WTF??? Unable to build full object name");
-
-// OK to use path
-…
-```
+- If a value must be nonnegative, reject negative input before converting it to an unsigned type.
+- When parsing a destination port, reject invalid input and check the [16-bit port range](https://www.rfc-editor.org/rfc/rfc6335.html#section-6) before narrowing the value.
+- When building a path with `snprintf`, [check the return value](https://www.man7.org/linux/man-pages/man3/snprintf.3.html#RETURN_VALUE) before using the path. A negative result indicates an error. A result greater than or equal to the buffer size indicates truncation.
 
 The problem is pandemic, and not just boring user-land programs. Projects which offer high integrity code, such as SELinux, suffer silent truncations. The following is from an approved SELinux patch even though a comment was made that it suffered silent truncations in its `security_compute_create_name` function from `compute_create.c`.
 
@@ -545,7 +301,7 @@ The problem is pandemic, and not just boring user-land programs. Projects which 
 28    fd = open(path, O_RDWR);
 ```
 
-Unlike other examples, the above code will not debug itself, and you will have to set breakpoints and trace calls to determine the point of first failure. (And the code above gambles that the truncated file does not exist or is not under an adversary's control by blindly performing the `open`).
+If `snprintf` truncates the path, `open` could access a different file.
 
 ## Runtime
 

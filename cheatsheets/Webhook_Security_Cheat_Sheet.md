@@ -28,7 +28,7 @@ Forged deliveries are the headline threat: without verification, an attacker can
 ### Transport Security
 
 - Require HTTPS on every webhook endpoint and reject plain HTTP. A signature proves authenticity but does not encrypt the payload, so anyone on the network path can read an unencrypted delivery ([Standard Webhooks: Enforcing HTTPS](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md#enforcing-https)).
-- Enforce TLS 1.2 or higher with a certificate from a trusted CA. Large publishers already refuse anything weaker: [Stripe](https://docs.stripe.com/webhooks#receive-events-with-an-https-server) validates the subscriber's certificate and only negotiates TLS 1.2 and 1.3.
+- Enforce TLS 1.2 or higher with a certificate from a trusted CA, and prefer [TLS 1.3 with `X25519MLKEM768`](Transport_Layer_Security_Cheat_Sheet.md#set-the-appropriate-diffie-hellman-groups). Large publishers already refuse anything weaker: [Stripe](https://docs.stripe.com/webhooks#receive-events-with-an-https-server) validates the subscriber's certificate and only negotiates TLS 1.2 and 1.3.
 - As a publisher, verify the subscriber's certificate on every delivery. GitHub, which lets users turn this check off, [recommends leaving SSL verification enabled](https://docs.github.com/en/webhooks/using-webhooks/best-practices-for-using-webhooks#use-https-and-ssl-verification).
 - Protocol version and cipher suite configuration is covered in the [Transport Layer Security Cheat Sheet](Transport_Layer_Security_Cheat_Sheet.md).
 
@@ -160,7 +160,7 @@ Stripe's and GitHub's best-practice pages ([Stripe](https://docs.stripe.com/webh
 
 | Control | Publisher | Subscriber |
 |---|---|---|
-| TLS 1.2 or higher with a trusted CA certificate | Yes | Yes |
+| Trusted CA certificate, [TLS 1.3 with `X25519MLKEM768`](Transport_Layer_Security_Cheat_Sheet.md#set-the-appropriate-diffie-hellman-groups) preferred (TLS 1.2 minimum) | Yes | Yes |
 | HMAC-SHA256 signature on every delivery | Sign | Verify with a constant-time comparison |
 | One secret per webhook, stored in a secrets manager | Yes | Yes |
 | Planned rotation with an overlap window | Sign with every active secret | Accept any matching signature |

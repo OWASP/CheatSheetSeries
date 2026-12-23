@@ -25,41 +25,21 @@ There are several recommendations to enhance security of your Node.js applicatio
 
 #### Set request size limits
 
-Buffering and parsing of request bodies can be a resource intensive task. If there is no limit on the size of requests, attackers can send requests with large request bodies that can exhaust server memory and/or fill disk space. You can limit the request body size for all requests using [raw-body](https://www.npmjs.com/package/raw-body).
+Buffering and parsing unconstrained incoming request bodies consumes server memory and CPU, which attackers can exploit to cause resource exhaustion and denial of service (DoS). In Node.js applications, configure request body parsers with explicit size limits tailored to the expected payload size and content type.
 
-```JavaScript
-const contentType = require('content-type')
-const express = require('express')
-const getRawBody = require('raw-body')
+In Express, configure size limits on specific routes using [Express API options](https://expressjs.com/en/5x/api/express/). Middleware runs in registration order: a global parser that reads the body first prevents a later route-specific parser from enforcing its limit. Remove or scope overlapping global parsers so the first parser handling each request enforces the intended endpoint limit:
 
-const app = express()
-
-app.use(function (req, res, next) {
-  if (!['POST', 'PUT', 'DELETE'].includes(req.method)) {
-    next()
-    return
-  }
-
-  getRawBody(req, {
-    length: req.headers['content-length'],
-    limit: '1kb',
-    encoding: contentType.parse(req).parameters.charset
-  }, function (err, string) {
-    if (err) return next(err)
-    req.text = string
-    next()
-  })
-})
+```javascript
+// Illustrative limits; configure thresholds appropriate for each route
+app.post('/json', express.json({ limit: '100kb' }), handler);
+app.post('/form', express.urlencoded({ extended: true, limit: '50kb' }), handler);
 ```
 
-However, fixing a request size limit for all requests may not be the correct behavior, since some requests may have a large payload in the request body, such as when uploading a file. Also, input with a JSON type is more dangerous than a multipart input, since parsing JSON is a blocking operation. Therefore, you should set request size limits for different content types. You can accomplish this very easily with express middleware as follows:
+When implementing request size limits, apply the following controls:
 
-```JavaScript
-app.use(express.urlencoded({ extended: true, limit: "1kb" }));
-app.use(express.json({ limit: "1kb" }));
-```
-
-It should be noted that attackers can change the `Content-Type` header of the request and bypass request size limits. Therefore, before processing the request, data contained in the request should be validated against the content type stated in the request headers. If content type validation for each request affects the performance severely, you can only validate specific content types or request larger than a predetermined size.
+- **Tailor limits per endpoint and payload type:** A single global limit may not suit all endpoints. Parsing JSON payloads blocks the event loop and requires conservative limits. File-upload or media endpoints may need larger limits; for multipart uploads, use streaming parsers rather than full in-memory buffering. Streaming alone does not prevent disk exhaustion, so configure explicit limits on file size and the number of files, fields, and parts.
+- **Enforce content-type validation and ingress limits:** Express body parsers only process requests whose declared `Content-Type` matches their configured type. If a request provides an unexpected media type, parsers skip it without error; reject unsupported media types rather than assuming a parser has bounded the body. In addition to application-level parser limits, enforce an overall request size limit at the reverse proxy or ingress layer to reject oversized payloads before they reach Node.js.
+- **Enforce limits on custom streams:** If parsing raw request streams directly (such as signature verification on webhooks), use maintained utilities such as [`raw-body`](https://github.com/stream-utils/raw-body) with an explicit `limit` parameter, which rejects a body once it exceeds the allowed size instead of buffering all of it. `raw-body` [leaves the stream open on error](https://github.com/stream-utils/raw-body#getrawbodystream-options-callback), so handle the error and close or drain the request.
 
 #### Do not block the event loop
 
@@ -186,29 +166,13 @@ exports.sanitizeUser = function(user) {
 };
 ```
 
-#### Use object property descriptors
-
-Object properties include three hidden attributes: `writable` (if false, property value cannot be changed), `enumerable` (if false, property cannot be used in for loops) and `configurable` (if false, property cannot be deleted). When defining an object property through assignment, these three hidden attributes are set to true by default. These properties can be set as follows:
-
-```JavaScript
-const o = {};
-Object.defineProperty(o, "a", {
-    writable: true,
-    enumerable: true,
-    configurable: true,
-    value: "A"
-});
-```
-
-Apart from these, there are some special functions for object attributes. `Object.preventExtensions()` prevents new properties from being added to the object.
-
 #### Use access control lists
 
 Authorization prevents users from acting outside of their intended permissions. In order to do so, users and their roles should be determined with consideration of the principle of least privilege. Each user role should only have access to the resources they must use. For your Node.js applications, you can use the [acl](https://www.npmjs.com/package/acl) module to provide ACL (access control list) implementation. With this module, you can create roles and assign users to these roles.
 
 ### Permissions
 
-Starting with Node.js v20, a Permission Model is available to restrict application privileges. As of Node.js v23.5.0, the model is considered stable and can be enabled using the `--permission` flag (earlier versions require `--experimental-permission`).
+Starting with Node.js v20, a Permission Model is available to restrict application privileges. As of Node.js v23.5.0 and v22.13.0, the model is considered stable and can be enabled using the `--permission` flag (earlier versions require `--experimental-permission`).
 
 #### Usage
 
@@ -224,7 +188,7 @@ Use only `--permission` to restrict all permissions by default:
 node --permission index.js
 ```
 
-Use `--allow‑fs‑read` to specify which files or directories Node.js is allowed to read. This is especially useful to prevent Local File Inclusion (LFI) vulnerabilities:
+Use `--allow-fs-read` to specify which files or directories Node.js is allowed to read. This is especially useful to prevent Local File Inclusion (LFI) vulnerabilities:
 
 ```bash
 node --permission --allow-fs-read=/uploads/ index.js
@@ -260,35 +224,11 @@ For more details refer to the [official documentation](https://nodejs.org/api/pe
 
 #### Handle uncaughtException
 
-Node.js behavior for uncaught exceptions is to print current stack trace and then terminate the thread. However, Node.js allows customization of this behavior. It provides a global object named process that is available to all Node.js applications. It is an EventEmitter object and in case of an uncaught exception, uncaughtException event is emitted and it is brought up to the main event loop. In order to provide a custom behavior for uncaught exceptions, you can bind to this event. However, resuming the application after such an uncaught exception can lead to further problems. Therefore, if you do not want to miss any uncaught exception, you should bind to uncaughtException event and cleanup any allocated resources like file descriptors, handles and similar before shutting down the process. Resuming the application is strongly discouraged as the application will be in an unknown state. It is important to note that when displaying error messages to the user in case of an uncaught exception, detailed information like stack traces should not be revealed to the user. Instead, custom error messages should be shown to the users in order not to cause any information leakage.
-
-```JavaScript
-process.on("uncaughtException", function(err) {
-    // clean up allocated resources
-    // log necessary error details to log files
-    process.exit(); // exit the process to avoid unknown state
-});
-```
+Use the [`uncaughtException` event](https://nodejs.org/api/process.html#event-uncaughtexception) only as a last resort. An uncaught exception leaves the application in an undefined state, so normal execution must not resume. If a handler is installed, perform only synchronous cleanup of allocated resources (such as file descriptors or handles) and synchronous crash reporting, then terminate the process with [`process.exit(1)`](https://nodejs.org/api/process.html#process_process_exit_code). Always pass a non-zero code: an `uncaughtException` handler overrides Node.js's default fatal-exception behavior, and `process.exit()` without a code can exit with status `0`. Setting `process.exitCode = 1` alone is not enough, because an open server or pending timer keeps the event loop running in the undefined state. `process.exit()` does not wait for pending asynchronous I/O, so write crash reports synchronously before calling it. Keep stack traces and internal error details in protected server-side logs rather than exposing them in user-facing responses.
 
 #### Listen to errors when using EventEmitter
 
-When using EventEmitter, errors can occur anywhere in the event chain. Normally, if an error occurs in an EventEmitter object, an error event that has an Error object as an argument is called. However, if there are no attached listeners to that error event, the Error object that is sent as an argument is thrown and becomes an uncaught exception. In short, if you do not handle errors within an EventEmitter object properly, these unhandled errors may crash your application. Therefore, you should always listen to error events when using EventEmitter objects.
-
-```JavaScript
-const events = require('events');
-const myEventEmitter = function(){
-    events.EventEmitter.call(this);
-}
-require('util').inherits(myEventEmitter, events.EventEmitter);
-myEventEmitter.prototype.someFunction = function(param1, param2) {
-    //in case of an error
-    this.emit('error', err);
-}
-const emitter = new myEventEmitter();
-emitter.on('error', function(err){
-    //Perform necessary error handling here
-});
-```
+In Node.js, an `EventEmitter` treats `'error'` events as a special case: if an `'error'` event is emitted when no listener is registered for `'error'`, Node.js throws the error, prints a stack trace, and terminates the process. Always register an `'error'` listener on emitters that may emit errors (such as streams, servers, or custom `EventEmitter` instances), and handle or report the error rather than silently ignoring it. See the [Node.js `EventEmitter` error events documentation](https://nodejs.org/api/events.html#error-events) for details.
 
 #### Handle errors in asynchronous calls
 
@@ -378,7 +318,7 @@ When developing code, keeping all security tips in mind can be really difficult.
 More importantly, some third-party rulesets can be used to flag dangerous patterns such as `eval()`, `child_process`:
 
 - [eslint-plugin-security](https://github.com/eslint-community/eslint-plugin-security);
-- [eslint-plugin-node-security](https://github.com/ofri-peretz/eslint/tree/main/packages/eslint-plugin-node-security)
+- [eslint-plugin-node-security](https://eslint.interlace.tools/docs/security/plugin-node-security)
 
 The linting rules should be reviewed periodically and the findings should be audited. Another advantage of these tools is the feature that you can add custom rules for patterns that you may see dangerous.
 
