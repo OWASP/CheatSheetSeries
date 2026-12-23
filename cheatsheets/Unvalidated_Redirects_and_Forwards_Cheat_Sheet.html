@@ -4860,8 +4860,8 @@
 </code></pre></div>
 <p>PHP</p>
 <div class="highlight"><pre><span></span><code><span class="cp">&lt;?php</span>
-<span class="cm">/* Redirect browser */</span>
-<span class="nb">header</span><span class="p">(</span><span class="s2">"Location: http://www.mysite.com"</span><span class="p">);</span>
+<span class="cm">/* Redirect browser */</span>
+<span class="nb">header</span><span class="p">(</span><span class="s2">"Location: http://www.mysite.com"</span><span class="p">);</span>
 <span class="cm">/* Exit to prevent the rest of the code from executing */</span>
 <span class="k">exit</span><span class="p">;</span>
 <span class="cp">?&gt;</span>
@@ -4870,7 +4870,7 @@
 <div class="highlight"><pre><span></span><code><span class="n">Response</span><span class="p">.</span><span class="n">Redirect</span><span class="p">(</span><span class="s">"~/folder/Login.aspx"</span><span class="p">)</span>
 </code></pre></div>
 <p>Rails</p>
-<div class="highlight"><pre><span></span><code><span class="n">redirect_to</span><span class="w"> </span><span class="n">login_path</span>
+<div class="highlight"><pre><span></span><code><span class="n">redirect_to</span><span class="w"> </span><span class="n">login_path</span>
 </code></pre></div>
 <p>Rust actix web</p>
 <div class="highlight"><pre><span></span><code><span class="w">  </span><span class="nb">Ok</span><span class="p">(</span><span class="n">HttpResponse</span><span class="p">::</span><span class="n">Found</span><span class="p">()</span>
@@ -4885,15 +4885,15 @@
 <div class="highlight"><pre><span></span><code><span class="n">response</span><span class="p">.</span><span class="na">sendRedirect</span><span class="p">(</span><span class="n">request</span><span class="p">.</span><span class="na">getParameter</span><span class="p">(</span><span class="s">"url"</span><span class="p">));</span>
 </code></pre></div>
 <p>The following PHP code obtains a URL from the query string (via the parameter named <code>url</code>) and then redirects the user to that URL. Additionally, the PHP code after this <code>header()</code> function will continue to execute, so if the user configures their browser to ignore the redirect, they may be able to access the rest of the page.</p>
-<div class="highlight"><pre><span></span><code><span class="x">$redirect_url = $_GET['url'];</span>
-<span class="x">header("Location: " . $redirect_url);</span>
+<div class="highlight"><pre><span></span><code><span class="x">$redirect_url = $_GET['url'];</span>
+<span class="x">header("Location: " . $redirect_url);</span>
 </code></pre></div>
 <p>A similar example of C# .NET Vulnerable Code:</p>
-<div class="highlight"><pre><span></span><code><span class="kt">string</span><span class="w"> </span><span class="n">url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">request</span><span class="p">.</span><span class="n">QueryString</span><span class="p">[</span><span class="s">"url"</span><span class="p">];</span>
+<div class="highlight"><pre><span></span><code><span class="kt">string</span><span class="w"> </span><span class="n">url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">request</span><span class="p">.</span><span class="n">QueryString</span><span class="p">[</span><span class="s">"url"</span><span class="p">];</span>
 <span class="n">Response</span><span class="p">.</span><span class="n">Redirect</span><span class="p">(</span><span class="n">url</span><span class="p">);</span>
 </code></pre></div>
 <p>And in Rails:</p>
-<div class="highlight"><pre><span></span><code><span class="n">redirect_to</span><span class="w"> </span><span class="n">params</span><span class="o">[</span><span class="ss">:url</span><span class="o">]</span>
+<div class="highlight"><pre><span></span><code><span class="n">redirect_to</span><span class="w"> </span><span class="n">params</span><span class="o">[</span><span class="ss">:url</span><span class="o">]</span>
 </code></pre></div>
 <p>Rust actix web</p>
 <div class="highlight"><pre><span></span><code><span class="w">  </span><span class="nb">Ok</span><span class="p">(</span><span class="n">HttpResponse</span><span class="p">::</span><span class="n">Found</span><span class="p">()</span>
