@@ -42,7 +42,7 @@ Send call credentials only over TLS. Put credentials in metadata, not in gRPC me
 
 ### Cover Unary and Streaming Calls
 
-gRPC servers call unary and streaming methods through separate hooks. In grpc-go, a [`UnaryServerInterceptor`](https://pkg.go.dev/google.golang.org/grpc#UnaryServerInterceptor) runs only for unary RPCs, and streaming RPCs go through a [`StreamServerInterceptor`](https://pkg.go.dev/google.golang.org/grpc#StreamServerInterceptor). Registering a unary interceptor does not protect streaming methods, so register the same authentication and authorization check for both:
+Confirm that authentication and authorization checks cover every call type in your gRPC implementation. In grpc-go, a [`UnaryServerInterceptor`](https://pkg.go.dev/google.golang.org/grpc#UnaryServerInterceptor) runs only for unary RPCs, and streaming RPCs go through a [`StreamServerInterceptor`](https://pkg.go.dev/google.golang.org/grpc#StreamServerInterceptor). Registering a unary interceptor does not protect streaming methods, so apply the same authentication and authorization checks through both interceptor types:
 
 ```go
 // Go - illustrative: one check, registered for both call types
@@ -130,8 +130,10 @@ Protect services from request flooding and resource exhaustion. A limit checked 
 | When | What to limit | Where to enforce it | How to verify |
 | --- | --- | --- | --- |
 | A call starts | Calls per client and per method; concurrent streams per connection | Unary and stream server interceptors; a per-connection stream cap such as grpc-go's [`MaxConcurrentStreams`](https://pkg.go.dev/google.golang.org/grpc#MaxConcurrentStreams) | Send calls above the limit from one client. Excess calls fail with `RESOURCE_EXHAUSTED` while other clients still succeed. Open more streams on one connection than the cap and confirm that no more than the cap run at once. |
-| A stream is active | Message size; messages per stream; stream duration and idle time | [Message size limits](#implement-message-size-limits); a wrapped stream that counts received messages; a server-side deadline; [connection age and idle limits](https://grpc.io/docs/guides/keepalive/#keepalive-configuration-specification) | On one open stream, send an oversized message, then more messages than allowed, then hold the stream open past the limit. Each case ends the stream with an error. |
+| A stream is active | Message size; messages per stream; stream duration and idle time | [Message size limits](#implement-message-size-limits); a wrapped stream that counts received messages; server-enforced duration and receive-idle timeouts that terminate the RPC and stop its work | Test each limit on a separate stream: send an oversized message, exceed the message count, keep sending past the duration limit, or send nothing past the idle timeout. Each case ends the stream with an error. |
 | Across service replicas | Total calls per client across all instances | A shared rate-limiting service, such as [Envoy global rate limiting](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/other_features/global_rate_limiting); [per-instance limits](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/other_features/local_rate_limiting) can reduce load on it | Spread calls above the total limit across several replicas. Calls are rejected once the total is reached, even though no single replica reaches its own limit. |
+
+Connection [idle and age limits](https://grpc.io/docs/guides/keepalive/#keepalive-configuration-specification) do not replace the stream limits: an idle limit applies only when no RPC is outstanding, so an open silent stream does not trigger it, and a connection past its maximum age keeps serving in-flight streams until the grace period ends, which is infinite by default.
 
 ### Set Appropriate Timeouts
 
