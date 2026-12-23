@@ -163,7 +163,7 @@ Authorized MCP servers (such as CRM, EHR, billing, or internal database connecto
 - Apply risk-appropriate authorization to sensitive tool calls and enforce its scope at execution time.
 - Validate all inputs and outputs at the MCP server layer.
 - Project MCP tool outputs to minimum required fields at the host boundary before injecting them into LLM context.
-- Where direct identifiers are needed across turns, prefer session-scoped host-side surrogates kept out of model context and logs, and gate detokenization on downstream MCP tool calls by server trust level.
+- Where direct identifiers are needed across turns, prefer session-scoped host-side surrogates whose mappings are kept out of model context and logs, and authorize downstream detokenization for the specific tool, argument, and destination.
 - Use `mcp-scan` or equivalent tooling to detect poisoned tools.
 - Log and monitor all tool invocations centrally.
 - Verify MCP server sources and scan dependencies.
