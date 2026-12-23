@@ -5070,13 +5070,9 @@
 </ul>
 <h3 id="cross-origin-resource-sharing">Cross Origin Resource Sharing<a class="headerlink" href="#cross-origin-resource-sharing" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Validate URLs passed to <code>XMLHttpRequest.open</code>. Current browsers allow these URLs to be cross domain; this behavior can lead to code injection by a remote attacker. Pay extra attention to absolute URLs.</li>
-<li>Ensure that URLs responding with <code>Access-Control-Allow-Origin: *</code> do not include any sensitive content or information that might aid attacker in further attacks. Use the <code>Access-Control-Allow-Origin</code> header only on chosen URLs that need to be accessed cross-domain. Don't use the header for the whole domain.</li>
-<li>Allow only selected, trusted domains in the <code>Access-Control-Allow-Origin</code> header. Prefer allowing specific domains over blocking or allowing any domain (do not use <code>*</code> wildcard nor blindly return the <code>Origin</code> header content without any checks).</li>
-<li>Keep in mind that CORS does not prevent the requested data from going to an unauthorized location. It's still important for the server to perform usual <a href="Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html">CSRF</a> prevention.</li>
-<li>While the <a href="https://fetch.spec.whatwg.org/#http-cors-protocol">Fetch Standard</a> recommends a pre-flight request with the <code>OPTIONS</code> verb, current implementations might not perform this request, so it's important that "ordinary" (<code>GET</code> and <code>POST</code>) requests perform any access control necessary.</li>
-<li>Discard requests received over plain HTTP with HTTPS origins to prevent mixed content bugs.</li>
-<li>Don't rely only on the Origin header for Access Control checks. Browser always sends this header in CORS requests, but may be spoofed outside the browser. Application-level protocols should be used to protect sensitive data.</li>
+<li>Validate URLs passed to <code>XMLHttpRequest.open</code> and <code>fetch</code>. Current browsers allow these URLs to be cross domain; this behavior can lead to code injection by a remote attacker. Pay extra attention to absolute URLs.</li>
+<li>Browsers send some cross-origin requests, such as <code>GET</code> and form <code>POST</code>, without a preflight, so the server processes them even when the calling page can't read the response (<a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS#simple_requests">MDN: Simple requests</a>). Perform any access control necessary on every request, not only on ones that were preflighted.</li>
+<li>For choosing which origins to allow, credentials, and caching headers, see the <a href="CORS_Security_Cheat_Sheet.html">CORS Security Cheat Sheet</a>.</li>
 </ul>
 <h3 id="websockets">WebSockets<a class="headerlink" href="#websockets" title="Permanent link">&para;</a></h3>
 <ul>

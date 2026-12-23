@@ -5370,10 +5370,10 @@
 </tbody>
 </table>
 <h2 id="cors">CORS<a class="headerlink" href="#cors" title="Permanent link">&para;</a></h2>
-<p>Cross-Origin Resource Sharing (CORS) is a W3C standard to flexibly specify what cross-domain requests are permitted. By delivering appropriate CORS Headers your REST API signals to the browser which domains, AKA origins, are allowed to make JavaScript calls to the REST service.</p>
+<p>Cross-Origin Resource Sharing (CORS), defined in the <a href="https://fetch.spec.whatwg.org/#http-cors-protocol">Fetch Standard</a>, lets a server tell the browser which origins are allowed to read its responses to JavaScript calls. By delivering appropriate CORS headers your REST API signals to the browser which origins are allowed to make those calls.</p>
 <ul>
-<li>Disable CORS headers if cross-domain calls are not supported/expected.</li>
-<li>Be as specific as possible and as general as necessary when setting the origins of cross-domain calls.</li>
+<li>Don't send CORS headers if the API isn't called cross-origin from a browser.</li>
+<li>If it is, allow only the specific origins that need access. See the <a href="CORS_Security_Cheat_Sheet.html">CORS Security Cheat Sheet</a> for origin allowlists, credentials and <code>Vary: Origin</code>.</li>
 </ul>
 <h2 id="sensitive-information-in-http-requests">Sensitive information in HTTP requests<a class="headerlink" href="#sensitive-information-in-http-requests" title="Permanent link">&para;</a></h2>
 <p>RESTful web services should be careful to prevent leaking credentials. Passwords, security tokens, and API keys should not appear in the URL, as this can be captured in web server logs, which makes them intrinsically valuable.</p>
