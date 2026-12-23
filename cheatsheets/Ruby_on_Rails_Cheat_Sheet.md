@@ -225,25 +225,14 @@ More general information about this class of vulnerability is in [OWASP Top 10:2
 
 ### CSRF (Cross Site Request Forgery)
 
-Ruby on Rails has specific, built-in support for CSRF tokens. To enable it, or ensure that it is enabled, find the base `ApplicationController` and look for a directive such as the following:
+Rails has built-in [CSRF](https://owasp.org/www-community/attacks/csrf) protection. It checks requests that can change state, such as `POST`, `PUT`, `PATCH` and `DELETE`, and [new applications enable it by default](https://guides.rubyonrails.org/security.html#cross-site-request-forgery-csrf) for controllers based on `ActionController::Base`. Releases up to 8.1 compare an authenticity token, and the development version [checks the `Sec-Fetch-Site` header](https://edgeapi.rubyonrails.org/classes/ActionController/RequestForgeryProtection.html) by default. These points apply to both:
 
-``` ruby
-class ApplicationController < ActionController::Base
-  protect_from_forgery
-```
+- **Protect by default.** Keep the check in the base controller, so that new controllers inherit it. Applications upgraded from older Rails versions may not have [`default_protect_from_forgery`](https://guides.rubyonrails.org/configuring.html#config-action-controller-default-protect-from-forgery) enabled.
+- **Reject requests that fail the check.** Use the `:exception` strategy. `:null_session` still runs the request, only with an empty session. Up to Rails 8.1 it is also what `protect_from_forgery` uses [when no strategy is given](https://api.rubyonrails.org/classes/ActionController/RequestForgeryProtection/ClassMethods.html).
+- **Keep exceptions narrow.** Skip the check only for endpoints that never authenticate with cookies, such as token-only APIs.
+- **Do not change state in `GET` requests.** Rails does not check them.
 
-Note that the syntax for this type of control includes a way to add exceptions. Exceptions may be useful for APIs or other reasons - but should be reviewed and consciously included. In the example below, the Rails ProjectController will not provide [CSRF](https://owasp.org/www-community/attacks/csrf) protection for the show method.
-
-``` ruby
-class ProjectController < ApplicationController
-  protect_from_forgery except: :show
-```
-
-Also note that by default Rails does not provide CSRF protection for any HTTP `GET` request.
-
-**Note:** if you use token authentication only, there is no need to protect from CSRF in controllers like this. If cookie-based authentication is used on some paths, then the protections is still required on them.
-
-There is a top level OWASP page for [Cross-Site Request Forgery (CSRF)](https://owasp.org/www-community/attacks/csrf).
+For the general background, see the [Cross-Site Request Forgery Prevention Cheat Sheet](Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.md).
 
 ### Redirects and Forwards
 
