@@ -5251,7 +5251,7 @@ redirect_from: ["/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html", "/cheat
 <ul>
 <li>In <a href="https://openid.net/specs/openid-connect-core-1_0.html">OpenID Connect</a>, the <a href="https://openid.net/specs/openid-connect-core-1_0.html#IDToken">ID token</a> is a JWT used to represent the identity and attributes of the connected user.</li>
 <li>In <a href="https://datatracker.ietf.org/doc/html/rfc6749">OAuth 2</a>, the access token used to obtain access to a protected resource <a href="https://datatracker.ietf.org/doc/html/rfc9068">can be a JWT</a>.</li>
-<li>A JWT is often suggested for “stateless” user sessions. However, this usage is frowned upon.</li>
+<li>A JWT can be used for “stateless” user sessions, though this introduces trade-offs around revocation, logout, and privilege changes (see <a href="#not-using-jwts">Not using JWTs</a>).</li>
 <li>A <a href="https://datatracker.ietf.org/doc/html/rfc9449#name-dpop-proof-jwts">DPoP Proof JWT</a> can be used to prove possession of a private key.</li>
 <li>In <a href="https://spiffe.io/">SPIFFE</a>, a <a href="https://github.com/spiffe/spiffe/blob/main/standards/JWT-SVID.md">JWT-SVID</a> can be used to authenticate a workload.</li>
 </ul>
@@ -5297,8 +5297,8 @@ redirect_from: ["/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html", "/cheat
 </code></pre></div>
 <h2 id="considerations-about-using-jwts">Considerations about using JWTs<a class="headerlink" href="#considerations-about-using-jwts" title="Permanent link">&para;</a></h2>
 <h3 id="not-using-jwts">Not using JWTs<a class="headerlink" href="#not-using-jwts" title="Permanent link">&para;</a></h3>
-<p>Before using JWTs to solve your problems, you should consider if they are really necessary for your use case.</p>
-<p>JWTs are often suggested for “stateless” user sessions. However, if you use JWTs for user sessions, you will need a solution for managing session invalidation. This can be achieved using a deny list of revoked sessions/tokens. If your application implements such a deny list, user sessions won't be completely stateless anymore which might defeat the benefits of stateless sessions. You might want to consider using a plain session system and follow the advice from the dedicated <a href="Session_Management_Cheat_Sheet.html">session management cheat sheet</a>.</p>
+<p>Before using JWTs to solve your problems, consider whether they fit your architecture.</p>
+<p>JWTs are often used to implement stateless user sessions. However, stateless sessions introduce challenges with session revocation, logout, and changes to user privileges. Addressing these challenges—such as maintaining a <a href="#jwt-denylist">JWT denylist</a> or <a href="#token-status-list">Token Status List</a>—may require maintaining server-side state, which can reduce the benefits of statelessness. For traditional web applications, prefer server-side session management using opaque, cryptographically random session identifiers (see the <a href="Session_Management_Cheat_Sheet.html">Session Management Cheat Sheet</a>) unless there is a specific architectural need for JWTs.</p>
 <h3 id="public-key-signatures-vs-mac">Public-key Signatures vs. MAC<a class="headerlink" href="#public-key-signatures-vs-mac" title="Permanent link">&para;</a></h3>
 <p>A signed JWT can be authenticated using either a digital signature or a MAC:</p>
 <ul>

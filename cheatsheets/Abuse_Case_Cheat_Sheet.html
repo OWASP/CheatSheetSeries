@@ -5307,7 +5307,7 @@ This cheat sheet can be seen as a getting-started tutorial.
 allowing an attacker to influence the feature or outcome of use of
 the feature based on the attacker action (or input).
 </code></pre></div>
-<p>Synopsis defines an <strong>Abuse Case</strong> like this:</p>
+<p>Synopsys defines an <strong>Abuse Case</strong> like this:</p>
 <div class="highlight"><pre><span></span><code>Misuse and abuse cases describe how users misuse or exploit the weaknesses
 of controls in software features to attack an application.
 
@@ -5318,7 +5318,7 @@ positive user experience, are attacked.
 Abuse cases can also be an effective way to drive security requirements
 that lead to proper protection of these critical business use cases.
 </code></pre></div>
-<p><a href="https://www.synopsys.com/blogs/software-security/abuse-cases-can-drive-security-requirements.html">Synopsis source</a></p>
+<p><a href="https://www.blackduck.com/blog/abuse-cases-can-drive-security-requirements.html">Synopsys source (now published by Black Duck)</a></p>
 <h4 id="how-to-define-the-list-of-abuse-cases">How to define the list of Abuse Cases<a class="headerlink" href="#how-to-define-the-list-of-abuse-cases" title="Permanent link">&para;</a></h4>
 <p>There are many different ways to define the list of abuse cases for a feature (that can be mapped to a user story in agile projects).</p>
 <p><a href="https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html">Threat Modeling</a> is a set of techniques for anticipating what can go wrong, and ensuring we do something about each identified possible scenario. Taking each item on the list of "what are we going to do about it" and writing an abuse case may help your engineering teams process the output.</p>
@@ -5474,7 +5474,7 @@ used during the next workshop in combination with input from penetration testers
 </code></pre></div>
 <h4 id="step-3-after-the-workshop">Step 3: After the workshop<a class="headerlink" href="#step-3-after-the-workshop" title="Permanent link">&para;</a></h4>
 <p>The spreadsheet contains (at this stage) the list of all abuse cases that must be handled and, potentially (depending on the capacity) corresponding countermeasures.</p>
-<p>Now, there are two remaining task:</p>
+<p>Now, there are two remaining tasks:</p>
 <ol>
 <li>Key business people must update the specification of each feature (waterfall) or the User Story of each feature (agile) to include the associated abuse cases as Security Requirements (waterfall) or Acceptance Criteria (agile).</li>
 <li>Key technical people must evaluate the overhead in terms of expense/effort to take into account the countermeasure.</li>
@@ -5515,7 +5515,7 @@ used during the next workshop in combination with input from penetration testers
 </ul>
 </li>
 </ul>
-<p>Adding automated tests also allow teams to track the effectiveness of countermeasures against abuse cases and determine if the countermeasures are still in place during a maintenance or bug fixing phase of a project (to prevent accidental removal/disabling). It is also useful when a <a href="https://continuousdelivery.com/">Continuous Delivery</a> approach is used, to ensure that all abuse cases protections are in place before opening access to the application.</p>
+<p>Adding automated tests also allows teams to track the effectiveness of countermeasures against abuse cases and determine if the countermeasures are still in place during a maintenance or bug fixing phase of a project (to prevent accidental removal/disabling). It is also useful when a <a href="https://continuousdelivery.com/">Continuous Delivery</a> approach is used, to ensure that all abuse cases protections are in place before opening access to the application.</p>
 <h3 id="example-of-derivation-of-abuse-cases-as-user-stories">Example of derivation of Abuse Cases as User Stories<a class="headerlink" href="#example-of-derivation-of-abuse-cases-as-user-stories" title="Permanent link">&para;</a></h3>
 <p>The following section shows an example of derivation of Abuse Cases as User Stories, here using the <a href="https://owasp.org/www-project-top-ten/">OWASP TOP 10</a> as input source.</p>
 <p>Threat Oriented Personas:</p>
@@ -5528,7 +5528,7 @@ used during the next workshop in combination with input from penetration testers
 <p><em>Epic:</em></p>
 <p>Almost any source of data can be an injection vector, environment variables, parameters, external and internal web services, and all types of users. <a href="https://owasp.org/www-community/Injection_Flaws">Injection</a> flaws occur when an attacker can send hostile data to an interpreter.</p>
 <p><em>Abuse Case:</em></p>
-<p>As an attacker, I will perform an injection attack (SQL, LDAP, XPath, or NoSQL queries, OS commands, XML parsers, SMTP headers, expression languages, and ORM queries) against input fields of the User or API interfaces</p>
+<p>As an attacker, I will perform an injection attack (SQL, LDAP, XPath, or NoSQL queries, OS commands, XML parsers, SMTP headers, expression languages, and ORM queries) against input fields of the User or API interfaces.</p>
 <h4 id="a22017-broken-authentication">A2:2017-Broken Authentication<a class="headerlink" href="#a22017-broken-authentication" title="Permanent link">&para;</a></h4>
 <p><em>Epic:</em></p>
 <p>Attackers have access to hundreds of millions of valid username and password combinations for credential stuffing, default administrative account lists, automated brute force, and dictionary attack tools. Session management attacks are well understood, particularly in relation to unexpired session tokens.</p>
@@ -5564,13 +5564,13 @@ used during the next workshop in combination with input from penetration testers
 <p><em>Abuse Case:</em></p>
 <p>As an attacker, I bypass access control checks by modifying the URL, internal application state, or the HTML page, or simply using a custom API attack tool.</p>
 <p><em>Abuse Case:</em></p>
-<p>As an attacker, I manipulate the primary key and change it to access another's users record, allowing viewing or editing someone else's account.</p>
+<p>As an attacker, I manipulate the primary key and change it to access another user's record, allowing viewing or editing someone else's account.</p>
 <p><em>Abuse Case:</em></p>
 <p>As an attacker, I manipulate sessions, access tokens, or other access controls in the application to act as a user without being logged in, or acting as an admin/privileged user when logged in as a user.</p>
 <p><em>Abuse Case:</em></p>
 <p>As an attacker, I leverage metadata manipulation, such as replaying or tampering with a JSON Web Token (JWT) access control token or a cookie or hidden field manipulated to elevate privileges or abusing JWT invalidation.</p>
 <p><em>Abuse Case:</em></p>
-<p>As an attacker, I exploit Cross-Origin Resource Sharing CORS misconfiguration allowing unauthorized API access.</p>
+<p>As an attacker, I exploit Cross-Origin Resource Sharing (CORS) misconfiguration allowing unauthorized API access.</p>
 <p><em>Abuse Case:</em></p>
 <p>As an attacker, I force browsing to authenticated pages as an unauthenticated user or to privileged pages as a standard user.</p>
 <p><em>Abuse Case:</em></p>
@@ -5581,7 +5581,7 @@ used during the next workshop in combination with input from penetration testers
 <p>As an attacker, I find areas where the user agent (e.g. app, mail client) does not verify if the received server certificate is valid and perform attacks where I get unauthorized access to data.</p>
 <h4 id="a62017-security-misconfiguration">A6:2017-Security Misconfiguration<a class="headerlink" href="#a62017-security-misconfiguration" title="Permanent link">&para;</a></h4>
 <p><em>Epic:</em></p>
-<p>Attackers will often attempt to exploit unpatched flaws or access default accounts, unused pages, unprotected files and directories, etc to gain unauthorized access or knowledge of the system.</p>
+<p>Attackers will often attempt to exploit unpatched flaws or access default accounts, unused pages, unprotected files and directories, etc., to gain unauthorized access or knowledge of the system.</p>
 <p><em>Abuse Case:</em></p>
 <p>As an attacker, I find and exploit missing appropriate security hardening configurations on any part of the application stack, or improperly configured permissions on cloud services.</p>
 <p><em>Abuse Case:</em></p>
@@ -5595,7 +5595,7 @@ used during the next workshop in combination with input from penetration testers
 <p><em>Abuse Case:</em></p>
 <p>As an attacker, I find security settings in the application servers, application frameworks (e.g. Struts, Spring, ASP.NET), libraries, databases, etc. not set to secure values.</p>
 <p><em>Abuse Case:</em></p>
-<p>As an attacker, I find the server does not send security headers or directives or are set to insecure values.</p>
+<p>As an attacker, I find the server does not send security headers or directives, or sets them to insecure values.</p>
 <h4 id="a72017-cross-site-scripting-xss">A7:2017-Cross-Site Scripting (XSS)<a class="headerlink" href="#a72017-cross-site-scripting-xss" title="Permanent link">&para;</a></h4>
 <p><em>Epic:</em></p>
 <p>XSS is the second most prevalent issue in the OWASP Top 10, and is found in around two-thirds of all applications.</p>
@@ -5604,20 +5604,20 @@ used during the next workshop in combination with input from penetration testers
 <p><em>Abuse Case:</em></p>
 <p>As an attacker, I perform stored XSS where the application or API stores unsanitized user input that is viewed at a later time by another user or an administrator.</p>
 <p><em>Abuse Case:</em></p>
-<p>As an attacker, I perform DOM XSS where JavaScript frameworks, single-page applications, and APIs that dynamically include attacker-controllable data to a page is vulnerable to DOM XSS.</p>
+<p>As an attacker, I perform DOM XSS where JavaScript frameworks, single-page applications, and APIs that dynamically include attacker-controllable data in a page are vulnerable to DOM XSS.</p>
 <h4 id="a82017-insecure-deserialization">A8:2017-Insecure Deserialization<a class="headerlink" href="#a82017-insecure-deserialization" title="Permanent link">&para;</a></h4>
 <p><em>Epic:</em></p>
 <p>Exploitation of deserialization is somewhat difficult, as off-the-shelf exploits rarely work without changes or tweaks to the underlying exploit code.</p>
 <p><em>Abuse Case:</em></p>
-<p>As an attacker, I find areas of the application and APIs where deserialization of hostile or tampered objects can be supplied. As a result, I can focus on an object and data structure related attacks where the attacker modifies application logic or achieves arbitrary remote code execution if there are classes available to the application that can change behavior during or after deserialization. Or I focus on data tampering attacks such as access-control-related attacks where existing data structures are used but the content is changed.</p>
+<p>As an attacker, I find areas of the application and APIs where deserialization of hostile or tampered objects can be supplied. As a result, I can focus on object and data structure related attacks where the attacker modifies application logic or achieves arbitrary remote code execution if there are classes available to the application that can change behavior during or after deserialization. Or I focus on data tampering attacks such as access-control-related attacks where existing data structures are used but the content is changed.</p>
 <h4 id="a92017-using-components-with-known-vulnerabilities">A9:2017-Using Components with Known Vulnerabilities<a class="headerlink" href="#a92017-using-components-with-known-vulnerabilities" title="Permanent link">&para;</a></h4>
 <p><em>Epic:</em></p>
 <p>While it is easy to find already-written exploits for many known vulnerabilities, other vulnerabilities require concentrated effort to develop a custom exploit.</p>
 <p><em>Abuse Case:</em></p>
-<p>As an attacker, I find common open source or closed source packages with weaknesses and perform attacks against vulnerabilities and exploits which are disclosed</p>
+<p>As an attacker, I find common open source or closed source packages with weaknesses and perform attacks against vulnerabilities and exploits which are disclosed.</p>
 <h4 id="a102017-insufficient-logging-monitoring">A10:2017-Insufficient Logging &amp; Monitoring<a class="headerlink" href="#a102017-insufficient-logging-monitoring" title="Permanent link">&para;</a></h4>
 <p><em>Epic:</em></p>
-<p>Exploitation of insufficient logging and monitoring is the bedrock of nearly every major incident. Attackers rely on the lack of monitoring and timely response to achieve their goals without being detected. In 2016, identifying a breach took an <a href="https://www-01.ibm.com/common/ssi/cgi-bin/ssialias?htmlfid=SEL03130WWEN">average of 191 days</a> allowing substantial chance for damage to be inflicted.</p>
+<p>Exploitation of insufficient logging and monitoring is the bedrock of nearly every major incident. Attackers rely on the lack of monitoring and timely response to achieve their goals without being detected. In 2016, identifying a breach took an <a href="https://owasp.org/www-project-top-ten/2017/A10_2017-Insufficient_Logging%2526Monitoring">average of 191 days</a> allowing substantial chance for damage to be inflicted.</p>
 <p><em>Abuse Case:</em></p>
 <p>As an attacker, I attack an organization and the logs, monitoring systems, and teams do not see or respond to my attacks.</p>
 <h2 id="sources-of-the-schemas">Sources of the schemas<a class="headerlink" href="#sources-of-the-schemas" title="Permanent link">&para;</a></h2>
