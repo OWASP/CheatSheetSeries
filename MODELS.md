@@ -17,10 +17,10 @@ An explicitly requested full run overrides the focused exception. A failed invoc
 | Step | Model | Job |
 |---|---|---|
 | 1. Build | Astra 6.3 (`gpt-6.3-astra`, through Codex) | Coordinates one approved issue or scoped fix on a clean branch from `master`. Writes concise guidance and commits the candidate for the second build. |
-| 2. Second build | Opus 5.5 (`claude-opus-5-5`, through the Claude Code CLI) | Reads Astra's actual change and primary sources. Corrects mistakes, fills gaps in scope, and cuts unnecessary prose and code. Commit any edits before review; a documented no-change result is valid. |
+| 2. Second build | Opus 5.6 (`claude-opus-5-6`, through the Claude Code CLI) | Reads Astra's actual change and primary sources. Corrects mistakes, fills gaps in scope, and cuts unnecessary prose and code. Commit any edits before review; a documented no-change result is valid. |
 | 3. Review | Sol 6.2 (`gpt-6.2-sol`, through Codex) | Independently reviews the commit from step 2 for correctness, regressions, missing controls, and practical developer guidance. |
 | 3. Review | Sol 6 with Daybreak Blue (`gpt-6-sol`, through the Codex CLI) | Independently reviews the same commit for threat-model errors and control bypasses when account access permits. Record failures as unavailable. |
-| 3. Review | Opus 5.5 (`claude-opus-5-5`, through the Claude Code CLI) | Independently reviews the same commit for concision, duplication, placement, and plain US English. Proposes specific cuts while preserving controls and caveats. |
+| 3. Review | Opus 5.6 (`claude-opus-5-6`, through the Claude Code CLI) | Independently reviews the same commit for concision, duplication, placement, and plain US English. Proposes specific cuts while preserving controls and caveats. |
 | 3. Review | [Mythos 5.2](https://platform.claude.com/docs/en/models/mythos-5-2/overview) (`claude-mythos-5-2`, through the Claude Code CLI with verified organization access) | Checks security claims against primary sources and flags missing assumptions or limits on what a control protects. |
 | 4. Decide and ship | Astra 6.3 (`gpt-6.3-astra`, through Codex) | Reads all reviewer results, resolves findings against evidence, obtains re-review for fixes, and checks the final commit. Gives the operator a decision or merges only when authorized. |
 
@@ -41,7 +41,7 @@ codex exec --model gpt-6.3-astra --cyber-access-program standard \
   --sandbox workspace-write --json - < "$run_dir/build.prompt.txt" \
   > "$run_dir/astra-build.jsonl" 2> "$run_dir/astra-build.stderr"
 
-claude -p --model claude-opus-5-5 --permission-mode acceptEdits \
+claude -p --model claude-opus-5-6 --permission-mode acceptEdits \
   --allowedTools 'Read,Edit,Write,Glob,Grep,WebFetch,WebSearch' \
   --output-format json < "$run_dir/second-build.prompt.txt" \
   > "$run_dir/opus-build.json" 2> "$run_dir/opus-build.stderr"
@@ -58,7 +58,7 @@ codex exec --model gpt-6-sol -c daybreak=true --cyber-access-program daybreak_bl
   --sandbox read-only --json - < "$run_dir/daybreak.prompt.txt" \
   > "$run_dir/daybreak.jsonl" 2> "$run_dir/daybreak.stderr"
 
-claude -p --model claude-opus-5-5 --permission-mode dontAsk \
+claude -p --model claude-opus-5-6 --permission-mode dontAsk \
   --tools 'Read,Grep,Glob,WebFetch,WebSearch' --strict-mcp-config \
   --allowedTools 'Read,Grep,Glob,WebFetch,WebSearch' \
   --output-format json < "$run_dir/opus.prompt.txt" \
