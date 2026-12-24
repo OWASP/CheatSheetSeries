@@ -24,8 +24,7 @@ function loadCheckScript() {
   return step.run;
 }
 
-// The workflow runs on Ubuntu with bash 5; skip where bash lacks mapfile (macOS bash 3.2).
-const bashSupported = spawnSync("bash", ["-c", "type mapfile"], { stdio: "ignore" }).status === 0;
+const bashSupported = spawnSync("bash", ["--version"], { stdio: "ignore" }).status === 0;
 
 function git(cwd, ...args) {
   const result = spawnSync(
