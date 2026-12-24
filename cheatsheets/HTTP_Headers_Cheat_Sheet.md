@@ -427,6 +427,10 @@ The [Mozilla Observatory](https://observatory.mozilla.org/) is an online tool wh
 [SmartScanner](https://www.thesmartscanner.com/) has a dedicated [test profile](https://www.thesmartscanner.com/docs/configuring-security-tests) for testing security of HTTP headers.
 Online tools usually test the homepage of the given address. But SmartScanner scans the whole website. So, you can make sure all of your web pages have the right HTTP Headers in place.
 
+### alexi.sh HTTP Security Headers Checker
+
+The [alexi.sh HTTP Security Headers Checker](https://alexi.sh/tools/http-security-headers) is a free online tool that grades the security headers of a given URL and, for each missing or weak header, shows the matching Nginx (`add_header ... always`) and Apache (`Header always set`) directive to copy into the server configuration.
+
 ## References
 
 - [MDN Web Docs: X-Content-Type-Options](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options)
