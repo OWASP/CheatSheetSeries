@@ -241,8 +241,8 @@ class UploadDto
 }
 ```
 
-- [`maxSize`](https://symfony.com/doc/current/reference/constraints/File.html#maxsize) rejects files above the given size.
-- [`extensions`](https://symfony.com/doc/current/reference/constraints/File.html#extensions) rejects other file extensions, and files whose content is detected as a type that does not belong to the extension, such as an HTML page named `report.pdf`.
+- [`maxSize`](https://symfony.com/doc/current/reference/constraints/File.html#maxsize) rejects files above the given size, but only after the server has received them. To limit the resources an upload can use, also set PHP's [`upload_max_filesize`](https://www.php.net/manual/en/ini.core.php#ini.upload-max-filesize) and [`post_max_size`](https://www.php.net/manual/en/ini.core.php#ini.post-max-size), and the request size limit of the web server.
+- [`extensions`](https://symfony.com/doc/current/reference/constraints/File.html#extensions) rejects other file extensions, and files whose detected content type does not match the extension, such as an HTML page named `report.pdf`.
 
 A file that passes can still contain malicious content, so the steps below are needed as well. With Symfony Forms, pass the same constraint in the [`constraints` option of the `FileType` field](https://symfony.com/doc/current/controller/upload_file.html).
 
@@ -266,6 +266,7 @@ You can protect your application from a directory traversal attack by validating
 - Resolve the base directory and requested path with [`realpath()`](https://www.php.net/manual/en/function.realpath.php), rejecting failures. Include the directory separator in the containment check so a sibling such as `/storage-private` cannot match `/storage`.
 
 ```php
+// In a controller action, $filename is untrusted request input
 $storagePath = $this->getParameter('kernel.project_dir') . '/storage';
 $realBase = realpath($storagePath);
 $realPath = realpath($storagePath . '/' . $filename);
