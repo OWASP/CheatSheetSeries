@@ -5,9 +5,9 @@
 The Lightweight Directory Access Protocol (LDAP) allows an application to remotely perform operations such as searching and modifying records in
 directories. LDAP injection results from inadequate input sanitization and validation and allows malicious users to glean restricted information using the directory service. For general information about LDAP please visit [lightweight directory access protocol (LDAP)](https://www.redhat.com/en/topics/security/what-is-ldap-authentication).
 
-LDAP Injection is an attack used to exploit applications that construct LDAP statements based on user input. When an application fails to properly sanitize user input, it is possible to modify LDAP statements through techniques similar to [SQL Injection](https://owasp.org/www-community/attacks/SQL_Injection).
+LDAP Injection is an attack used to exploit applications that construct LDAP statements based on user input. When an application fails to properly sanitize user input, it is possible to modify LDAP statements through techniques similar to [SQL Injection](https://owasp.org/www-community/attacks/SQL_Injection).
 
-LDAP injection attacks could result in the granting of permissions to unauthorized queries, and content modification inside the LDAP tree. For more information on LDAP Injection attacks, visit [LDAP injection](https://owasp.org/www-community/attacks/LDAP_Injection).
+LDAP injection attacks could result in the granting of permissions to unauthorized queries, and content modification inside the LDAP tree. For more information on LDAP Injection attacks, visit [LDAP injection](https://owasp.org/www-community/attacks/LDAP_Injection).
 
 This cheatsheet is focused on providing clear, simple, actionable guidance for preventing LDAP Injection flaws in your applications. [LDAP injection](https://owasp.org/www-community/attacks/LDAP_Injection) attacks are common due to two factors:
 
@@ -36,11 +36,11 @@ The main way LDAP stores names is based on DN (distinguished name). You can thin
 
 A DN might look like this
 
-`cn=Richard Feynman, ou=Physics Department, dc=Caltech, dc=edu`
+`cn=Richard Feynman, ou=Physics Department, dc=Caltech, dc=edu`
 
 or
 
-`uid=inewton, ou=Mathematics Department, dc=Cambridge, dc=com`
+`uid=inewton, ou=Mathematics Department, dc=Cambridge, dc=com`
 
 An allowlist can be used to restrict input to a list of valid characters. Characters and character sequences that must be excluded from allowlists — including
 Java Naming and Directory Interface (JNDI) metacharacters and LDAP special characters — are listed in the following list.
@@ -63,8 +63,8 @@ Example:
 
 ```text
 (&(ou=Physics)(|
-(manager=cn=Freeman Dyson,ou=Physics,dc=Caltech,dc=edu)
-(manager=cn=Albert Einstein,ou=Physics,dc=Princeton,dc=edu)
+(manager=cn=Freeman Dyson,ou=Physics,dc=Caltech,dc=edu)
+(manager=cn=Albert Einstein,ou=Physics,dc=Princeton,dc=edu)
 ))
 ```
 
