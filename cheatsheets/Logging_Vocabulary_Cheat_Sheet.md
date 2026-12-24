@@ -579,12 +579,12 @@ One step in good file upload validation is to move/rename the file and when prov
 
 ---
 
-### upload_validation[filename,(virusscan|imagemagick|...):(FAILED|incomplete|passed)]
+### upload_validation_failed[filename,(virusscan|imagemagick|...)]
 
 **Description**
-All file uploads should have some validation performed, both for correctness (is in fact of file type x), and for safety (does not contain a virus).
+All file uploads should have some validation performed, both for correctness (is in fact of file type x), and for safety (does not contain a virus). Log this event when a validation check fails.
 
-**Level:**: INFO|CRITICAL
+**Level:**: CRITICAL
 
 **Example:**
 
@@ -592,9 +592,53 @@ All file uploads should have some validation performed, both for correctness (is
 {
     "datetime": "2019-01-01 00:00:00,000",
     "appid": "foobar.netportal_auth",
-    "event": "upload_validation:filename,virusscan:FAILED",
+    "event": "upload_validation_failed:user_generated_content.png,virusscan",
     "level": "CRITICAL",
-    "description": "File user_generated_content.png FAILED virus scan and was purged",
+    "description": "File user_generated_content.png failed virus scan and was purged",
+    ...
+}
+```
+
+---
+
+### upload_validation_incomplete[filename,(virusscan|imagemagick|...)]
+
+**Description**
+Log this event when a required validation check does not finish, so the file cannot be treated as validated.
+
+**Level:**: WARN
+
+**Example:**
+
+```
+{
+    "datetime": "2019-01-01 00:00:00,000",
+    "appid": "foobar.netportal_auth",
+    "event": "upload_validation_incomplete:user_generated_content.png,virusscan",
+    "level": "WARN",
+    "description": "Virus scan of user_generated_content.png did not complete",
+    ...
+}
+```
+
+---
+
+### upload_validation_passed[filename,(virusscan|imagemagick|...)]
+
+**Description**
+Log this event when a validation check completes successfully.
+
+**Level:**: INFO
+
+**Example:**
+
+```
+{
+    "datetime": "2019-01-01 00:00:00,000",
+    "appid": "foobar.netportal_auth",
+    "event": "upload_validation_passed:user_generated_content.png,virusscan",
+    "level": "INFO",
+    "description": "File user_generated_content.png passed virus scan",
     ...
 }
 ```
