@@ -10,7 +10,7 @@ JWTs are used in a wide range of applications such as:
 
 - In [OpenID Connect](https://openid.net/specs/openid-connect-core-1_0.html), the [ID token](https://openid.net/specs/openid-connect-core-1_0.html#IDToken) is a JWT used to represent the identity and attributes of the connected user.
 - In [OAuth 2](https://datatracker.ietf.org/doc/html/rfc6749), the access token used to obtain access to a protected resource [can be a JWT](https://datatracker.ietf.org/doc/html/rfc9068).
-- A JWT is often suggested for “stateless” user sessions. However, this usage is frowned upon.
+- A JWT can be used for “stateless” user sessions, though this introduces trade-offs around revocation, logout, and privilege changes (see [Not using JWTs](#not-using-jwts)).
 - A [DPoP Proof JWT](https://datatracker.ietf.org/doc/html/rfc9449#name-dpop-proof-jwts) can be used to prove possession of a private key.
 - In [SPIFFE](https://spiffe.io/), a [JWT-SVID](https://github.com/spiffe/spiffe/blob/main/standards/JWT-SVID.md) can be used to authenticate a workload.
 
@@ -77,9 +77,9 @@ base64url(
 
 ### Not using JWTs
 
-Before using JWTs to solve your problems, you should consider if they are really necessary for your use case.
+Before using JWTs to solve your problems, consider whether they fit your architecture.
 
-JWTs are often suggested for “stateless” user sessions. However, if you use JWTs for user sessions, you will need a solution for managing session invalidation. This can be achieved using a deny list of revoked sessions/tokens. If your application implements such a deny list, user sessions won't be completely stateless anymore which might defeat the benefits of stateless sessions. You might want to consider using a plain session system and follow the advice from the dedicated [session management cheat sheet](Session_Management_Cheat_Sheet.md).
+JWTs are often used to implement stateless user sessions. However, stateless sessions introduce challenges with session revocation, logout, and changes to user privileges. Addressing these challenges—such as maintaining a [JWT denylist](#jwt-denylist) or [Token Status List](#token-status-list)—may require maintaining server-side state, which can reduce the benefits of statelessness. For traditional web applications, prefer server-side session management using opaque, cryptographically random session identifiers (see the [Session Management Cheat Sheet](Session_Management_Cheat_Sheet.md)) unless there is a specific architectural need for JWTs.
 
 ### Public-key Signatures vs. MAC
 
