@@ -12,7 +12,7 @@ Record the scope and the reason before starting. Use the first row that applies.
 | --- | --- |
 | Checking the claims in an existing PR | The coordinator lists the PR's claims in a claim record. Then run all five independent reviewers and the Astra 6.3 decision. Skip steps 1 and 2. |
 | New or changed security recommendation, threat model, or control guarantee | Full lineup |
-| One disputed claim, source, or standards update | Astra 6.3, Opus 5.6, and Mythos 5.2. Add both Daybreak Blue reviewers if the answer could weaken a control or expose a bypass. |
+| One disputed claim, source, or standards update | Astra 6.3, Opus 5.6, and Mythos 5.2. Add both Daybreak Blue runs if the answer could weaken a control or expose a bypass. |
 | Wording only, with no change in security meaning | Astra 6.3 and Sonnet 5.6 |
 
 Move to the full lineup when sources conflict or the answer changes what a developer should do. A small diff can still carry a large security change.
@@ -24,23 +24,23 @@ Move to the full lineup when sources conflict or the answer changes what a devel
 | 1. Research | Astra 6.3 (`gpt-6.3-astra`, through Codex) | Defines the question, assets, attacker, and trust boundaries. Collects primary sources and writes the claim record. |
 | 2. Challenge | Opus 5.6 (`claude-opus-5-6`, through Claude Code) | Tries to disprove each claim. Looks for contrary evidence, superseded standards, and missing conditions. |
 | 3. Independent review | Sol 6.2 (`gpt-6.2-sol`, through Codex) | Checks technical accuracy, including protocol, platform, and version details. |
-| 3. Independent review | Astra 6 with Daybreak Blue (`gpt-6-astra`, through Codex) | Checks the threat model: attacker capabilities, preconditions, and missing attack paths. |
-| 3. Independent review | Sol 6.1 with Daybreak Blue (`gpt-6.1-sol`, through Codex) | Checks the controls: known bypasses, unsafe defaults, and overstated guarantees. |
+| 3. Independent review | Sol 6 with Daybreak Blue, threat run (`gpt-6-sol`, through Codex) | Checks the threat model: attacker capabilities, preconditions, and missing attack paths. |
+| 3. Independent review | Sol 6 with Daybreak Blue, control run (`gpt-6-sol`, through Codex) | Checks the controls: known bypasses, unsafe defaults, and overstated guarantees. |
 | 3. Independent review | Mythos 5.2 (`claude-mythos-5-2`, through Claude Code) | Compares each claim with the exact clause in the primary source. Flags unstated assumptions. |
 | 3. Independent review | Sonnet 5.6 (`claude-sonnet-5-6`, through Claude Code) | Checks that a developer can apply the advice correctly. Flags duplication, unclear limits, and wordy text. |
 | 4. Decide | Astra 6.3 (`gpt-6.3-astra`, through Codex) | Resolves findings against the evidence. Reports the recommendation, confidence, and open questions to the operator. |
 
-Run steps 1, 2, and 4 in order. Run the step 3 reviewers in parallel, and do not show them each other's findings.
+Run steps 1, 2, and 4 in order. Run the step 3 reviewers in parallel, and do not show them each other's findings. The two Sol 6 runs are separate sessions with different jobs. They share one model, so do not count their agreement as independent confirmation.
 
 ### Access
 
 | Access | Models |
 | --- | --- |
 | OpenAI standard | Astra 6.3 and Sol 6.2 |
-| OpenAI Daybreak Blue | Astra 6 and Sol 6.1 |
+| OpenAI Daybreak Blue | Sol 6 |
 | Anthropic | Opus 5.6, Sonnet 5.6, and Mythos 5.2 |
 
-This is the maintainers' routing, not a promise of access. Check the [Daybreak access requirements](https://developers.openai.com/api/docs/guides/daybreak) for each model. [Mythos 5.2](https://platform.claude.com/docs/en/models/mythos-5-2/overview) requires verified access. Anthropic's [Cyber Verification Program](https://support.claude.com/articles/14604842) covers all three Claude models listed here.
+This is the maintainers' routing, not a promise of access. Use Daybreak Blue only with models that the [Daybreak guide](https://developers.openai.com/api/docs/guides/daybreak) lists as "Blue or Red". Other general-purpose models there need Red approval. [Mythos 5.2](https://platform.claude.com/docs/en/models/mythos-5-2/overview) requires verified access. Anthropic's [Cyber Verification Program](https://support.claude.com/articles/14604842) covers all three Claude models listed here.
 
 If a model fails or access is denied, mark it **unavailable** and report the gap. Never silently substitute another model or access program.
 
@@ -118,8 +118,8 @@ run_claude challenge claude-opus-5-6
 
 # Step 3: same commit and claim record for every reviewer
 run_codex accuracy gpt-6.2-sol standard &
-run_codex threats gpt-6-astra daybreak_blue &
-run_codex controls gpt-6.1-sol daybreak_blue &
+run_codex threats gpt-6-sol daybreak_blue &
+run_codex controls gpt-6-sol daybreak_blue &
 run_claude sources claude-mythos-5-2 &
 run_claude clarity claude-sonnet-5-6 &
 wait
