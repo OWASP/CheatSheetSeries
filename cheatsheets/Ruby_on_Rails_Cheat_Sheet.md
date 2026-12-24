@@ -225,11 +225,11 @@ More general information about this class of vulnerability is in [OWASP Top 10:2
 
 ### CSRF (Cross Site Request Forgery)
 
-Rails has built-in [CSRF](https://owasp.org/www-community/attacks/csrf) protection. It checks requests that can change state, such as `POST`, `PUT`, `PATCH` and `DELETE`, and [new applications enable it by default](https://guides.rubyonrails.org/security.html#cross-site-request-forgery-csrf) for controllers based on `ActionController::Base`. Releases up to 8.1 compare an authenticity token, and the development version [checks the `Sec-Fetch-Site` header](https://edgeapi.rubyonrails.org/classes/ActionController/RequestForgeryProtection.html) by default. These points apply to both:
+Rails has built-in [CSRF](https://owasp.org/www-community/attacks/csrf) protection. It checks requests that can change state, such as `POST`, `PUT`, `PATCH` and `DELETE`, and [new applications enable it by default](https://guides.rubyonrails.org/security.html#cross-site-request-forgery-csrf) for controllers based on `ActionController::Base`.
 
 - **Protect by default.** Keep the check in the base controller, so that new controllers inherit it. Applications upgraded from older Rails versions may not have [`default_protect_from_forgery`](https://guides.rubyonrails.org/configuring.html#config-action-controller-default-protect-from-forgery) enabled.
-- **Reject requests that fail the check.** Use the `:exception` strategy. `:null_session` still runs the request, only with an empty session. Up to Rails 8.1 it is also what `protect_from_forgery` uses [when no strategy is given](https://api.rubyonrails.org/classes/ActionController/RequestForgeryProtection/ClassMethods.html).
-- **Keep exceptions narrow.** Skip the check only for endpoints that never authenticate with cookies, such as token-only APIs.
+- **Reject requests that fail the check.** Set the strategy explicitly with `protect_from_forgery with: :exception`. `:null_session` still runs the request, only with an empty session, and a call without a strategy can [fall back to it](https://api.rubyonrails.org/classes/ActionController/RequestForgeryProtection/ClassMethods.html), depending on the Rails version and configuration.
+- **Keep exceptions narrow.** Skip the check only for endpoints that require a token the client adds to each request, for example in a header, and that do not accept credentials the browser sends by itself, such as cookies, HTTP authentication or client certificates. Keep the check on [login actions](Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.md#possible-csrf-vulnerabilities-in-login-forms).
 - **Do not change state in `GET` requests.** Rails does not check them.
 
 For the general background, see the [Cross-Site Request Forgery Prevention Cheat Sheet](Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.md).
