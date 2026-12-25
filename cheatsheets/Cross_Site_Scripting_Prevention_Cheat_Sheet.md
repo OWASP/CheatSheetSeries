@@ -38,7 +38,7 @@ When you need to safely display data exactly as a user types it in, output encod
 
 First, when you wish to display data as the user typed it in, start with your framework’s default output encoding protection. Automatic encoding and escaping functions are built into most frameworks.
 
-If you’re not using a framework or need to cover gaps in the framework then you should use an output encoding library. Each variable used in the user interface should be passed through an output encoding function. A list of output encoding libraries is included in the appendix.
+If you’re not using a framework or need to cover gaps in the framework then you should use an output encoding library. Choose a maintained library, and use the encoder it documents for [the context where the value is inserted](https://github.com/OWASP/owasp-java-encoder/blob/main/docs/contexts.md#encode-for-the-parser-that-receives-the-value). HTML encoding alone does not protect values inside JavaScript, CSS, or URLs. Check which contexts your framework already protects. Do not encode a value twice for the same context, and do not pre-encode text for a [safe sink](#safe-sinks) such as `textContent`.
 
 There are many different output encoding methods because browsers parse HTML, JS, URLs, and CSS differently. Using the wrong encoding method may introduce weaknesses or harm the functionality of your application.
 
@@ -219,7 +219,7 @@ Consider adopting the following controls in addition to the above.
 
 ### XSS Prevention Rules Summary
 
-These snippets of HTML demonstrate how to render untrusted data safely in a variety of different contexts.
+These snippets demonstrate how to render untrusted data safely in a variety of different contexts.
 
 Data Type: String
 Context: HTML Body
@@ -243,8 +243,8 @@ Sample Defense: Canonicalize input, URL Validation, Safe URL verification, Allow
 
 Data Type: String
 Context: CSS Value
-Code: `HTML <div style="width: UNTRUSTED DATA ;">Selection</div>`
-Sample Defense: [Strict structural validation](#output-encoding-for-css-contexts), CSS hex encoding, Good design of CSS features.
+Code: `element.style.setProperty("width", allowedWidth);`
+Sample Defense: Use a fixed property name and [a value from an allowlist for that property](#output-encoding-for-css-contexts). Do not insert untrusted data directly into CSS source.
 
 Data Type: String
 Context: JavaScript Variable
@@ -278,7 +278,7 @@ Encoding Type: JavaScript Encoding
 Encoding Mechanism: Use a library encoder for JavaScript string data in the actual surrounding context. It must protect the string delimiters and, when embedded in HTML, the enclosing script or attribute. Follow the library's supported contexts; hex or Unicode escapes alone are not a substitute for that contract.
 
 Encoding Type: CSS Hex Encoding
-Encoding Mechanism: CSS encoding supports both `\XX` and `\XXXXXX` formats. To ensure proper encoding, consider these options: (a) Add a space after the CSS encode (which will be ignored by the CSS parser), or (b) use the full six-character CSS encoding format by zero-padding the value. For example, `A` becomes `\41` (short format) or `\000041` (full format). Alphanumeric characters (letters A to Z, a to z, and digits 0 to 9) remain unencoded.
+Encoding Mechanism: Use a CSS string encoder for data [inside a quoted CSS string](https://github.com/OWASP/owasp-java-encoder/blob/main/docs/contexts.md#encode-for-the-parser-that-receives-the-value). For a URL, allowlist its scheme and destination, then use an encoder made for CSS `url(...)`. Encoding does not check whether a value is acceptable, so do not rely on it for other values, such as a `width`. CSS encoding supports both `\XX` and `\XXXXXX` formats. To ensure proper encoding, consider these options: (a) Add a space after the CSS encode (which will be ignored by the CSS parser), or (b) use the full six-character CSS encoding format by zero-padding the value. For example, `A` becomes `\41` (short format) or `\000041` (full format). Alphanumeric characters (letters A to Z, a to z, and digits 0 to 9) remain unencoded.
 
 ## Common Anti-patterns: Ineffective Approaches to Avoid
 
