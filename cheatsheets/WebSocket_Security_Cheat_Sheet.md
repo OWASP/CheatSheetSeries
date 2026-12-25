@@ -231,7 +231,15 @@ Persistent WebSocket connections increase DoS risk.
 const wss = new WebSocket.Server({
   maxPayload: 64 * 1024
 });
+
+wss.on('connection', (ws) => {
+  ws.on('error', (err) => {
+    console.error('WebSocket error:', err.code); // ws closes this connection
+  });
+});
 ```
+
+**Handle connection errors.** When a message is over the limit or is not valid UTF-8, `ws` closes the connection and emits an `error` event on that socket. By default, Node.js [exits when an `error` event has no listener](https://nodejs.org/api/events.html#error-events), so one such message can stop the server for every client.
 
 ### Security Monitoring and Logging
 
