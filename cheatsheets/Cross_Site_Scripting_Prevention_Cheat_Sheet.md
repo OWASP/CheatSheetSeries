@@ -120,7 +120,7 @@ When dynamic styling is needed, use a CSSOM API such as [`element.style.setPrope
 <a href="http://www.owasp.org?test=$varUnsafe">link</a >
 ```
 
-Encode all characters with the `%HH` encoding format. Make sure any attributes are fully quoted, same as JS and CSS.
+Encode each inserted value for its [URL component](https://url.spec.whatwg.org/#percent-encoded-bytes), keeping delimiters intact. For query values set through [`URLSearchParams`](https://url.spec.whatwg.org/#interface-urlsearchparams), pass the original value and let the API encode it. When writing the URL into an HTML attribute, quote the attribute and apply HTML attribute encoding as described below.
 
 #### Common Mistake
 
