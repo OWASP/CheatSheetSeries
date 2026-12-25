@@ -211,6 +211,8 @@ function parseMessage(data) {
 }
 ```
 
+Valid JSON can also be `null`, an array, a string, or a number, so `isValidMessage()` must return `true` only for the exact object shape you expect.
+
 See the [Input Validation Cheat Sheet](Input_Validation_Cheat_Sheet.md), [Cross Site Scripting Prevention Cheat Sheet](Cross_Site_Scripting_Prevention_Cheat_Sheet.md), and [SQL Injection Prevention Cheat Sheet](SQL_Injection_Prevention_Cheat_Sheet.md) for more details.
 
 ### Service Tunneling Risks
@@ -239,7 +241,7 @@ wss.on('connection', (ws) => {
 });
 ```
 
-**Handle connection errors.** When a message is over the limit or is not valid UTF-8, `ws` closes the connection and emits an `error` event on that socket. By default, Node.js [exits when an `error` event has no listener](https://nodejs.org/api/events.html#error-events), so one such message can stop the server for every client.
+**Handle connection errors.** When a message exceeds `maxPayload`, or a text message is not valid UTF-8, `ws` closes the connection and [emits an `error` event](https://github.com/websockets/ws/blob/master/doc/ws.md#error-codes) on that socket. By default, Node.js [exits when an `error` event has no listener](https://nodejs.org/api/events.html#error-events), so one such message can stop the server for every client.
 
 ### Security Monitoring and Logging
 
