@@ -5484,7 +5484,7 @@ Treat subsequent content and attribute assignments as separate security decision
 <p>Data Type: String
 Context: HTML Body
 Code: <code>&lt;span&gt;UNTRUSTED DATA &lt;/span&gt;</code>
-Sample Defense: HTML Entity Encoding (rule #1)</p>
+Sample Defense: <a href="#output-encoding-for-html-contexts">HTML Entity Encoding</a></p>
 <p>Data Type: String
 Context: Safe HTML Attributes
 Code: <code>&lt;input type="text" name="fname" value="UNTRUSTED DATA "&gt;</code>
@@ -5492,7 +5492,7 @@ Sample Defense: Quote the value and use HTML attribute encoding. Keep attribute 
 <p>Data Type: String
 Context: GET Parameter
 Code: <code>&lt;a href="/site/search?value=UNTRUSTED DATA "&gt;clickme&lt;/a&gt;</code>
-Sample Defense: URL Encoding (rule #5).</p>
+Sample Defense: <a href="#output-encoding-for-url-contexts">URL Encoding</a>.</p>
 <p>Data Type: String
 Context: Untrusted URL in a SRC or HREF attribute
 Code: <code>&lt;a href="UNTRUSTED URL "&gt;clickme&lt;/a&gt; &lt;iframe src="UNTRUSTED URL " /&gt;</code>
@@ -5500,7 +5500,7 @@ Sample Defense: Canonicalize input, URL Validation, Safe URL verification, Allow
 <p>Data Type: String
 Context: CSS Value
 Code: <code>HTML &lt;div style="width: UNTRUSTED DATA ;"&gt;Selection&lt;/div&gt;</code>
-Sample Defense: Strict structural validation (rule #4), CSS hex encoding, Good design of CSS features.</p>
+Sample Defense: <a href="#output-encoding-for-css-contexts">Strict structural validation</a>, CSS hex encoding, Good design of CSS features.</p>
 <p>Data Type: String
 Context: JavaScript Variable
 Code: <code>&lt;script&gt;var currentValue='UNTRUSTED DATA ';&lt;/script&gt; &lt;script&gt;someFunction('UNTRUSTED DATA ');&lt;/script&gt;</code>
