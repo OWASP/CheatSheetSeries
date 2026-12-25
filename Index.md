@@ -1,6 +1,6 @@
 # Index Alphabetical
 
-**145** cheat sheets available.
+**146** cheat sheets available.
 
 *Icons beside the cheat sheet name indicate in which language(s) code snippet(s) are provided.*
 
@@ -211,6 +211,8 @@
 [OAuth2 Cheat Sheet](cheatsheets/OAuth2_Cheat_Sheet.md)
 
 [OS Command Injection Defense Cheat Sheet](cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.md) ![Java](assets/Index_Java.svg) ![Php](assets/Index_Php.svg) ![Shell](assets/Index_Shell.svg)
+
+[Observability and Telemetry Pipeline Security Cheat Sheet](cheatsheets/Observability_and_Telemetry_Pipeline_Security_Cheat_Sheet.md)
 
 ## P
 
