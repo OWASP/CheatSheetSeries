@@ -5321,6 +5321,9 @@
 <li>
 <p>Uses of <a href="https://jsonpickle.readthedocs.io/en/latest/api.html#jsonpickle.decode"><code>jsonpickle.decode()</code></a> with untrusted input.</p>
 </li>
+<li>
+<p>Uses of <a href="https://docs.python.org/3/library/importlib.html#importlib.import_module"><code>importlib.import_module()</code></a>, <code>pydoc.locate()</code> or <code>getattr()</code> on a module where the name comes from the data, for example from a <code>type</code> or <code>class</code> field in JSON. Importing a module can execute its code, and calling an object selected by untrusted data can run unexpected code (<a href="https://cwe.mitre.org/data/definitions/470.html">CWE-470</a>). Instead of resolving names dynamically, map them to a fixed dictionary of classes safe to construct from untrusted input. Reject unknown names and validate constructor arguments.</p>
+</li>
 </ol>
 <h4 id="when-pickle-cannot-be-removed-yet">When pickle cannot be removed yet<a class="headerlink" href="#when-pickle-cannot-be-removed-yet" title="Permanent link">&para;</a></h4>
 <p>Moving to a data-only format such as JSON remains the preferred fix. Never unpickle untrusted data. If a legacy application must continue using pickle with data from a trusted source, the following measures can reduce risk as defense in depth:</p>
@@ -5536,7 +5539,7 @@ deserialization of any class (<a href="https://bitbucket.org/snakeyaml/snakeyaml
 </ul>
 <h2 id="language-agnostic-methods-for-deserializing-safely">Language-Agnostic Methods for Deserializing Safely<a class="headerlink" href="#language-agnostic-methods-for-deserializing-safely" title="Permanent link">&para;</a></h2>
 <h3 id="using-alternative-data-formats">Using Alternative Data Formats<a class="headerlink" href="#using-alternative-data-formats" title="Permanent link">&para;</a></h3>
-<p>A great reduction of risk is achieved by avoiding native (de)serialization formats. By switching to a pure data format like JSON or XML, you lessen the chance of custom deserialization logic being repurposed towards malicious ends.</p>
+<p>A great reduction of risk is achieved by avoiding native (de)serialization formats. By switching to a pure data format like JSON or XML, you lessen the chance of custom deserialization logic being repurposed towards malicious ends. Much of this benefit is lost if the code that reads the data loads whatever class the data names, instead of choosing from a fixed set of expected classes.</p>
 <p>Many applications rely on a <a href="https://en.wikipedia.org/wiki/Data_transfer_object">data-transfer object pattern</a> that involves creating a separate domain of objects for the explicit purpose data transfer. Of course, it's still possible that the application will make security mistakes after a pure data object is parsed.</p>
 <h3 id="only-deserialize-signed-data">Only Deserialize Signed Data<a class="headerlink" href="#only-deserialize-signed-data" title="Permanent link">&para;</a></h3>
 <p>If the application knows before deserialization which messages will need to be processed, they could sign them as part of the serialization process. The application could then to choose not to deserialize any message which didn't have an authenticated signature.</p>
