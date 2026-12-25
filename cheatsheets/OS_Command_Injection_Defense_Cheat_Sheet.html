@@ -5041,6 +5041,11 @@
 <ul>
 <li>Applications should run using the lowest privileges that are required to accomplish the necessary tasks.</li>
 <li>If possible, create isolated accounts with limited privileges that are only used for a single task.</li>
+<li>Limit which programs the process can start with a sandbox or an enforced mandatory access control profile, such as the <a href="https://apparmor.net/reference/profiles-quick-reference/#execute-permissions">AppArmor execute permissions</a>. This blocks programs the profile does not allow. It does not check the arguments of allowed programs, so avoid allowing shells or unconfined (<code>ux</code>) execution.</li>
+<li>Detect unexpected commands at runtime with system-level auditing, such as Linux <a href="https://man7.org/linux/man-pages/man7/audit.rules.7.html">audit syscall rules</a> for <code>execve</code> and <code>execveat</code>, which covers programs in every language. Alert on programs the application should not start. <a href="https://github.com/linux-audit/audit-documentation/blob/main/specs/messages/message-dictionary.csv">Linux <code>EXECVE</code> records</a> can include command arguments, which can contain passwords or access tokens: restrict access to the records and mask secrets before forwarding them (see <a href="Logging_Cheat_Sheet.html#data-to-exclude">data to exclude</a> in the Logging Cheat Sheet). Detection supplements the primary defenses above and does not replace them.<ul>
+<li>In CPython 3.8 and later, an <a href="https://docs.python.org/3/library/sys.html#sys.addaudithook">audit hook</a> can observe <a href="https://docs.python.org/3/library/audit_events.html">calls such as <code>subprocess.Popen</code> and <code>os.system</code></a>. Use it for logging and detection, not as a reliable block: code in the same process can disable or bypass it.</li>
+</ul>
+</li>
 </ul>
 <h2 id="code-examples">Code examples<a class="headerlink" href="#code-examples" title="Permanent link">&para;</a></h2>
 <h3 id="java">Java<a class="headerlink" href="#java" title="Permanent link">&para;</a></h3>
