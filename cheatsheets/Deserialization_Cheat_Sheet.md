@@ -40,6 +40,8 @@ Review the following APIs for untrusted input:
 
 3. Uses of [`jsonpickle.decode()`](https://jsonpickle.readthedocs.io/en/latest/api.html#jsonpickle.decode) with untrusted input.
 
+4. Uses of [`importlib.import_module()`](https://docs.python.org/3/library/importlib.html#importlib.import_module), `pydoc.locate()` or `getattr()` on a module where the name comes from the data, for example from a `type` or `class` field in JSON. Importing a module can execute its code, and calling an object selected by untrusted data can run unexpected code ([CWE-470](https://cwe.mitre.org/data/definitions/470.html)). Instead of resolving names dynamically, map them to a fixed dictionary of classes safe to construct from untrusted input. Reject unknown names and validate constructor arguments.
+
 #### When pickle cannot be removed yet
 
 Moving to a data-only format such as JSON remains the preferred fix. Never unpickle untrusted data. If a legacy application must continue using pickle with data from a trusted source, the following measures can reduce risk as defense in depth:
@@ -314,7 +316,7 @@ Try to keep any code that might create potential gadgets separate from any code 
 
 ### Using Alternative Data Formats
 
-A great reduction of risk is achieved by avoiding native (de)serialization formats. By switching to a pure data format like JSON or XML, you lessen the chance of custom deserialization logic being repurposed towards malicious ends.
+A great reduction of risk is achieved by avoiding native (de)serialization formats. By switching to a pure data format like JSON or XML, you lessen the chance of custom deserialization logic being repurposed towards malicious ends. Much of this benefit is lost if the code that reads the data loads whatever class the data names, instead of choosing from a fixed set of expected classes.
 
 Many applications rely on a [data-transfer object pattern](https://en.wikipedia.org/wiki/Data_transfer_object) that involves creating a separate domain of objects for the explicit purpose data transfer. Of course, it's still possible that the application will make security mistakes after a pure data object is parsed.
 
