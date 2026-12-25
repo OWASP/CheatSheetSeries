@@ -45,11 +45,13 @@ The Django framework provides some built-in security features that aim to be sec
   @login_required
   def my_view(request):
     # Your view logic
+    pass
 
   # User is redirected to custom '/login-page/' if not authenticated.
   @login_required(login_url='/login-page/')
-  def my_view(request):
+  def my_other_view(request):
     # Your view logic
+    pass
   ```
 
 - Use password validators for enforcing password policies. Add or update the `AUTH_PASSWORD_VALIDATORS` setting in the `settings.py` file to include specific validators required by your application.
