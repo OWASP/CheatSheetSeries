@@ -5280,51 +5280,23 @@ For more information refer to <a href="OS_Command_Injection_Defense_Cheat_Sheet.
 <h3 id="file-upload-vulnerabilities">File Upload Vulnerabilities<a class="headerlink" href="#file-upload-vulnerabilities" title="Permanent link">&para;</a></h3>
 <p>File upload vulnerabilities are security issues that arise when an application does not properly validate and handle file uploads. It's important to ensure that file uploads are handled securely to prevent various types of attacks. Here are some general guidelines to help mitigate this issue in Symfony:</p>
 <h4 id="validate-file-type-and-size">Validate file type and size<a class="headerlink" href="#validate-file-type-and-size" title="Permanent link">&para;</a></h4>
-<p>Always validate the file type on the server side to ensure that only allowed file types are accepted. See the <a href="https://symfony.com/doc/current/validation.html">Symfony validation documentation</a>.
-Also, consider limiting the size of uploaded files to prevent denial-of-service attacks and to ensure that your server has enough resources to handle the uploads.</p>
-<p>Example with PHP Attributes:</p>
+<p>Validate every upload on the server with the <a href="https://symfony.com/doc/current/reference/constraints/File.html"><code>File</code> constraint</a>:</p>
 <div class="highlight"><pre><span></span><code><span class="x">use Symfony\Component\HttpFoundation\File\UploadedFile;</span>
 <span class="x">use Symfony\Component\Validator\Constraints\File;</span>
 
 <span class="x">class UploadDto</span>
 <span class="x">{</span>
 <span class="x">    public function __construct(</span>
-<span class="x">        #[File(</span>
-<span class="x">            maxSize: '1024k',</span>
-<span class="x">            mimeTypes: [</span>
-<span class="x">                'application/pdf',</span>
-<span class="x">                'application/x-pdf',</span>
-<span class="x">            ],</span>
-<span class="x">        )]</span>
+<span class="x">        #[File(maxSize: '1024k', extensions: ['pdf'])]</span>
 <span class="x">        public readonly UploadedFile $file,</span>
-<span class="x">    ){}</span>
+<span class="x">    ) {}</span>
 <span class="x">}</span>
 </code></pre></div>
-<p>Example with Symfony Form:</p>
-<div class="highlight"><pre><span></span><code><span class="x">use Symfony\Component\Form\AbstractType;</span>
-<span class="x">use Symfony\Component\Form\Extension\Core\Type\FileType;</span>
-<span class="x">use Symfony\Component\Form\FormBuilderInterface;</span>
-<span class="x">use Symfony\Component\Validator\Constraints\File;</span>
-
-<span class="x">class FileForm extends AbstractType</span>
-<span class="x">{</span>
-<span class="x">    public function buildForm(FormBuilderInterface $builder, array $options)</span>
-<span class="x">    {</span>
-<span class="x">        $builder</span>
-<span class="x">            -&gt;add('file', FileType::class, [</span>
-<span class="x">                'constraints' =&gt; [</span>
-<span class="x">                    new File([</span>
-<span class="x">                        'maxSize' =&gt; '1024k', </span>
-<span class="x">                        'mimeTypes' =&gt; [</span>
-<span class="x">                            'application/pdf',</span>
-<span class="x">                            'application/x-pdf',</span>
-<span class="x">                        ],</span>
-<span class="x">                    ]),</span>
-<span class="x">                ],</span>
-<span class="x">            ]);</span>
-<span class="x">    }</span>
-<span class="x">}</span>
-</code></pre></div>
+<ul>
+<li><a href="https://symfony.com/doc/current/reference/constraints/File.html#maxsize"><code>maxSize</code></a> rejects files above the given size, but only after the server has received them. To limit the resources an upload can use, also set PHP's <a href="https://www.php.net/manual/en/ini.core.php#ini.upload-max-filesize"><code>upload_max_filesize</code></a> and <a href="https://www.php.net/manual/en/ini.core.php#ini.post-max-size"><code>post_max_size</code></a>, and the request size limit of the web server.</li>
+<li><a href="https://symfony.com/doc/current/reference/constraints/File.html#extensions"><code>extensions</code></a> rejects other file extensions, and files whose detected content type does not match the extension, such as an HTML page named <code>report.pdf</code>.</li>
+</ul>
+<p>A file that passes can still contain malicious content, so the steps below are needed as well. With Symfony Forms, pass the same constraint in the <a href="https://symfony.com/doc/current/controller/upload_file.html"><code>constraints</code> option of the <code>FileType</code> field</a>.</p>
 <h4 id="use-unique-filenames">Use unique filenames<a class="headerlink" href="#use-unique-filenames" title="Permanent link">&para;</a></h4>
 <p>Ensure that each uploaded file has a unique name to prevent overwriting existing files. You can use a combination of a unique identifier and the original filename to generate a unique name.</p>
 <h4 id="store-uploaded-files-securely">Store uploaded files securely<a class="headerlink" href="#store-uploaded-files-securely" title="Permanent link">&para;</a></h4>
@@ -5337,35 +5309,19 @@ For more details refer to <a href="https://owasp.org/www-community/attacks/Path_
 <ul>
 <li>Resolve the base directory and requested path with <a href="https://www.php.net/manual/en/function.realpath.php"><code>realpath()</code></a>, rejecting failures. Include the directory separator in the containment check so a sibling such as <code>/storage-private</code> cannot match <code>/storage</code>.</li>
 </ul>
-<div class="highlight"><pre><span></span><code><span class="x">use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;</span>
-<span class="x">use Symfony\Component\HttpFoundation\Response;</span>
-<span class="x">use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;</span>
-<span class="x">use Symfony\Component\Routing\Annotation\Route;</span>
+<div class="highlight"><pre><span></span><code><span class="x">// In a controller action, $filename is untrusted request input</span>
+<span class="x">$storagePath = $this-&gt;getParameter('kernel.project_dir') . '/storage';</span>
+<span class="x">$realBase = realpath($storagePath);</span>
+<span class="x">$realPath = realpath($storagePath . '/' . $filename);</span>
 
-<span class="x">class ExampleController extends AbstractController </span>
-<span class="x">{</span>
-
-<span class="x">    #[Route('/download', methods: ['GET'])]</span>
-<span class="x">    public function download(#[MapQueryParameter] string $filename): Response </span>
-<span class="x">    {</span>
-<span class="x">        $storagePath = $this-&gt;getParameter('kernel.project_dir') . '/storage';</span>
-<span class="x">        $filePath = $storagePath . '/' . $filename;</span>
-
-<span class="x">        $realBase = realpath($storagePath);</span>
-<span class="x">        $realPath = realpath($filePath);</span>
-
-<span class="x">        if ($realBase === false || $realPath === false</span>
-<span class="x">            || !str_starts_with($realPath, $realBase . DIRECTORY_SEPARATOR))</span>
-<span class="x">        {</span>
-<span class="x">            throw $this-&gt;createNotFoundException();</span>
-<span class="x">        }</span>
-
-<span class="x">        // Use $realPath for the authorized file operation.</span>
-
-<span class="x">    }</span>
+<span class="x">if ($realBase === false || $realPath === false</span>
+<span class="x">    || !str_starts_with($realPath, $realBase . DIRECTORY_SEPARATOR)) {</span>
+<span class="x">    throw $this-&gt;createNotFoundException();</span>
 <span class="x">}</span>
+
+<span class="x">// Use $realPath for the authorized file operation.</span>
 </code></pre></div>
-<p>This illustrative check assumes untrusted users cannot change the directories or symbolic links between validation and file access. Check the caller's permission to access the resolved file separately.</p>
+<p>This check assumes untrusted users cannot change the directories or symbolic links between validation and file access. Check the caller's permission to access the resolved file separately.</p>
 <ul>
 <li>Strip out directory information with PHP <em>basename</em> function</li>
 </ul>
@@ -5429,15 +5385,19 @@ To address this concern, Symfony comes with <a href="https://symfony.com/doc/cur
 <span class="x">$response-&gt;headers-&gt;set('X-Frame-Options', 'SAMEORIGIN');</span>
 </code></pre></div>
 <h3 id="session-cookies-management">Session &amp; Cookies Management<a class="headerlink" href="#session-cookies-management" title="Permanent link">&para;</a></h3>
-<p>Configure session cookies under <code>framework.session</code> in <code>config/packages/framework.yaml</code>. For an HTTPS application, explicitly set <a href="https://symfony.com/doc/current/reference/configuration/framework.html#cookie-secure"><code>cookie_secure: true</code></a>; <code>auto</code> sets it to <code>false</code> for HTTP requests and does not guarantee secure cookies. Keep <a href="https://symfony.com/doc/current/reference/configuration/framework.html#cookie-httponly"><code>cookie_httponly: true</code></a> to prevent JavaScript from reading the cookie.</p>
+<p>Configure session cookies under <code>framework.session</code> in <code>config/packages/framework.yaml</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">framework</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">session</span><span class="p">:</span>
 <span class="w">        </span><span class="nt">cookie_secure</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="w">        </span><span class="nt">cookie_httponly</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="w">        </span><span class="nt">cookie_samesite</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">lax</span>
 </code></pre></div>
-<p>Use <code>cookie_samesite: lax</code>, or <code>strict</code> where the application's navigation flows permit it. <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie#samesitesamesite-value">SameSite restricts cross-site cookie sending</a>; it does not isolate all origins. For example, sibling subdomains with the same scheme can be <a href="https://developer.mozilla.org/en-US/docs/Glossary/Site">same-site</a>. Retain CSRF protection for state-changing requests.</p>
-<p><a href="https://symfony.com/doc/current/reference/configuration/framework.html#cookie-lifetime"><code>cookie_lifetime</code></a> is measured in seconds: <code>5</code> means five seconds, not five minutes. Cookie expiration does not enforce a server-side session timeout. Implement server-side idle and absolute expiration as described in the <a href="Session_Management_Cheat_Sheet.html#automatic-session-expiration">Session Management Cheat Sheet</a>.</p>
+<ul>
+<li><a href="https://symfony.com/doc/current/reference/configuration/framework.html#cookie-secure"><code>cookie_secure: true</code></a> sends the cookie over HTTPS only. Set it explicitly for an HTTPS application: <code>auto</code> sets it to <code>false</code> for HTTP requests and does not guarantee secure cookies.</li>
+<li><a href="https://symfony.com/doc/current/reference/configuration/framework.html#cookie-httponly"><code>cookie_httponly: true</code></a> prevents JavaScript from reading the cookie. It does not prevent XSS.</li>
+<li><a href="https://symfony.com/doc/current/reference/configuration/framework.html#cookie-samesite"><code>cookie_samesite: lax</code></a>, or <code>strict</code> where the application's navigation flows permit it, <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie#samesitesamesite-value">restricts cross-site cookie sending</a>. Sibling subdomains with the same scheme can still be <a href="https://developer.mozilla.org/en-US/docs/Glossary/Site">same-site</a>, so retain CSRF protection for state-changing requests.</li>
+<li><a href="https://symfony.com/doc/current/reference/configuration/framework.html#cookie-lifetime"><code>cookie_lifetime</code></a> is measured in seconds: <code>5</code> means five seconds, not five minutes. It does not enforce a server-side session timeout. Implement server-side idle and absolute expiration as described in the <a href="Session_Management_Cheat_Sheet.html#automatic-session-expiration">Session Management Cheat Sheet</a>.</li>
+</ul>
 <hr />
 <p>In Symfony, sessions are managed by the framework itself and rely on Symfony's session handling mechanisms rather than PHP's default session handling via the <code>session.auto_start = 1</code> directive in the php.ini file.
 The <code>session.auto_start = 1</code> directive in PHP is used to automatically start a session on each request, bypassing explicit calls to <code>session_start()</code>. However, when using Symfony for session management, it's recommended to disable <code>session.auto_start</code> to prevent conflicts and unexpected behavior.</p>
