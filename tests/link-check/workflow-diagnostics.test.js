@@ -5,7 +5,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const test = require("node:test");
 
-const { python, repoRoot } = require("./helpers");
+const { commit, git, makeRepo, python, repoRoot, writeFiles } = require("./helpers");
 
 const prepareScript = path.join(repoRoot, "scripts", "Prepare_Link_Check_Diagnostics.js");
 
@@ -229,8 +229,54 @@ test("each CI revision discards PR-controlled cache evidence before trusted rest
 });
 
 
-test("checkout fetches complete history for PR and push merge-base comparisons", () => {
-  const job = loadWorkflow("md-link-check.yml").jobs["link-check"];
-  const checkout = job.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
-  assert.equal(checkout.with["fetch-depth"], 0, "the parsed depth must be zero, not a truthiness expression that evaluates to one");
+test("comparison jobs keep history and source files but skip large published bundles", (t) => {
+  const root = makeRepo(t, { "cheatsheets/Test.md": "# Test\n", "assets/Test.pdf": "", "bundle.zip": "" });
+  // Source PDFs reach 5.2 MiB; recent gh-pages bundles exceed 20 MiB.
+  fs.truncateSync(path.join(root, "assets/Test.pdf"), 6 * 1024 * 1024);
+  fs.truncateSync(path.join(root, "bundle.zip"), 16 * 1024 * 1024);
+  git(root, "add", "-f", "assets/Test.pdf", "bundle.zip");
+  commit(root);
+
+  for (const [file, name] of [
+    ["md-link-check.yml", "link-check"],
+    ["citation-check.yml", "citations"],
+    ["pr-scope-check.yml", "scope"],
+  ]) {
+    const job = loadWorkflow(file).jobs[name];
+    const checkout = job.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
+    assert.equal(checkout.with["fetch-depth"], 0, `${file} needs the full commit history`);
+    assert.equal(checkout.with["persist-credentials"], false, file);
+    const { filter } = checkout.with;
+    const objects = git(root, "rev-list", "--objects", "HEAD", ...(filter ? [`--filter=${filter}`] : []));
+    assert.match(objects, / cheatsheets\/Test\.md$/m, file);
+    assert.match(objects, / assets\/Test\.pdf$/m, file);
+    assert.doesNotMatch(objects, / bundle\.zip$/m, file);
+  }
+});
+
+test("a failed diff cannot pass as an empty citation or scope check", (t) => {
+  const root = makeRepo(t, { "cheatsheets/Test.md": "# Test\n" });
+  const base = commit(root);
+  writeFiles(root, { "cheatsheets/Test.md": "# Changed\n" });
+  const head = commit(root);
+
+  // Fail only the selected diff with a distinct status so unrelated Git errors can't pass the test.
+  const diffFailure = 73;
+  const failDiff = `
+    git() {
+      if [[ "$1" == diff && "$2" == "$FAIL_ON" ]]; then return ${diffFailure}; fi
+      command git "$@"
+    }
+  `;
+  const citations = loadWorkflow("citation-check.yml").jobs.citations;
+  const scope = loadWorkflow("pr-scope-check.yml").jobs.scope;
+  for (const [job, flag] of [[citations, "--name-only"], [citations, "-U0"], [scope, "--name-only"]]) {
+    const step = job.steps.find((item) => item.env?.HEAD_SHA);
+    const run = spawnSync("bash", ["-c", failDiff + step.run], {
+      cwd: root,
+      encoding: "utf8",
+      env: { ...process.env, ...job.env, BASE_SHA: base, HEAD_SHA: head, PR_BODY: "", FAIL_ON: flag },
+    });
+    assert.equal(run.status, diffFailure, `${step.name} ${flag}: ${run.stdout}${run.stderr}`);
+  }
 });

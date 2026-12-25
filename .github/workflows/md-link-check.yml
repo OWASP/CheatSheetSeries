@@ -42,8 +42,9 @@ jobs:
     - name: Setup Action
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
-        # Pull request and push runs compare against an earlier commit.
+        # Keep PR and push merge bases without downloading large gh-pages bundles.
         fetch-depth: 0
+        filter: blob:limit=8m
         persist-credentials: false
     - name: Setup Node
       uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

@@ -23,7 +23,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Keep the merge base without downloading large gh-pages bundles.
           fetch-depth: 0
+          filter: blob:limit=8m
           persist-credentials: false
 
       - name: Evaluate PR scope
@@ -39,9 +41,10 @@ jobs:
           # master changed since the branch was cut.
           BASE_SHA=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
           echo "Merge base: $BASE_SHA"
+          # Allow an empty match, but propagate git diff failures through pipefail.
           touched=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" \
-            | grep -E '^cheatsheets(_draft)?/.+\.md$' \
-            | sort -u || true)
+            | awk '/^cheatsheets(_draft)?\/.+\.md$/' \
+            | sort -u)
           touched_count=$(printf '%s\n' "$touched" | grep -c . || true)
 
           additions=$(git diff --numstat "$BASE_SHA" "$HEAD_SHA" \
