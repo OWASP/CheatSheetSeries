@@ -224,7 +224,7 @@ These snippets of HTML demonstrate how to render untrusted data safely in a vari
 Data Type: String
 Context: HTML Body
 Code: `<span>UNTRUSTED DATA </span>`
-Sample Defense: HTML Entity Encoding (rule \#1)
+Sample Defense: [HTML Entity Encoding](#output-encoding-for-html-contexts)
 
 Data Type: String
 Context: Safe HTML Attributes
@@ -234,7 +234,7 @@ Sample Defense: Quote the value and use HTML attribute encoding. Keep attribute 
 Data Type: String
 Context: GET Parameter
 Code: `<a href="/site/search?value=UNTRUSTED DATA ">clickme</a>`
-Sample Defense: URL Encoding (rule \#5).
+Sample Defense: [URL Encoding](#output-encoding-for-url-contexts).
 
 Data Type: String
 Context: Untrusted URL in a SRC or HREF attribute
@@ -244,7 +244,7 @@ Sample Defense: Canonicalize input, URL Validation, Safe URL verification, Allow
 Data Type: String
 Context: CSS Value
 Code: `HTML <div style="width: UNTRUSTED DATA ;">Selection</div>`
-Sample Defense: Strict structural validation (rule \#4), CSS hex encoding, Good design of CSS features.
+Sample Defense: [Strict structural validation](#output-encoding-for-css-contexts), CSS hex encoding, Good design of CSS features.
 
 Data Type: String
 Context: JavaScript Variable
