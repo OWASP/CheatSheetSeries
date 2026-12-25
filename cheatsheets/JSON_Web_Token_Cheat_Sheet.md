@@ -165,6 +165,7 @@ Invalid HMAC secret generation:
 ```python
 import random
 import secrets
+from base64 import urlsafe_b64decode
 
 # Using a password/passphrase is not OK:
 bad_secret = b"MyProject2026"
@@ -467,8 +468,10 @@ Depending on the application and the type of JWT, other claims might be more sui
 - for ECDSA JWTs, because of the malleability of ECDSA signatures.
 
 ```python
+import hashlib
+
 # Not secure. Might be vulnerable to JWT malleability:
-def unsafe_revoke_token(claims):
+def unsafe_revoke_token(token, claims):
     exp = claims.get("exp")
     token_hash = hashlib.sha256(token.encode("utf-8")).digest()
     deny_list.insert(token_hash, exp)
