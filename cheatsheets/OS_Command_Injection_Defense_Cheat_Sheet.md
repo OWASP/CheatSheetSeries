@@ -100,6 +100,9 @@ These additional defenses are:
 
 - Applications should run using the lowest privileges that are required to accomplish the necessary tasks.
 - If possible, create isolated accounts with limited privileges that are only used for a single task.
+- Limit which programs the process can start with a sandbox or an enforced mandatory access control profile, such as the [AppArmor execute permissions](https://apparmor.net/reference/profiles-quick-reference/#execute-permissions). This blocks programs the profile does not allow. It does not check the arguments of allowed programs, so avoid allowing shells or unconfined (`ux`) execution.
+- Detect unexpected commands at runtime with system-level auditing, such as Linux [audit syscall rules](https://man7.org/linux/man-pages/man7/audit.rules.7.html) for `execve` and `execveat`, which covers programs in every language. Alert on programs the application should not start. [Linux `EXECVE` records](https://github.com/linux-audit/audit-documentation/blob/main/specs/messages/message-dictionary.csv) can include command arguments, which can contain passwords or access tokens: restrict access to the records and mask secrets before forwarding them (see [data to exclude](Logging_Cheat_Sheet.md#data-to-exclude) in the Logging Cheat Sheet). Detection supplements the primary defenses above and does not replace them.
+    - In CPython 3.8 and later, an [audit hook](https://docs.python.org/3/library/sys.html#sys.addaudithook) can observe [calls such as `subprocess.Popen` and `os.system`](https://docs.python.org/3/library/audit_events.html). Use it for logging and detection, not as a reliable block: code in the same process can disable or bypass it.
 
 ## Code examples
 
