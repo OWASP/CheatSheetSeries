@@ -7070,7 +7070,7 @@
 <li>Susceptible to phishing.</li>
 </ul>
 <h3 id="security-questions">Security Questions<a class="headerlink" href="#security-questions" title="Permanent link">&para;</a></h3>
-<p><strong>Security questions are no longer recognized as an acceptable authentication factor</strong> per <a href="https://pages.nist.gov/800-63-3/sp800-63b.html">NIST SP 800-63</a>. Account recovery is just an alternate way to authenticate so it should be no weaker than regular authentication.</p>
+<p><strong>Security questions are no longer recognized as an acceptable authentication factor</strong> per <a href="https://pages.nist.gov/800-63-4/sp800-63.html#authenticators">NIST SP 800-63-4</a>. Account recovery is just an alternate way to authenticate so it should be no weaker than regular authentication.</p>
 <h4 id="pros_1">Pros<a class="headerlink" href="#pros_1" title="Permanent link">&para;</a></h4>
 <ul>
 <li>None that are not also present in passwords.</li>
@@ -7175,7 +7175,7 @@
 <p>[!WARNING]
 NIST SP 800-63B-4 designates SMS and PSTN-delivered codes as a <em>restricted</em> authenticator because of SS7 interception, SIM-swap, and number-porting attacks. Do not use SMS for high-value or PII-handling applications. Where it is the only available factor, document the risk acceptance, enforce per-account rate limits, monitor for SIM-swap signals, and plan migration to TOTP, push notifications, or WebAuthn/FIDO2.</p>
 </blockquote>
-<p>SMS messages or phone calls can be used to provide users with a single-use code that they must submit as an additional factor. Due to the risks posed by these methods, they should not be used to protect applications that hold Personally Identifiable Information (PII) or where there is financial risk. e.g. healthcare and banking. <a href="https://pages.nist.gov/800-63-3/sp800-63b.html">NIST SP 800-63B</a> classifies these as restricted authenticators and discourages their use for applications containing PII.</p>
+<p>SMS messages or phone calls can be used to provide users with a single-use code that they must submit as an additional factor. Due to the risks posed by these methods, they should not be used to protect applications that hold Personally Identifiable Information (PII) or where there is financial risk. e.g. healthcare and banking. <a href="https://pages.nist.gov/800-63-4/sp800-63b.html#restricted">NIST SP 800-63B-4</a> classifies these as restricted authenticators.</p>
 <h4 id="pros_7">Pros<a class="headerlink" href="#pros_7" title="Permanent link">&para;</a></h4>
 <ul>
 <li>Relatively simple to implement.</li>
