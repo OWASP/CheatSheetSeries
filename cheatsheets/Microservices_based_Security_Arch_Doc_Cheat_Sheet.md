@@ -163,7 +163,7 @@ To analyze possible data leakage analyze data collected under the following sect
 ##### Mapping to OWASP projects
 
 - [OWASP ASVS 4.0.3, V1 "Architecture, Design and Threat Modeling", #1.1.2](https://github.com/OWASP/ASVS/blob/v4.0.3_release/4.0/en/0x10-V1-Architecture.md#v11-secure-software-development-lifecycle) (removed in ASVS 5.0)
-- [OWASP Top 10-2017 A3-Sensitive Data Exposure](https://owasp.org/www-project-top-ten/OWASP_Top_Ten_2017/Top_10-2017_A3-Sensitive_Data_Exposure)
+- [OWASP Top 10:2025 A04 Cryptographic Failures](https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/)
 
 #### Application's trust boundaries, components, and significant data flows justification
 
