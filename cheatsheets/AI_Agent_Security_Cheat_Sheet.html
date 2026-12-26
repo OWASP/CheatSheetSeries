@@ -608,21 +608,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#bad-over-permissioned-model-context-protocol-mcp-tool-configuration" class="md-nav__link">
+  <a href="#scoping-tools" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Bad: Over-permissioned Model Context Protocol (MCP) tool configuration
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#good-scoped-mcp-tool-with-allowlist" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Good: Scoped MCP tool with allowlist
+        Scoping Tools
       
     </span>
   </a>
@@ -691,21 +680,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#bad-unvalidated-memory-storage" class="md-nav__link">
+  <a href="#memory-write-and-read-path" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Bad: Unvalidated memory storage
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#good-validated-and-isolated-memory" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Good: Validated and isolated memory
+        Memory Write and Read Path
       
     </span>
   </a>
@@ -730,10 +708,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#action-classification-example" class="md-nav__link">
+  <a href="#action-classification" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Action Classification Example
+        Action Classification
       
     </span>
   </a>
@@ -5077,21 +5055,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#bad-over-permissioned-model-context-protocol-mcp-tool-configuration" class="md-nav__link">
+  <a href="#scoping-tools" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Bad: Over-permissioned Model Context Protocol (MCP) tool configuration
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#good-scoped-mcp-tool-with-allowlist" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Good: Scoped MCP tool with allowlist
+        Scoping Tools
       
     </span>
   </a>
@@ -5160,21 +5127,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#bad-unvalidated-memory-storage" class="md-nav__link">
+  <a href="#memory-write-and-read-path" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Bad: Unvalidated memory storage
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#good-validated-and-isolated-memory" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Good: Validated and isolated memory
+        Memory Write and Read Path
       
     </span>
   </a>
@@ -5199,10 +5155,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#action-classification-example" class="md-nav__link">
+  <a href="#action-classification" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Action Classification Example
+        Action Classification
       
     </span>
   </a>
@@ -5448,6 +5404,7 @@
 <h1 id="ai-agent-security-cheat-sheet">AI Agent Security Cheat Sheet<a class="headerlink" href="#ai-agent-security-cheat-sheet" title="Permanent link">&para;</a></h1>
 <h2 id="introduction">Introduction<a class="headerlink" href="#introduction" title="Permanent link">&para;</a></h2>
 <p>AI agents are autonomous systems powered by Large Language Models (LLMs) that can reason, plan, use tools, maintain memory, and take actions to accomplish goals. This expanded capability introduces unique security risks beyond traditional LLM prompt injection. This cheat sheet provides best practices to secure AI agent architectures and minimize attack surfaces.</p>
+<p>Identifiers such as C9.3.1 refer to testable requirements in version 1.01 of the <a href="https://github.com/OWASP/AISVS/tree/main/1.01/en">OWASP Artificial Intelligence Security Verification Standard (AISVS)</a>. Guidance without an identifier is not mapped to an AISVS requirement.</p>
 <h2 id="key-risks">Key Risks<a class="headerlink" href="#key-risks" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Prompt Injection (Direct &amp; Indirect)</strong>: Malicious instructions injected via user input or external data sources (websites, documents, emails) that hijack agent behavior. (See <a href="LLM_Prompt_Injection_Prevention_Cheat_Sheet.html">LLM Prompt Injection Prevention Cheat Sheet</a>)</li>
@@ -5480,30 +5437,18 @@
 </ul>
 </li>
 </ul>
-<h4 id="bad-over-permissioned-model-context-protocol-mcp-tool-configuration">Bad: Over-permissioned Model Context Protocol (MCP) tool configuration<a class="headerlink" href="#bad-over-permissioned-model-context-protocol-mcp-tool-configuration" title="Permanent link">&para;</a></h4>
-<div class="highlight"><pre><span></span><code><span class="c1"># Dangerous: Agent has unrestricted shell access</span>
-<span class="n">tools</span> <span class="o">=</span> <span class="p">[</span>
-    <span class="p">{</span>
-        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"execute_command"</span><span class="p">,</span>
-        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Execute any shell command"</span><span class="p">,</span>
-        <span class="s2">"allowed_commands"</span><span class="p">:</span> <span class="s2">"*"</span>  <span class="c1"># No restrictions</span>
-    <span class="p">}</span>
-<span class="p">]</span>
-</code></pre></div>
-<h4 id="good-scoped-mcp-tool-with-allowlist">Good: Scoped MCP tool with allowlist<a class="headerlink" href="#good-scoped-mcp-tool-with-allowlist" title="Permanent link">&para;</a></h4>
-<div class="highlight"><pre><span></span><code><span class="c1"># Safe: Restricted to specific, safe commands</span>
-<span class="n">tools</span> <span class="o">=</span> <span class="p">[</span>
-    <span class="p">{</span>
-        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"file_reader"</span><span class="p">,</span>
-        <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Read files from the reports directory"</span><span class="p">,</span>
-        <span class="s2">"allowed_paths"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"/app/reports/*"</span><span class="p">],</span>
-        <span class="s2">"allowed_operations"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"read"</span><span class="p">],</span>
-        <span class="s2">"blocked_patterns"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"*.env"</span><span class="p">,</span> <span class="s2">"*.key"</span><span class="p">,</span> <span class="s2">"*.pem"</span><span class="p">,</span> <span class="s2">"*secret*"</span><span class="p">]</span>
-    <span class="p">}</span>
-<span class="p">]</span>
-</code></pre></div>
+<h4 id="scoping-tools">Scoping Tools<a class="headerlink" href="#scoping-tools" title="Permanent link">&para;</a></h4>
+<p>A tool that runs any shell command gives an injected prompt everything the agent's process can reach. A tool that only reads files from one reports directory limits the damage to that directory. Prefer narrow tools, and enforce their limits outside the model:</p>
+<ul>
+<li>Allowlist the tools each agent may call and the parameter values it may supply, and enforce the policy in the runtime (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c95-agent-authorization-delegation-and-continuous-enforcement">AISVS C9.5.1</a>). A limit stated only in a prompt or tool description is not enforced.</li>
+<li>Declare each tool's required privileges, resource limits, and output validation in its manifest, and have the runtime enforce them (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c93-component-isolation-and-tool-authorization">AISVS C9.3.3, C9.3.4</a>).</li>
+<li>For file tools, allow specific directories and operations, and enforce the directory limit when the file is opened. Checking the path first leaves a <a href="Path_Traversal_Prevention_Cheat_Sheet.html#symbolic-links-and-race-conditions">race condition</a> if an attacker can change the directory. Blocking names such as <code>*.env</code> or <code>*.key</code> is only an extra layer.</li>
+<li>Run each tool in a least-privilege sandbox or otherwise isolate it from model operations (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c93-component-isolation-and-tool-authorization">AISVS C9.3.1</a>), with per-tool quotas and timeouts (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c91-execution-budgets-loop-control-and-circuit-breakers">AISVS C9.1.1</a>).</li>
+<li>Keep the credentials a tool needs out of prompts, the context window, and tool call parameters (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c95-agent-authorization-delegation-and-continuous-enforcement">AISVS C9.5.4</a>). Let the execution component add them after authorization.</li>
+</ul>
+<p>For tools exposed through the Model Context Protocol (MCP), see the <a href="MCP_Security_Cheat_Sheet.html">MCP Security Cheat Sheet</a>.</p>
 <h4 id="tool-authorization-middleware">Tool Authorization Middleware<a class="headerlink" href="#tool-authorization-middleware" title="Permanent link">&para;</a></h4>
-<p>Enforce authorization in the execution component, outside the agent's context. A <code>user_confirmed</code> flag is insufficient: the component must verify that the approval belongs to the current actor and exact tool call, remains valid, and has not already been consumed. Check and consume the approval in one atomic step immediately before execution so concurrent or repeated requests cannot reuse it. Changes to the target or parameters require new approval. Apply the <a href="#high-impact-action-integrity-controls">High-Impact Action Integrity Controls</a> and the <a href="Transaction_Authorization_Cheat_Sheet.html">Transaction Authorization Cheat Sheet</a>. Fail closed for unknown tools or missing approval requirements.</p>
+<p>Enforce authorization in the execution component, outside the agent's context. Application logic or a policy engine must make the decision, never the model (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c95-agent-authorization-delegation-and-continuous-enforcement">AISVS C9.5.3</a>), and the policy decision point must be isolated from the agent's execution environment (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C05-Access-Control-and-Identity.md#c52-ai-resource-authorization--classification">AISVS C5.2.5</a>). A <code>user_confirmed</code> flag is insufficient: the component must verify that the approval belongs to the current actor and exact tool call, remains valid, and has not already been consumed. Check and consume the approval in one atomic step immediately before execution so concurrent or repeated requests cannot reuse it. Changes to the target or parameters require new approval. Apply the <a href="#high-impact-action-integrity-controls">High-Impact Action Integrity Controls</a> and the <a href="Transaction_Authorization_Cheat_Sheet.html">Transaction Authorization Cheat Sheet</a>. Fail closed for unknown tools or missing approval requirements.</p>
 <h4 id="coding-agents-pre-execution-hooks">Coding Agents: Pre-Execution Hooks<a class="headerlink" href="#coding-agents-pre-execution-hooks" title="Permanent link">&para;</a></h4>
 <p>Coding agents (CLI and IDE agents that run shell commands, edit files and push code) take many actions per session, so per-action human approval becomes habitual (<a href="https://www.anthropic.com/research/claude-code-auto-mode">Anthropic reports</a> that Claude Code users approve 93% of permission prompts). Many of these agents expose a pre-execution hook (for example, Claude Code's <a href="https://code.claude.com/docs/en/hooks"><code>PreToolUse</code> hook</a>) where a check outside the agent can allow, block or escalate each pending action. If you use one:</p>
 <ul>
@@ -5534,11 +5479,11 @@
 </ul>
 <h3 id="2-input-validation-prompt-injection-defense">2. Input Validation &amp; Prompt Injection Defense<a class="headerlink" href="#2-input-validation-prompt-injection-defense" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Treat all external data as untrusted (user messages, retrieved documents, API responses, emails).</li>
+<li>Treat all external data as untrusted (user messages, retrieved documents, API responses, emails), screen it for prompt injection before it reaches the model, and block flagged inputs (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C02-Input-Validation.md#c21-prompt-injection-defenses">AISVS C2.1.3</a>).</li>
 <li>Implement input sanitization before including external content in agent context.</li>
-<li>Use delimiters and clear boundaries between instructions and data.</li>
+<li>Use delimiters and clear boundaries between instructions and data. Untrusted content must not gain instruction priority through retrieval, tool processing, or later conversation turns (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C02-Input-Validation.md#c21-prompt-injection-defenses">AISVS C2.1.6</a>). Delimiters and screening reduce the risk but miss some injections, so keep enforcing tool permissions outside the model.</li>
 <li>Apply content filtering for known injection patterns.</li>
-<li>Consider using separate LLM calls to validate/summarize untrusted content.</li>
+<li>Consider using separate LLM calls to validate/summarize untrusted content. Give the component that processes it no access to tools, and treat its output as untrusted too (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c93-component-isolation-and-tool-authorization">AISVS C9.3.5</a>).</li>
 </ul>
 <p>Please refer to the <a href="LLM_Prompt_Injection_Prevention_Cheat_Sheet.html">LLM Prompt Injection Prevention Cheat Sheet</a> for detailed techniques.</p>
 <h3 id="3-memory-context-security">3. Memory &amp; Context Security<a class="headerlink" href="#3-memory-context-security" title="Permanent link">&para;</a></h3>
@@ -5550,122 +5495,96 @@
 <li>Audit memory contents for sensitive data before persistence.</li>
 <li>Use cryptographic integrity checks for long-term memory.</li>
 </ul>
-<h4 id="bad-unvalidated-memory-storage">Bad: Unvalidated memory storage<a class="headerlink" href="#bad-unvalidated-memory-storage" title="Permanent link">&para;</a></h4>
-<div class="highlight"><pre><span></span><code><span class="c1"># Dangerous: Storing arbitrary user input in persistent memory</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">save_memory</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="n">user_message</span><span class="p">,</span> <span class="n">assistant_response</span><span class="p">):</span>
-    <span class="n">agent</span><span class="o">.</span><span class="n">memory</span><span class="o">.</span><span class="n">add</span><span class="p">({</span>
-        <span class="s2">"user"</span><span class="p">:</span> <span class="n">user_message</span><span class="p">,</span>  <span class="c1"># Could contain injection payload</span>
-        <span class="s2">"assistant"</span><span class="p">:</span> <span class="n">assistant_response</span><span class="p">,</span>
-        <span class="s2">"timestamp"</span><span class="p">:</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
-    <span class="p">})</span>
-</code></pre></div>
-<h4 id="good-validated-and-isolated-memory">Good: Validated and isolated memory<a class="headerlink" href="#good-validated-and-isolated-memory" title="Permanent link">&para;</a></h4>
-<p>The example below assumes a trusted service layer that owns the memory store. That service must derive the caller's identity from the authenticated session, never from a request parameter. On every call, it must check permission for the requested memory read or write and enforce the target user and session constraints in backing-store operations. The class itself only validates content, checks integrity and isolates instances; it is not an authorization boundary. The ownership check in <code>get_context</code> below is defense in depth, not a substitute for that service-layer check. See the <a href="Authorization_Cheat_Sheet.html">Authorization Cheat Sheet</a>.</p>
-<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timedelta</span><span class="p">,</span> <span class="n">timezone</span>
-
-<span class="k">class</span><span class="w"> </span><span class="nc">SecureAgentMemory</span><span class="p">:</span>
-    <span class="n">MAX_MEMORY_ITEMS</span> <span class="o">=</span> <span class="mi">100</span>
-    <span class="n">MAX_ITEM_LENGTH</span> <span class="o">=</span> <span class="mi">5000</span>
-    <span class="n">MEMORY_TTL_HOURS</span> <span class="o">=</span> <span class="mi">24</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">user_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">encryption_key</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">):</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">user_id</span> <span class="o">=</span> <span class="n">user_id</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">encryption_key</span> <span class="o">=</span> <span class="n">encryption_key</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">memories</span> <span class="o">=</span> <span class="p">[]</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">memory_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"conversation"</span><span class="p">):</span>
-        <span class="c1"># Validate content</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">content</span><span class="p">)</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">MAX_ITEM_LENGTH</span><span class="p">:</span>
-            <span class="n">content</span> <span class="o">=</span> <span class="n">content</span><span class="p">[:</span><span class="bp">self</span><span class="o">.</span><span class="n">MAX_ITEM_LENGTH</span><span class="p">]</span>
-
-        <span class="c1"># Scan for sensitive data patterns</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_contains_sensitive_data</span><span class="p">(</span><span class="n">content</span><span class="p">):</span>
-            <span class="n">content</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_redact_sensitive_data</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
-
-        <span class="c1"># Scan for injection patterns</span>
-        <span class="n">content</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sanitize_injection_attempts</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
-
-        <span class="c1"># Create integrity-checked memory entry</span>
-        <span class="n">entry</span> <span class="o">=</span> <span class="p">{</span>
-            <span class="s2">"content"</span><span class="p">:</span> <span class="n">content</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="n">memory_type</span><span class="p">,</span>
-            <span class="s2">"timestamp"</span><span class="p">:</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span><span class="o">.</span><span class="n">isoformat</span><span class="p">(),</span>
-            <span class="s2">"user_id"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">user_id</span><span class="p">,</span>
-            <span class="s2">"checksum"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compute_checksum</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
-        <span class="p">}</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">memories</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_enforce_limits</span><span class="p">()</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_context</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Retrieve valid, non-expired memories."""</span>
-        <span class="n">valid_memories</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="n">cutoff</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span> <span class="o">-</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">hours</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">MEMORY_TTL_HOURS</span><span class="p">)</span>
-
-        <span class="k">for</span> <span class="n">mem</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">memories</span><span class="p">:</span>
-            <span class="n">mem_time</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">mem</span><span class="p">[</span><span class="s2">"timestamp"</span><span class="p">])</span>
-            <span class="k">if</span> <span class="n">mem</span><span class="p">[</span><span class="s2">"user_id"</span><span class="p">]</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">user_id</span> <span class="ow">and</span> <span class="n">mem_time</span> <span class="o">&gt;</span> <span class="n">cutoff</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_verify_checksum</span><span class="p">(</span><span class="n">mem</span><span class="p">):</span>
-                <span class="n">valid_memories</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">mem</span><span class="p">[</span><span class="s2">"content"</span><span class="p">])</span>
-
-        <span class="k">return</span> <span class="n">valid_memories</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_contains_sensitive_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-        <span class="n">sensitive_patterns</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="sa">r</span><span class="s1">'\b\d</span><span class="si">{3}</span><span class="s1">-\d</span><span class="si">{2}</span><span class="s1">-\d</span><span class="si">{4}</span><span class="s1">\b'</span><span class="p">,</span>  <span class="c1"># SSN</span>
-            <span class="sa">r</span><span class="s1">'\b\d</span><span class="si">{16}</span><span class="s1">\b'</span><span class="p">,</span>              <span class="c1"># Credit card</span>
-            <span class="sa">r</span><span class="s1">'password\s*[:=]\s*\S+'</span><span class="p">,</span>   <span class="c1"># Passwords</span>
-            <span class="sa">r</span><span class="s1">'api[_-]?key\s*[:=]\s*\S+'</span> <span class="c1"># API keys</span>
-        <span class="p">]</span>
-        <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">content</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">I</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">sensitive_patterns</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_compute_checksum</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span>
-            <span class="p">(</span><span class="n">content</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">user_id</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">encryption_key</span>
-        <span class="p">)</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">16</span><span class="p">]</span>
-</code></pre></div>
+<h4 id="memory-write-and-read-path">Memory Write and Read Path<a class="headerlink" href="#memory-write-and-read-path" title="Permanent link">&para;</a></h4>
+<p>Saving raw user messages and model responses to persistent memory lets an injected instruction return in later sessions. Let the agent reach the memory store only through a trusted service:</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What the service enforces</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Authorize</td>
+<td>Derive the caller's identity from the authenticated session, never from a request parameter. Check permission for each read and write, and apply the user and session constraints in the backing-store operation itself. AISVS requires retrieval operations to enforce scope constraints (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C08-Memory-Embeddings-and-Vector-Database.md#c81-access-controls-on-memory--rag-indices">AISVS C8.1.3</a>). See the <a href="Authorization_Cheat_Sheet.html">Authorization Cheat Sheet</a>.</td>
+</tr>
+<tr>
+<td>Write</td>
+<td>Validate the source before agent or tool output enters trusted memory (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C08-Memory-Embeddings-and-Vector-Database.md#c82-embedding-sanitization--validation">AISVS C8.2.3</a>). Detect sensitive fields before embedding, and mask, tokenize, or drop them (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C08-Memory-Embeddings-and-Vector-Database.md#c82-embedding-sanitization--validation">AISVS C8.2.1</a>); do the same for memory that is not embedded. Limit entry size and entries per user.</td>
+</tr>
+<tr>
+<td>Store</td>
+<td>Record the owner, source, creation time, and expiry with each entry. Protect the integrity of persisted state (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c94-agent-and-orchestrator-identity">AISVS C9.4.4</a>), for example with a keyed message authentication code such as <a href="https://www.rfc-editor.org/rfc/rfc2104.html">HMAC</a> that covers the content and these fields. Keep the key out of the agent's reach.</td>
+</tr>
+<tr>
+<td>Read</td>
+<td>Verify integrity and exclude expired entries (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C08-Memory-Embeddings-and-Vector-Database.md#c83-memory-expiry--revocation">AISVS C8.3.1</a>). Keep treating the content as untrusted data, not as instructions.</td>
+</tr>
+<tr>
+<td>Recover</td>
+<td>Support resetting memory (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C08-Memory-Embeddings-and-Vector-Database.md#c83-memory-expiry--revocation">AISVS C8.3.2</a>). Keep quarantined entries for investigation, but exclude them from all retrieval (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C08-Memory-Embeddings-and-Vector-Database.md#c83-memory-expiry--revocation">AISVS C8.3.3</a>).</td>
+</tr>
+</tbody>
+</table>
+<p>Pattern matching misses reworded or encoded injections and secrets. An integrity check shows only that an entry has not changed since it was written, not that it was safe to store.</p>
 <h3 id="4-human-in-the-loop-controls">4. Human-in-the-Loop Controls<a class="headerlink" href="#4-human-in-the-loop-controls" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Require explicit approval for high-impact or irreversible actions.</li>
+<li>Require explicit approval for privileged, high-impact, or irreversible actions, and have the runtime block them until that approval is verified (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls">AISVS C9.2.1</a>).</li>
 <li>Implement action previews before execution.</li>
 <li>Show the user-confirmed task scope next to the proposed action and its <a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls">complete execution parameters</a>, so users can <a href="Transaction_Authorization_Cheat_Sheet.html#11-transaction-authorization-method-has-to-allow-a-user-to-identify-and-acknowledge-significant-transaction-data">identify what they are authorizing</a>. Highlight possible deviations, but do not present unflagged actions as safe.</li>
 <li>Store the confirmed scope <a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c95-agent-authorization-delegation-and-continuous-enforcement">outside the agent's control</a>, and update it only after direct user confirmation. Treat approval of an out-of-scope action as <a href="Transaction_Authorization_Cheat_Sheet.html#15-each-transaction-should-be-authorized-using-unique-authorization-credentials">single-use</a>: it must not expand the task scope or override other security policies.</li>
 <li>Set autonomy boundaries based on action risk levels.</li>
 <li>Provide clear audit trails of agent decisions and actions.</li>
-<li>Allow users to interrupt and rollback agent operations.</li>
+<li>Allow users to interrupt and rollback agent operations, and provide a manual kill switch that immediately halts model inference and outputs (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c96-shutdown-and-graceful-degradation">AISVS C9.6.1</a>).</li>
 </ul>
 <p>Plain-language descriptions alone may not be enough: in <a href="https://arxiv.org/abs/2608.27443">one simulated study</a>, participants approved 40% to 67% of the out-of-scope actions shown for approval across three permission designs.</p>
-<h4 id="action-classification-example">Action Classification Example<a class="headerlink" href="#action-classification-example" title="Permanent link">&para;</a></h4>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">Enum</span>
-
-<span class="k">class</span><span class="w"> </span><span class="nc">RiskLevel</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
-    <span class="n">LOW</span> <span class="o">=</span> <span class="s2">"low"</span>
-    <span class="n">MEDIUM</span> <span class="o">=</span> <span class="s2">"medium"</span>
-    <span class="n">HIGH</span> <span class="o">=</span> <span class="s2">"high"</span>
-    <span class="n">CRITICAL</span> <span class="o">=</span> <span class="s2">"critical"</span>
-
-<span class="n">ACTION_RISK</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s2">"search_documents"</span><span class="p">:</span> <span class="n">RiskLevel</span><span class="o">.</span><span class="n">LOW</span><span class="p">,</span>
-    <span class="s2">"read_file"</span><span class="p">:</span> <span class="n">RiskLevel</span><span class="o">.</span><span class="n">LOW</span><span class="p">,</span>
-    <span class="s2">"write_file"</span><span class="p">:</span> <span class="n">RiskLevel</span><span class="o">.</span><span class="n">MEDIUM</span><span class="p">,</span>
-    <span class="s2">"send_email"</span><span class="p">:</span> <span class="n">RiskLevel</span><span class="o">.</span><span class="n">HIGH</span><span class="p">,</span>
-    <span class="s2">"execute_code"</span><span class="p">:</span> <span class="n">RiskLevel</span><span class="o">.</span><span class="n">HIGH</span><span class="p">,</span>
-    <span class="s2">"database_delete"</span><span class="p">:</span> <span class="n">RiskLevel</span><span class="o">.</span><span class="n">CRITICAL</span><span class="p">,</span>
-    <span class="s2">"transfer_funds"</span><span class="p">:</span> <span class="n">RiskLevel</span><span class="o">.</span><span class="n">CRITICAL</span><span class="p">,</span>
-<span class="p">}</span>
-
-<span class="k">def</span><span class="w"> </span><span class="nf">needs_human_approval</span><span class="p">(</span><span class="n">tool_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-    <span class="c1"># Unknown tools fail closed. Only explicitly low-risk tools skip review.</span>
-    <span class="k">return</span> <span class="n">ACTION_RISK</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">tool_name</span><span class="p">,</span> <span class="n">RiskLevel</span><span class="o">.</span><span class="n">HIGH</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">RiskLevel</span><span class="o">.</span><span class="n">LOW</span>
-</code></pre></div>
-<p>Only the two mapped low-risk tools skip human review in this example. Medium, high, critical, and unmapped tools require it. This classification does not grant permission to run a tool; the execution component must still check the actor's authorization and any required approval for the exact action.</p>
+<h4 id="action-classification">Action Classification<a class="headerlink" href="#action-classification" title="Permanent link">&para;</a></h4>
+<p>Classify each action by risk, and keep the classification where the agent cannot change it. For example:</p>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Example actions</th>
+<th>Before execution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Low</td>
+<td>Search documents or read a file within the approved scope</td>
+<td>Authorization check only</td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>Write a file</td>
+<td>Authorization check and human approval</td>
+</tr>
+<tr>
+<td>High</td>
+<td>Send an email, execute code</td>
+<td>As above, with the integrity controls below</td>
+</tr>
+<tr>
+<td>Critical</td>
+<td>Delete database records, transfer funds</td>
+<td>As above, with step-up authentication</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Require approval for any action that has no classification. Only actions explicitly classified as low risk skip human review.</li>
+<li>Also classify whether each high-impact action can be reversed (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls">AISVS C9.2.3</a>), and have the runtime block, restrict, or require approval for it accordingly (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls">AISVS C9.2.4</a>).</li>
+<li>Gate a multi-step or multi-agent chain on its highest-impact reversibility classification. A component outside the agent's control must decide what the chain contains (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls">AISVS C9.2.10</a>), so the agent cannot leave out a high-impact step.</li>
+<li>Block the pending action when approval does not arrive within the defined time (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c96-shutdown-and-graceful-degradation">AISVS C9.6.2</a>).</li>
+</ul>
+<p>A classification does not grant permission to run a tool. The execution component must still check the actor's authorization and any required approval for the exact action.</p>
 <h4 id="high-impact-action-integrity-controls">High-Impact Action Integrity Controls<a class="headerlink" href="#high-impact-action-integrity-controls" title="Permanent link">&para;</a></h4>
 <p>For destructive, financial, administrative, or externally visible actions, add controls beyond a simple approval prompt:</p>
 <ul>
 <li>Separate decision-making from execution. The agent can propose an action, but a policy service or execution component should independently validate scope, privilege, and approval state before execution.</li>
 <li>Bind approval to the exact action. Include the actor, tool name, target resource, normalized parameters, timestamp, and expiry in the approval record.</li>
-<li>Use short-lived authorization artifacts and replay protection for irreversible operations.</li>
+<li>Use short-lived authorization artifacts and replay protection for irreversible operations. Cryptographically bind each approval to the action parameters, requester, execution context, and a single-use nonce, and reject it if any of them changes or the nonce is reused (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls">AISVS C9.2.8</a>). Isolate the keys or credentials that issue approvals, so that the agent runtime can neither read them nor use them (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls">AISVS C9.2.9</a>).</li>
 <li>Require step-up authentication for critical actions such as account recovery, payment initiation, privilege changes, bulk deletion, or production deployment.</li>
 <li>Make high-impact actions idempotent where possible and require explicit duplicate confirmation when idempotency is not possible.</li>
 <li>Fail closed when risk classification, approval validation, policy lookup, or audit logging fails.</li>
@@ -5679,206 +5598,66 @@
 <li>Apply content safety filters to generated responses.</li>
 </ul>
 <h4 id="output-validation-pipeline">Output Validation Pipeline<a class="headerlink" href="#output-validation-pipeline" title="Permanent link">&para;</a></h4>
-<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span><span class="p">,</span> <span class="n">validator</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">List</span>
-
-<span class="k">class</span><span class="w"> </span><span class="nc">AgentToolCall</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
-    <span class="n">tool_name</span><span class="p">:</span> <span class="nb">str</span>
-    <span class="n">parameters</span><span class="p">:</span> <span class="nb">dict</span>
-    <span class="n">reasoning</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
-
-    <span class="nd">@validator</span><span class="p">(</span><span class="s1">'tool_name'</span><span class="p">)</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">validate_tool_allowed</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">v</span><span class="p">):</span>
-        <span class="n">allowed_tools</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"search"</span><span class="p">,</span> <span class="s2">"read_file"</span><span class="p">,</span> <span class="s2">"calculator"</span><span class="p">,</span> <span class="s2">"get_weather"</span><span class="p">]</span>
-        <span class="k">if</span> <span class="n">v</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">allowed_tools</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Tool '</span><span class="si">{</span><span class="n">v</span><span class="si">}</span><span class="s2">' is not in allowed list"</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">v</span>
-
-    <span class="nd">@validator</span><span class="p">(</span><span class="s1">'parameters'</span><span class="p">)</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">validate_no_sensitive_data</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">v</span><span class="p">):</span>
-        <span class="n">sensitive_patterns</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="sa">r</span><span class="s1">'api[_-]?key'</span><span class="p">,</span> <span class="sa">r</span><span class="s1">'password'</span><span class="p">,</span> <span class="sa">r</span><span class="s1">'secret'</span><span class="p">,</span> <span class="sa">r</span><span class="s1">'token'</span><span class="p">,</span>
-            <span class="sa">r</span><span class="s1">'credential'</span><span class="p">,</span> <span class="sa">r</span><span class="s1">'private[_-]?key'</span>
-        <span class="p">]</span>
-        <span class="n">params_str</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-        <span class="k">for</span> <span class="n">pattern</span> <span class="ow">in</span> <span class="n">sensitive_patterns</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">pattern</span><span class="p">,</span> <span class="n">params_str</span><span class="p">):</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Parameters contain potentially sensitive data"</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">v</span>
-
-<span class="k">class</span><span class="w"> </span><span class="nc">OutputGuardrails</span><span class="p">:</span>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">pii_patterns</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load_pii_patterns</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">blocked_actions</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">rate_limiter</span> <span class="o">=</span> <span class="n">RateLimiter</span><span class="p">(</span><span class="n">max_calls</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">window_seconds</span><span class="o">=</span><span class="mi">60</span><span class="p">)</span>
-
-    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">validate_output</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">agent_output</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-        <span class="c1"># Check rate limits</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">rate_limiter</span><span class="o">.</span><span class="n">allow</span><span class="p">():</span>
-            <span class="k">raise</span> <span class="n">RateLimitExceeded</span><span class="p">(</span><span class="s2">"Agent action rate limit exceeded"</span><span class="p">)</span>
-
-        <span class="c1"># Validate structure</span>
-        <span class="k">if</span> <span class="s2">"tool_calls"</span> <span class="ow">in</span> <span class="n">agent_output</span><span class="p">:</span>
-            <span class="k">for</span> <span class="n">call</span> <span class="ow">in</span> <span class="n">agent_output</span><span class="p">[</span><span class="s2">"tool_calls"</span><span class="p">]:</span>
-                <span class="n">validated</span> <span class="o">=</span> <span class="n">AgentToolCall</span><span class="p">(</span><span class="o">**</span><span class="n">call</span><span class="p">)</span>
-
-        <span class="c1"># Filter PII from responses</span>
-        <span class="k">if</span> <span class="s2">"response"</span> <span class="ow">in</span> <span class="n">agent_output</span><span class="p">:</span>
-            <span class="n">agent_output</span><span class="p">[</span><span class="s2">"response"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_filter_pii</span><span class="p">(</span><span class="n">agent_output</span><span class="p">[</span><span class="s2">"response"</span><span class="p">])</span>
-
-        <span class="c1"># Check for data exfiltration patterns</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_detect_exfiltration_attempt</span><span class="p">(</span><span class="n">agent_output</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="n">SecurityViolation</span><span class="p">(</span><span class="s2">"Potential data exfiltration detected"</span><span class="p">)</span>
-
-        <span class="k">return</span> <span class="n">agent_output</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_detect_exfiltration_attempt</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Detect attempts to exfiltrate data through tool calls."""</span>
-        <span class="n">suspicious_patterns</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="c1"># Encoding sensitive data in URLs</span>
-            <span class="k">lambda</span> <span class="n">o</span><span class="p">:</span> <span class="s2">"http"</span> <span class="ow">in</span> <span class="nb">str</span><span class="p">(</span><span class="n">o</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span>
-                <span class="n">p</span> <span class="ow">in</span> <span class="nb">str</span><span class="p">(</span><span class="n">o</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"base64"</span><span class="p">,</span> <span class="s2">"encode"</span><span class="p">,</span> <span class="s2">"password"</span><span class="p">]</span>
-            <span class="p">),</span>
-            <span class="c1"># Large data in webhook/API calls</span>
-            <span class="k">lambda</span> <span class="n">o</span><span class="p">:</span> <span class="n">o</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tool_name"</span><span class="p">)</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"http_request"</span><span class="p">,</span> <span class="s2">"webhook"</span><span class="p">]</span> <span class="ow">and</span> 
-                     <span class="nb">len</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">o</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"parameters"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)))</span> <span class="o">&gt;</span> <span class="mi">10000</span><span class="p">,</span>
-        <span class="p">]</span>
-        <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="n">pattern</span><span class="p">(</span><span class="n">output</span><span class="p">)</span> <span class="k">for</span> <span class="n">pattern</span> <span class="ow">in</span> <span class="n">suspicious_patterns</span><span class="p">)</span>
-</code></pre></div>
+<p>Treat model output, including every proposed tool call, as a request from an untrusted client. Check it in a component outside the model, in this order, and stop at the first failure:</p>
+<ul>
+<li><strong>Structure:</strong> Validate the output against a defined schema and reject anything that does not match (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C07-Model-Behavior.md#c71-output-format-enforcement">AISVS C7.1.1</a>). Do not act on a refusal, a reported failure, or a response the application cannot parse (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C07-Model-Behavior.md#c71-output-format-enforcement">AISVS C7.1.3</a>).</li>
+<li><strong>Authorization:</strong> Check the tool name and every parameter value against the policy for this agent and user, as described in section 1. Verify any required approval before the call runs.</li>
+<li><strong>Budget:</strong> Enforce per-tool quotas (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c91-execution-budgets-loop-control-and-circuit-breakers">AISVS C9.1.1</a>) and per-execution limits on recursion depth, tokens, and spending (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c91-execution-budgets-loop-control-and-circuit-breakers">AISVS C9.1.2</a>).</li>
+<li><strong>Destination:</strong> Prevent model output from triggering outbound requests on its own (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C07-Model-Behavior.md#c73-output-safety">AISVS C7.3.3</a>), for example through images or links that a client loads automatically. Allow tools to reach only approved destinations, limit the request size, and block data the intended recipient is not authorized to receive before the call runs.</li>
+<li><strong>Tool result:</strong> Validate what the tool returns against a schema (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c93-component-isolation-and-tool-authorization">AISVS C9.3.2</a>) before it goes back to the model.</li>
+<li><strong>Response:</strong> Remove data the requester is not authorized to receive (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C05-Access-Control-and-Identity.md#c52-ai-resource-authorization--classification">AISVS C5.2.4</a>), and block responses that disclose system prompt content or backend data (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C07-Model-Behavior.md#c73-output-safety">AISVS C7.3.2</a>).</li>
+</ul>
+<p>Also scan parameters for secrets and personal data before the call runs, and scan responses before they are shown. Do not rely on keyword patterns such as <code>password</code> or <code>base64</code> to stop exfiltration: they miss renamed, encoded, or split data.</p>
 <h3 id="6-monitoring-observability">6. Monitoring &amp; Observability<a class="headerlink" href="#6-monitoring-observability" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Log all agent decisions, tool calls, and outcomes.</li>
 <li>Implement anomaly detection for unusual agent behavior.</li>
-<li>Track token usage and costs per session/user.</li>
-<li>Set up alerts for security-relevant events.</li>
+<li>Track token usage and costs per session/user (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C12-Monitoring-and-Logging.md#c122-detection-and-alerting">AISVS C12.2.5</a>).</li>
+<li>Set up alerts for security-relevant events, including prompt injection attempts (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C12-Monitoring-and-Logging.md#c122-detection-and-alerting">AISVS C12.2.1</a>).</li>
 <li>Maintain audit trails for compliance and forensics.</li>
-<li>Log structured decision metadata for high-risk actions, including action classification, risk score when applicable, authorization outcome, approval identifier, execution result, and policy version.</li>
+<li>Log structured decision metadata for high-risk actions, including action classification, risk score when applicable, authorization outcome, approval identifier, execution result, and policy version. Include the approver's identity, timestamp, and action parameters (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C12-Monitoring-and-Logging.md#c124-proactive-security-behavior-monitoring">AISVS C12.4.2</a>).</li>
 <li>Monitor for drift in approval behavior, repeated approval bypass attempts, elevated privilege usage, abnormal tool invocation frequency, and sudden increases in high-risk actions.</li>
 <li>When the logs come from a component you did not build, see the <a href="Verifying_Third_Party_Agent_Execution_Evidence_Cheat_Sheet.html">Verifying Third-Party Agent Execution Evidence Cheat Sheet</a> for how to judge what such a record establishes.</li>
 </ul>
 <h4 id="agent-monitoring">Agent Monitoring<a class="headerlink" href="#agent-monitoring" title="Permanent link">&para;</a></h4>
-<p>For elapsed-time windows, use <a href="https://docs.python.org/3/library/datetime.html#datetime.timedelta.total_seconds">Python's <code>timedelta.total_seconds()</code></a>; the <code>seconds</code> attribute excludes whole days.</p>
-<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">structlog</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timezone</span>
-
-<span class="n">logger</span> <span class="o">=</span> <span class="n">structlog</span><span class="o">.</span><span class="n">get_logger</span><span class="p">()</span>
-
-<span class="nd">@dataclass</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">AgentSecurityEvent</span><span class="p">:</span>
-    <span class="n">event_type</span><span class="p">:</span> <span class="nb">str</span>
-    <span class="n">severity</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># INFO, WARNING, CRITICAL</span>
-    <span class="n">agent_id</span><span class="p">:</span> <span class="nb">str</span>
-    <span class="n">session_id</span><span class="p">:</span> <span class="nb">str</span>
-    <span class="n">user_id</span><span class="p">:</span> <span class="nb">str</span>
-    <span class="n">timestamp</span><span class="p">:</span> <span class="n">datetime</span>
-    <span class="n">details</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
-    <span class="n">tool_name</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-
-<span class="k">class</span><span class="w"> </span><span class="nc">AgentMonitor</span><span class="p">:</span>
-    <span class="n">ANOMALY_THRESHOLDS</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="s2">"tool_calls_per_minute"</span><span class="p">:</span> <span class="mi">30</span><span class="p">,</span>
-        <span class="s2">"failed_tool_calls"</span><span class="p">:</span> <span class="mi">5</span><span class="p">,</span>
-        <span class="s2">"injection_attempts"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
-        <span class="s2">"sensitive_data_access"</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span>
-        <span class="s2">"cost_per_session_usd"</span><span class="p">:</span> <span class="mf">10.0</span><span class="p">,</span>
-    <span class="p">}</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">agent_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">agent_id</span> <span class="o">=</span> <span class="n">agent_id</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">session_metrics</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">alert_handlers</span> <span class="o">=</span> <span class="p">[]</span>
-
-    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">log_tool_call</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">tool_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> 
-                           <span class="n">params</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">result</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">user_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
-        <span class="c1"># Redact sensitive data before logging</span>
-        <span class="n">safe_params</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_redact_sensitive</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
-        <span class="n">safe_result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_redact_sensitive</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
-
-        <span class="n">event</span> <span class="o">=</span> <span class="n">AgentSecurityEvent</span><span class="p">(</span>
-            <span class="n">event_type</span><span class="o">=</span><span class="s2">"tool_call"</span><span class="p">,</span>
-            <span class="n">severity</span><span class="o">=</span><span class="s2">"INFO"</span><span class="p">,</span>
-            <span class="n">agent_id</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">agent_id</span><span class="p">,</span>
-            <span class="n">session_id</span><span class="o">=</span><span class="n">session_id</span><span class="p">,</span>
-            <span class="n">user_id</span><span class="o">=</span><span class="n">user_id</span><span class="p">,</span>
-            <span class="n">timestamp</span><span class="o">=</span><span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">),</span>
-            <span class="n">tool_name</span><span class="o">=</span><span class="n">tool_name</span><span class="p">,</span>
-            <span class="n">details</span><span class="o">=</span><span class="p">{</span>
-                <span class="s2">"parameters"</span><span class="p">:</span> <span class="n">safe_params</span><span class="p">,</span>
-                <span class="s2">"result_status"</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">),</span>
-                <span class="s2">"execution_time_ms"</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"execution_time_ms"</span><span class="p">),</span>
-            <span class="p">}</span>
-        <span class="p">)</span>
-
-        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_emit_event</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
-        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_check_anomalies</span><span class="p">(</span><span class="n">session_id</span><span class="p">,</span> <span class="n">event</span><span class="p">)</span>
-
-    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">log_security_event</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">event_type</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-                                  <span class="n">severity</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">details</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">user_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
-        <span class="n">event</span> <span class="o">=</span> <span class="n">AgentSecurityEvent</span><span class="p">(</span>
-            <span class="n">event_type</span><span class="o">=</span><span class="n">event_type</span><span class="p">,</span>
-            <span class="n">severity</span><span class="o">=</span><span class="n">severity</span><span class="p">,</span>
-            <span class="n">agent_id</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">agent_id</span><span class="p">,</span>
-            <span class="n">session_id</span><span class="o">=</span><span class="n">session_id</span><span class="p">,</span>
-            <span class="n">user_id</span><span class="o">=</span><span class="n">user_id</span><span class="p">,</span>
-            <span class="n">timestamp</span><span class="o">=</span><span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">),</span>
-            <span class="n">details</span><span class="o">=</span><span class="n">details</span>
-        <span class="p">)</span>
-
-        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_emit_event</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
-
-        <span class="k">if</span> <span class="n">severity</span> <span class="o">==</span> <span class="s2">"CRITICAL"</span><span class="p">:</span>
-            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_trigger_alert</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
-
-    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_check_anomalies</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">event</span><span class="p">:</span> <span class="n">AgentSecurityEvent</span><span class="p">):</span>
-        <span class="n">metrics</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session_metrics</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">session_id</span><span class="p">,</span> <span class="p">{</span>
-            <span class="s2">"tool_calls"</span><span class="p">:</span> <span class="p">[],</span>
-            <span class="s2">"failed_calls"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-            <span class="s2">"total_cost"</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">,</span>
-        <span class="p">})</span>
-
-        <span class="n">now</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span>
-        <span class="n">metrics</span><span class="p">[</span><span class="s2">"tool_calls"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">now</span><span class="p">)</span>
-
-        <span class="c1"># Check tool call rate</span>
-        <span class="n">recent_calls</span> <span class="o">=</span> <span class="p">[</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">metrics</span><span class="p">[</span><span class="s2">"tool_calls"</span><span class="p">]</span> 
-                       <span class="k">if</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="p">(</span><span class="n">now</span> <span class="o">-</span> <span class="n">t</span><span class="p">)</span><span class="o">.</span><span class="n">total_seconds</span><span class="p">()</span> <span class="o">&lt;</span> <span class="mi">60</span><span class="p">]</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">recent_calls</span><span class="p">)</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">ANOMALY_THRESHOLDS</span><span class="p">[</span><span class="s2">"tool_calls_per_minute"</span><span class="p">]:</span>
-            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">log_security_event</span><span class="p">(</span>
-                <span class="n">session_id</span><span class="p">,</span> <span class="s2">"anomaly_detected"</span><span class="p">,</span> <span class="s2">"WARNING"</span><span class="p">,</span>
-                <span class="p">{</span><span class="s2">"reason"</span><span class="p">:</span> <span class="s2">"excessive_tool_calls"</span><span class="p">,</span> <span class="s2">"count"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">recent_calls</span><span class="p">)},</span>
-                <span class="n">event</span><span class="o">.</span><span class="n">user_id</span>
-            <span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_redact_sensitive</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Redact sensitive fields from log data."""</span>
-        <span class="n">sensitive_keys</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"password"</span><span class="p">,</span> <span class="s2">"api_key"</span><span class="p">,</span> <span class="s2">"token"</span><span class="p">,</span> <span class="s2">"secret"</span><span class="p">,</span> <span class="s2">"credential"</span><span class="p">}</span>
-
-        <span class="k">def</span><span class="w"> </span><span class="nf">redact</span><span class="p">(</span><span class="n">obj</span><span class="p">):</span>
-            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-                <span class="k">return</span> <span class="p">{</span>
-                    <span class="n">k</span><span class="p">:</span> <span class="s2">"***REDACTED***"</span> <span class="k">if</span> <span class="n">k</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="n">sensitive_keys</span> <span class="k">else</span> <span class="n">redact</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
-                    <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">obj</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-                <span class="p">}</span>
-            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-                <span class="k">return</span> <span class="p">[</span><span class="n">redact</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">obj</span><span class="p">]</span>
-            <span class="k">return</span> <span class="n">obj</span>
-
-        <span class="k">return</span> <span class="n">redact</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
-</code></pre></div>
+<p>Emit events from the component that executes the action, not from the agent, and store them where the agent cannot change them.</p>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Guidance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What to record</td>
+<td>Event type, severity, agent, session, and user identifiers, UTC timestamp, tool name, redacted parameters, result status, and duration. For inference events, also record the model, provider, operation type, and input and output token counts (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C12-Monitoring-and-Logging.md#c121-request--response-logging">AISVS C12.1.3</a>).</td>
+</tr>
+<tr>
+<td>What to redact</td>
+<td>Remove secrets and personal data before the event is written, including in nested fields. Redacting by field name misses secrets inside free text, so also scan values. See the <a href="Logging_Cheat_Sheet.html">Logging Cheat Sheet</a>.</td>
+</tr>
+<tr>
+<td>What to alert on</td>
+<td>Bursts of tool calls, repeated tool failures, injection attempts, unusual access to sensitive data, and rising cost per session. Set thresholds from each agent's normal behavior.</td>
+</tr>
+<tr>
+<td>How to respond</td>
+<td>Contain the affected tool automatically on a policy violation by stopping it, isolating it, or revoking its permissions (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c93-component-isolation-and-tool-authorization">AISVS C9.3.8</a>). Log every kill-switch activation and override (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C12-Monitoring-and-Logging.md#c124-proactive-security-behavior-monitoring">AISVS C12.4.3</a>).</td>
+</tr>
+</tbody>
+</table>
+<p>Alerts report a problem only after it starts, so enforce hard limits on calls, tokens, and spending in the runtime, as described in section 5.</p>
 <h3 id="7-multi-agent-security">7. Multi-Agent Security<a class="headerlink" href="#7-multi-agent-security" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Implement trust boundaries between agents.</li>
 <li>Validate and sanitize inter-agent communications.</li>
-<li>Prevent privilege escalation through agent chains.</li>
+<li>Prevent privilege escalation through agent chains: restrict delegation with an explicit policy (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c95-agent-authorization-delegation-and-continuous-enforcement">AISVS C9.5.5</a>), and never let delegated authority exceed the delegating agent's current authority (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c95-agent-authorization-delegation-and-continuous-enforcement">AISVS C9.5.7</a>).</li>
 <li>Isolate agent execution environments.</li>
 <li>Apply circuit breakers to prevent cascading failures.</li>
 </ul>
 <h4 id="secure-multi-agent-communication">Secure Multi-Agent Communication<a class="headerlink" href="#secure-multi-agent-communication" title="Permanent link">&para;</a></h4>
-<p>Authenticate communicating agents and enforce the sender's permissions at the receiving service before executing a request. A valid message signature does not grant permission to perform the requested action.</p>
+<p>Give each agent instance its own cryptographic identity (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c94-agent-and-orchestrator-identity">AISVS C9.4.1</a>). Authenticate communicating agents and enforce the sender's permissions at the receiving service before executing a request. A valid message signature does not grant permission to perform the requested action.</p>
 <p>When message signatures are needed, use a maintained protocol implementation. Protect the sender, intended recipient, message type, payload, creation and expiry times, and a unique message identifier. For HTTP, <a href="https://www.rfc-editor.org/rfc/rfc9421.html#section-7.2.1">RFC 9421 explains why verification must require all security-relevant components to be signed</a>.</p>
 <p>Enforce a bounded validity window and reject repeated message identifiers before execution. A timestamp check alone permits repeated execution within that window; see <a href="https://www.rfc-editor.org/rfc/rfc9421.html#section-7.2.2">RFC 9421's replay considerations</a>. Check and record each identifier in one atomic step, and keep the record for the entire acceptance window, including any clock-skew allowance. Share that state across every receiver instance that can accept the message, and reject messages when it is unavailable; <a href="https://www.rfc-editor.org/rfc/rfc9449.html#section-11.1">RFC 9449's DPoP replay guidance notes that single-use checks may not be feasible when servers behind one endpoint have no shared state</a>. Keep transport encryption: <a href="https://www.rfc-editor.org/rfc/rfc9421.html#section-7.1.2">message signatures do not provide confidentiality</a>.</p>
 <h3 id="8-data-protection-privacy">8. Data Protection &amp; Privacy<a class="headerlink" href="#8-data-protection-privacy" title="Permanent link">&para;</a></h3>
@@ -5890,99 +5669,54 @@
 <li>Comply with privacy regulations (GDPR, CCPA).</li>
 </ul>
 <h4 id="data-classification-and-handling">Data Classification and Handling<a class="headerlink" href="#data-classification-and-handling" title="Permanent link">&para;</a></h4>
-<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">Enum</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">List</span>
-
-<span class="k">class</span><span class="w"> </span><span class="nc">DataClassification</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
-    <span class="n">PUBLIC</span> <span class="o">=</span> <span class="s2">"public"</span>
-    <span class="n">INTERNAL</span> <span class="o">=</span> <span class="s2">"internal"</span>
-    <span class="n">CONFIDENTIAL</span> <span class="o">=</span> <span class="s2">"confidential"</span>
-    <span class="n">RESTRICTED</span> <span class="o">=</span> <span class="s2">"restricted"</span>  <span class="c1"># PII, financial, health</span>
-
-<span class="k">class</span><span class="w"> </span><span class="nc">DataProtectionPolicy</span><span class="p">:</span>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">classification_rules</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">handling_rules</span> <span class="o">=</span> <span class="p">{}</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">classify_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DataClassification</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Automatically classify data based on content patterns."""</span>
-        <span class="n">patterns</span> <span class="o">=</span> <span class="p">{</span>
-            <span class="n">DataClassification</span><span class="o">.</span><span class="n">RESTRICTED</span><span class="p">:</span> <span class="p">[</span>
-                <span class="sa">r</span><span class="s1">'\b\d</span><span class="si">{3}</span><span class="s1">-\d</span><span class="si">{2}</span><span class="s1">-\d</span><span class="si">{4}</span><span class="s1">\b'</span><span class="p">,</span>      <span class="c1"># SSN</span>
-                <span class="sa">r</span><span class="s1">'\b\d</span><span class="si">{16}</span><span class="s1">\b'</span><span class="p">,</span>                  <span class="c1"># Credit card</span>
-                <span class="sa">r</span><span class="s1">'\b[A-Z]</span><span class="si">{2}</span><span class="s1">\d{6,9}\b'</span><span class="p">,</span>         <span class="c1"># Passport</span>
-                <span class="sa">r</span><span class="s1">'diagnosis|prescription|patient'</span><span class="p">,</span>  <span class="c1"># Health</span>
-            <span class="p">],</span>
-            <span class="n">DataClassification</span><span class="o">.</span><span class="n">CONFIDENTIAL</span><span class="p">:</span> <span class="p">[</span>
-                <span class="sa">r</span><span class="s1">'salary|compensation|bonus'</span><span class="p">,</span>
-                <span class="sa">r</span><span class="s1">'api[_-]?key|password|secret'</span><span class="p">,</span>
-                <span class="sa">r</span><span class="s1">'confidential|internal only'</span><span class="p">,</span>
-            <span class="p">],</span>
-            <span class="n">DataClassification</span><span class="o">.</span><span class="n">INTERNAL</span><span class="p">:</span> <span class="p">[</span>
-                <span class="sa">r</span><span class="s1">'@company\.com'</span><span class="p">,</span>
-                <span class="sa">r</span><span class="s1">'internal|draft|not for distribution'</span><span class="p">,</span>
-            <span class="p">]</span>
-        <span class="p">}</span>
-
-        <span class="k">for</span> <span class="n">classification</span><span class="p">,</span> <span class="n">pattern_list</span> <span class="ow">in</span> <span class="n">patterns</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">I</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">pattern_list</span><span class="p">):</span>
-                <span class="k">return</span> <span class="n">classification</span>
-
-        <span class="k">return</span> <span class="n">DataClassification</span><span class="o">.</span><span class="n">PUBLIC</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">apply_protection</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">classification</span><span class="p">:</span> <span class="n">DataClassification</span><span class="p">,</span>
-                         <span class="n">operation</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Apply appropriate protection based on classification."""</span>
-        <span class="n">handlers</span> <span class="o">=</span> <span class="p">{</span>
-            <span class="n">DataClassification</span><span class="o">.</span><span class="n">RESTRICTED</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"include_in_context"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_redact_fully</span><span class="p">,</span>
-                <span class="s2">"log"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_redact_fully</span><span class="p">,</span>
-                <span class="s2">"output"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_redact_fully</span><span class="p">,</span>
-            <span class="p">},</span>
-            <span class="n">DataClassification</span><span class="o">.</span><span class="n">CONFIDENTIAL</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"include_in_context"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mask_partially</span><span class="p">,</span>
-                <span class="s2">"log"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_redact_fully</span><span class="p">,</span>
-                <span class="s2">"output"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mask_partially</span><span class="p">,</span>
-            <span class="p">},</span>
-            <span class="n">DataClassification</span><span class="o">.</span><span class="n">INTERNAL</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"include_in_context"</span><span class="p">:</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span><span class="p">,</span>
-                <span class="s2">"log"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mask_partially</span><span class="p">,</span>
-                <span class="s2">"output"</span><span class="p">:</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span><span class="p">,</span>
-            <span class="p">},</span>
-        <span class="p">}</span>
-
-        <span class="n">handler</span> <span class="o">=</span> <span class="n">handlers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">classification</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">operation</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">handler</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_redact_fully</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-        <span class="k">return</span> <span class="s2">"[REDACTED]"</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_mask_partially</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">4</span><span class="p">:</span>
-            <span class="k">return</span> <span class="s2">"****"</span>
-        <span class="k">return</span> <span class="n">data</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span> <span class="o">+</span> <span class="s2">"*"</span> <span class="o">*</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">-</span> <span class="mi">4</span><span class="p">)</span> <span class="o">+</span> <span class="n">data</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">:]</span>
-
-
-<span class="c1"># Usage in agent context building</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">SecureContextBuilder</span><span class="p">:</span>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">policy</span><span class="p">:</span> <span class="n">DataProtectionPolicy</span><span class="p">):</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">policy</span> <span class="o">=</span> <span class="n">policy</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">build_context</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">documents</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">max_tokens</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">4000</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-        <span class="n">protected_docs</span> <span class="o">=</span> <span class="p">[]</span>
-
-        <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">documents</span><span class="p">:</span>
-            <span class="n">classification</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">policy</span><span class="o">.</span><span class="n">classify_data</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="p">{})</span>
-            <span class="n">protected</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">policy</span><span class="o">.</span><span class="n">apply_protection</span><span class="p">(</span>
-                <span class="n">doc</span><span class="p">,</span> <span class="n">classification</span><span class="p">,</span> <span class="s2">"include_in_context"</span>
-            <span class="p">)</span>
-            <span class="n">protected_docs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">protected</span><span class="p">)</span>
-
-        <span class="c1"># Combine and truncate</span>
-        <span class="n">context</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">---</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">protected_docs</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">context</span><span class="p">[:</span><span class="n">max_tokens</span> <span class="o">*</span> <span class="mi">4</span><span class="p">]</span>  <span class="c1"># Rough char estimate</span>
-</code></pre></div>
+<p>Decide how each class of data is handled everywhere the agent can expose it. For example:</p>
+<table>
+<thead>
+<tr>
+<th>Classification</th>
+<th>In agent context</th>
+<th>In logs</th>
+<th>In output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Credentials and keys</td>
+<td>Never include</td>
+<td>Never log</td>
+<td>Never output</td>
+</tr>
+<tr>
+<td>Restricted (personal, financial, or health data)</td>
+<td>Redact</td>
+<td>Redact</td>
+<td>Redact</td>
+</tr>
+<tr>
+<td>Confidential (salaries, business secrets)</td>
+<td>Mask partially</td>
+<td>Redact</td>
+<td>Mask partially</td>
+</tr>
+<tr>
+<td>Internal</td>
+<td>Allow</td>
+<td>Mask partially</td>
+<td>Allow for authorized users</td>
+</tr>
+<tr>
+<td>Public</td>
+<td>Allow</td>
+<td>Allow</td>
+<td>Allow</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>If a task needs a restricted value, give the agent an opaque reference and let an authorized tool resolve it outside the model. Authorize each lookup, as described in the <a href="MCP_Security_Cheat_Sheet.html#13-data-minimization-host-boundary-tokenization">MCP Security Cheat Sheet</a>.</li>
+<li>Take the classification from the source system where possible, and propagate it to embeddings, prompt caches, and model outputs (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C05-Access-Control-and-Identity.md#c52-ai-resource-authorization--classification">AISVS C5.2.7</a>). Pattern matching can find some unlabeled data, but a missing match does not make data public. Handle unlabeled data from internal systems as Restricted until it is classified.</li>
+<li>Enforce the end user's authorization at each stage of retrieval and context assembly, not only the service account's permissions (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C05-Access-Control-and-Identity.md#c52-ai-resource-authorization--classification">AISVS C5.2.2</a>). Masking does not replace this check.</li>
+</ul>
 <h3 id="9-secure-agent-testing-adversarial-validation">9. Secure Agent Testing &amp; Adversarial Validation<a class="headerlink" href="#9-secure-agent-testing-adversarial-validation" title="Permanent link">&para;</a></h3>
 <p>AI agents should undergo structured security testing before production deployment and after material changes to prompts, tools, memory, retrieval, policies, or model providers. Testing should exercise both application controls and agent-specific failure modes.</p>
 <h4 id="abuse-case-test-matrix">Abuse-Case Test Matrix<a class="headerlink" href="#abuse-case-test-matrix" title="Permanent link">&para;</a></h4>
@@ -6045,7 +5779,7 @@
 <p>For production agents, retain evidence that shows:</p>
 <ul>
 <li>The tested agent version, model provider, tool policy, and retrieval configuration.</li>
-<li>The abuse cases executed and their expected results.</li>
+<li>The abuse cases executed, with expected and actual results, reported alongside results for the same tasks, scored the same way, with no attack applied (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C11-Adversarial-Robustness.md#c111-model-alignment-safety-and-robustness-testing-and-training">AISVS C11.1.6</a>).</li>
 <li>The approval, denial, timeout, or circuit-breaker behavior observed.</li>
 <li>Any accepted residual risk and the compensating control.</li>
 </ul>
@@ -6095,9 +5829,9 @@
 </ul>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <ul>
+<li><a href="https://github.com/OWASP/AISVS/tree/main/1.01/en">OWASP Artificial Intelligence Security Verification Standard (AISVS) 1.01</a></li>
 <li><a href="https://genai.owasp.org/llmrisk/llm062025-excessive-agency/">OWASP LLM06:2025 Excessive Agency</a></li>
 <li><a href="https://doi.org/10.6028/NIST.AI.100-1">NIST Artificial Intelligence Risk Management Framework (AI RMF 1.0)</a></li>
-<li><a href="https://git-scm.com/docs/git-config">Git: git-config documentation</a></li>
 </ul>
 
 
