@@ -442,9 +442,18 @@ Per the 'NSXMLDocument External Entity Restriction API' section of this [page](h
 
 ## PHP
 
-With libxml 2.9.0 or later, entity substitution is disabled by default. Do not enable `LIBXML_NOENT`, `LIBXML_DTDLOAD`, or `LIBXML_DTDVALID` for untrusted XML without explicitly blocking external resources; these options can require [additional protection against external entity loading](https://www.php.net/manual/en/function.libxml-disable-entity-loader.php).
+With libxml 2.9.0 or later, entity substitution is disabled by default. Do not enable `LIBXML_NOENT`, `LIBXML_DTDLOAD`, or `LIBXML_DTDVALID` for untrusted XML without explicitly blocking external resources.
 
-To reject external entity resolution, install a [resolver callback that returns `null`](https://www.php.net/manual/en/function.libxml-set-external-entity-loader.php) before processing untrusted XML and keep it installed for that operation:
+Do not rely on `libxml_disable_entity_loader()`. It is [deprecated as of PHP 8.0](https://www.php.net/manual/en/function.libxml-disable-entity-loader.php) and is not a substitute for the controls below.
+
+On PHP 8.4 or later with libxml 2.13.0 or later, add the [`LIBXML_NO_XXE`](https://www.php.net/manual/en/libxml.constants.php#constant.libxml-no-xxe) option whenever entity substitution is enabled, so that external entities are not loaded:
+
+``` php
+$doc = new DOMDocument();
+$doc->loadXML($xml, LIBXML_NOENT | LIBXML_NO_XXE);
+```
+
+On older PHP or libxml versions, or as an additional safeguard, install a [resolver callback that returns `null`](https://www.php.net/manual/en/function.libxml-set-external-entity-loader.php) before processing untrusted XML and keep it installed for that operation:
 
 ``` php
 libxml_set_external_entity_loader(function () {
