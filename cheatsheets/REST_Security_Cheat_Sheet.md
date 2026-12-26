@@ -41,13 +41,13 @@ For guidance on preventing insecure direct object references (IDOR), see the [In
 
 ## JWT
 
-There seems to be a convergence towards using [JSON Web Tokens](https://datatracker.ietf.org/doc/html/rfc7519) (JWT) as the format for security tokens. JWTs are JSON data structures containing a set of claims that can be used for access control decisions. A cryptographic signature or message authentication code (MAC) can be used to protect the integrity of the JWT.
+A [JSON Web Token](https://datatracker.ietf.org/doc/html/rfc7519) (JWT) carries a set of claims that an API can use for access control decisions. A digital signature or message authentication code (MAC) can protect the integrity of those claims.
 
 - Ensure JWTs are integrity protected by either a signature or a MAC. Do not allow the unsecured JWTs: `{"alg":"none"}`.
-    - See [here](https://datatracker.ietf.org/doc/html/rfc7519#section-6.1)
+    - See the [example of an unsecured JWT in RFC 7519](https://datatracker.ietf.org/doc/html/rfc7519#section-6.1).
 - In general, signatures should be preferred over MACs for integrity protection of JWTs.
 
-If MACs are used for integrity protection, every service that is able to validate JWTs can also create new JWTs using the same key. This means that all services using the same key have to mutually trust each other. Another consequence of this is that a compromise of any service also compromises all other services sharing the same key. See [here](https://datatracker.ietf.org/doc/html/rfc7515#section-10.5) for additional information.
+Share a MAC key only with services you trust to issue tokens. [Any service that knows the key](https://datatracker.ietf.org/doc/html/rfc7515#section-10.5) can generate a valid MAC. If the key leaks from one service, an attacker can create tokens that pass the MAC check at every service that uses that key for verification.
 
 The relying party or token consumer validates a JWT by verifying its integrity and claims contained.
 
