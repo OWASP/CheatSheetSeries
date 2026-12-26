@@ -270,12 +270,16 @@ Maintain repeatable test cases for:
 - Block releases when high-risk tool policies, approval logic, or credential scopes change without updated tests.
 - Keep red-team prompts and expected denials version controlled, but do not store secrets or live customer data in test fixtures.
 - Review test changes carefully; attackers may try to weaken or remove security tests in the same pull request that changes agent behavior.
+- When a tool or guardrail policy changes, evaluate the previous and the new policy on the same test cases, and list every decision that changes and whether it became more or less restrictive ([OWASP AI Exchange: Agentic AI security testing](https://owaspai.org/docs/5_testing/#532-agentic-ai-security-testing)). Tests written for the old policy expect the old decisions, so they can pass even when the change loosens a rule.
+- Review every decision that became less restrictive (for example, deny to allow) on its own, and block the release unless the change was intended and approved.
+- Test with the policy file missing or malformed, and check that the agent denies the action instead of falling back to allowing it.
 
 #### Validation Evidence
 
 For production agents, retain evidence that shows:
 
 - The tested agent version, model provider, tool policy, and retrieval configuration.
+- The version or hash of the tested tool policy, and confirmation after deployment that the running policy matches it ([OWASP AI Exchange: Agentic AI security testing](https://owaspai.org/docs/5_testing/#532-agentic-ai-security-testing)).
 - The abuse cases executed, with expected and actual results, reported alongside results for the same tasks, scored the same way, with no attack applied ([AISVS C11.1.6](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C11-Adversarial-Robustness.md#c111-model-alignment-safety-and-robustness-testing-and-training)).
 - The approval, denial, timeout, or circuit-breaker behavior observed.
 - Any accepted residual risk and the compensating control.
