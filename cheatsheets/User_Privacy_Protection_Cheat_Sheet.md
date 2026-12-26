@@ -31,7 +31,7 @@ If it is impractical to force HSTS on all users, web developers should at least 
 For more details regarding HSTS, please visit:
 
 1. [HTTP Strict Transport Security in Wikipedia](https://en.wikipedia.org/wiki/HTTP_Strict_Transport_Security).
-2. [IETF for HSTS RFC](https://tools.ietf.org/html/rfc6797).
+2. [IETF for HSTS RFC](https://datatracker.ietf.org/doc/html/rfc6797).
 3. [OWASP Appsec Tutorial Series - Episode 4: Strict Transport Security](http://www.youtube.com/watch?v=zEV3HOuM_Vw).
 
 ### Digital Certificate Pinning
