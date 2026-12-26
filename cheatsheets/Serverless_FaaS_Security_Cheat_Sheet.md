@@ -85,23 +85,8 @@ VpcConfig:
 - Apply strong input validation & sanitization (length, type, format).
 - Protect against common injection attacks (SQLi, XSS, JSON injection, deserialization).
 - Strip unnecessary fields and metadata before processing.
-
-Example: Python input validation for Lambda
-
-```python
-import json
-import re
-
-def lambda_handler(event, context):
-    body = json.loads(event["body"])
-    email = body.get("email", "")
-
-    if not re.match(r"[^@]+@[^@]+\.[^@]+", email):
-        return {"statusCode": 400, "body": "Invalid email"}
-
-    # process safely
-    return {"statusCode": 200, "body": "OK"}
-```
+- Handle parsing errors, then check type and length before format. For HTTP triggers, return a 4xx response when the body is missing, malformed, or unexpected.
+- Match the whole value, not a prefix. In Python, use [`re.fullmatch`](https://docs.python.org/3/library/re.html#re.fullmatch), because `re.match` [checks only at the beginning of the string](https://docs.python.org/3/library/re.html#search-vs-match). Exclude line breaks explicitly: a negated class such as `[^@]` matches them. See [Regular Expressions](Input_Validation_Cheat_Sheet.md#regular-expressions-regex) and [Email Format Validation](Email_Validation_and_Verification_Cheat_Sheet.md#email-format-validation).
 
 ### 5. Cold Start & Execution Context Security
 
@@ -193,16 +178,7 @@ def get_secret(secret_name):
 
 - Use centralized logging (CloudWatch, Azure Monitor, GCP Logging).
 - Mask secrets and PII.
-
-Example: Redacting fields
-
-```python
-import logging
-
-def log_event(event):
-    safe_event = {k: ("***" if "password" in k else v) for k,v in event.items()}
-    logging.info(safe_event)
-```
+- Log an allowlist of fields, such as request ID, route, and outcome, instead of a redacted copy of the event. An [API Gateway event](https://github.com/aws/aws-lambda-go/blob/41118539f90fa1989458560031d82a16b3686722/events/apigw.go#L117-L131) carries the request body as a string and credentials in nested headers, so masking top-level keys does not remove them. See [Data to exclude](Logging_Cheat_Sheet.md#data-to-exclude).
 
 ### 8. Supply Chain Security
 
