@@ -106,7 +106,7 @@ As a Kubernetes cluster administrator, you can configure a hardened default usin
 
 ### RULE \#4: Prevent in-container privilege escalation
 
-Always run your docker images with `--security-opt=no-new-privileges` in order to prevent privilege escalation. This will prevent the container from gaining new privileges via `setuid` or `setgid` binaries.
+Run Linux containers with [`--security-opt=no-new-privileges=true`](https://docs.docker.com/reference/cli/docker/container/run/#security-opt). The [Linux `no_new_privs` flag](https://docs.kernel.org/userspace-api/no_new_privs.html) prevents a process from gaining privileges by executing a program with set-user-ID, set-group-ID, or file capabilities. Privileges the process already holds remain available.
 
 In Kubernetes, this can be configured in [Security Context](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/) using `allowPrivilegeEscalation` field e.g.:
 
