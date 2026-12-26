@@ -37,7 +37,7 @@ Use short-lived certificates (90 days or less) with automated rotation to limit 
 
 Authenticate the caller on the server for each protected service method, before the method's handler runs. gRPC carries caller credentials in [two places](https://grpc.io/docs/guides/auth/#authentication-api):
 
-- **Channel credentials**, such as TLS with client certificates, identify the caller for the whole connection.
+- **Channel credentials**, such as TLS, apply to the whole connection. With mTLS, the server authenticates its immediate peer, which may be a proxy. TLS without client certificates does not identify the caller.
 - **Call credentials**, such as an OAuth 2.0 access token, are sent as metadata with each call, normally in the `authorization` header. Verify them on the server, usually in a server interceptor.
 
 Send call credentials only over TLS. Put credentials in metadata, not in gRPC method parameters. Use short-lived tokens (15-60 minutes) with expiration and refresh. Return `UNAUTHENTICATED` when the caller cannot be identified.
@@ -55,7 +55,7 @@ s := grpc.NewServer(
 )
 ```
 
-A stream interceptor checks the caller once, when the stream starts. Later messages on the same stream are not checked again unless you wrap the stream's receive method, as the [grpc-go interceptor example](https://github.com/grpc/grpc-go/blob/master/examples/features/interceptor/server/main.go) does, or check them in the handler. Do this when a message names a resource the caller must be allowed to access, and limit how long a stream can stay open so that it does not outlive the caller's token.
+A stream interceptor checks the caller once, when the stream starts. Later messages on the same stream are not checked again unless you wrap the stream's receive method or check them in the handler. The [grpc-go interceptor example](https://github.com/grpc/grpc-go/blob/master/examples/features/interceptor/server/main.go) shows the wrapping, but its wrapper only logs. Check each received message that names a resource the caller must be allowed to access. End a token-authenticated stream by the time its token expires.
 
 ### Enforce Granular Authorization
 
@@ -127,13 +127,15 @@ Limit streaming sessions and message counts to prevent resource exhaustion. Moni
 
 ### Implement Request Rate Limiting
 
-Protect services from request flooding and resource exhaustion. A limit checked when a call starts does not limit the messages sent over a stream that is already open, and a limit kept in one process does not apply across replicas. Plan limits at each point below. Key client limits to the authenticated identity or a trusted connection property, not to arbitrary forwarded headers, and return `RESOURCE_EXHAUSTED` when a limit is reached.
+Protect services from request flooding and resource exhaustion. A limit checked when a call starts does not limit the messages sent over a stream that is already open, and a limit kept in one process does not apply across replicas. Plan limits at each point below. Key client limits to the authenticated identity or a trusted connection property, not to arbitrary forwarded headers. Cap the number of clients a limiter tracks and expire idle entries, so that many distinct clients cannot exhaust its memory. Return `RESOURCE_EXHAUSTED` when your code rejects a call for exceeding a limit.
 
 | When | What to limit | Where to enforce it | How to verify |
 | --- | --- | --- | --- |
-| A call starts | Calls per client and per method; concurrent streams per connection and per client | Unary and stream server interceptors; a per-connection stream cap such as grpc-go's [`MaxConcurrentStreams`](https://pkg.go.dev/google.golang.org/grpc#MaxConcurrentStreams), which applies to each connection; a per-client open-stream count checked when a stream starts, to cover a client that opens several connections | Send calls above the limit from one client. Excess calls fail with `RESOURCE_EXHAUSTED` while other clients still succeed. Open more streams on one connection than the cap and confirm that no more than the cap run at once. Then open several connections with one identity and confirm that the client's total open streams stay at its cap. |
-| A stream is active | Message size; messages per stream; stream duration and idle time | [Message size limits](#implement-message-size-limits); a wrapped stream that counts received messages; server-enforced duration and receive-idle timeouts that terminate the RPC and stop its work | Test each limit on a separate stream: send an oversized message, exceed the message count, keep sending past the duration limit, or send nothing past the idle timeout. Each case ends the stream with an error. |
+| A call starts | Calls per client and per method; concurrent streams per connection and per client | Unary and stream server interceptors; a per-connection stream cap such as grpc-go's [`MaxConcurrentStreams`](https://pkg.go.dev/google.golang.org/grpc#MaxConcurrentStreams), which applies to each connection when you use `Serve` (with `ServeHTTP`, set the stream cap on the HTTP/2 server that hosts it); a per-client open-stream count checked when a stream starts, to cover a client that opens several connections | Send calls above the limit from one client. Excess calls fail with `RESOURCE_EXHAUSTED` while other clients still succeed. Open more streams on one connection than the cap and confirm that no more than the cap run at once and that the extra calls [wait in the client](https://grpc.io/docs/guides/performance/). Then open several connections with one identity and confirm that the client's total open streams stay at its cap. |
+| A stream is active | Message size; messages per stream in each direction; stream duration and idle time | [Message size limits](#implement-message-size-limits); a wrapped stream that counts received and sent messages; server-enforced duration timeouts, and receive-idle timeouts while the server expects client messages, that terminate the RPC and stop its work. Run these on their own timer, because a receive call can block until a message arrives | Test each limit on a separate stream: send an oversized message, exceed the message count in each direction, keep sending past the duration limit, or send nothing past the idle timeout. Each case ends the stream with an error. |
 | Across service replicas | Total calls per client across all instances | A shared rate-limiting service, such as [Envoy global rate limiting](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/other_features/global_rate_limiting); [per-instance limits](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/other_features/local_rate_limiting) can reduce load on it. Set the failure policy for when the service errors or times out: Envoy's [`failure_mode_deny`](https://www.envoyproxy.io/docs/envoy/latest/api-v3/extensions/filters/http/ratelimit/v3/rate_limit.proto) set to `true` rejects traffic, and `false` lets it through. Fail closed where the limit is a security boundary. If you fail open, aggregate enforcement is lost during the outage, so keep per-instance limits as a bound | Spread calls above the total limit across several replicas. Calls are rejected once the total is reached, even though no single replica reaches its own limit. Then make the rate-limit service return errors and respond slower than its timeout, and confirm that calls are rejected when failing closed, or that the per-instance limits still apply when failing open. |
+
+Envoy's rate limit filter returns `UNAVAILABLE` for a rate-limited gRPC call by default, which clients may treat as an outage and retry. Set [`rate_limited_as_resource_exhausted`](https://www.envoyproxy.io/docs/envoy/latest/api-v3/extensions/filters/http/ratelimit/v3/rate_limit.proto) to `true` so that it returns `RESOURCE_EXHAUSTED`.
 
 Connection [idle and age limits](https://grpc.io/docs/guides/keepalive/#keepalive-configuration-specification) do not replace the stream limits: an idle limit applies only when no RPC is outstanding, so an open silent stream does not trigger it, and a connection past its maximum age keeps serving in-flight streams until the grace period ends, which is infinite by default.
 
@@ -142,8 +144,8 @@ Connection [idle and age limits](https://grpc.io/docs/guides/keepalive/#keepaliv
 Use [deadlines](https://grpc.io/docs/guides/deadlines/) to stop calls from holding resources indefinitely:
 
 - **Clients:** gRPC sets no deadline by default, so a client can wait forever. Set a realistic deadline on every call.
-- **Servers:** do not rely on clients to set a deadline. Apply a server-side maximum for each method and use the shorter of it and the client's deadline. gRPC cancels a call when its deadline passes, but your code must stop any work it started for that call.
-- **Downstream calls:** pass the incoming deadline on to calls your server makes. Some implementations do this by default and others need it enabled.
+- **Servers:** do not rely on clients to set a deadline. Apply a server-side maximum for each method and use the shorter of it and the client's deadline. gRPC cancels a call when the client's deadline passes, but your code must enforce the server maximum and stop any work it started for that call.
+- **Downstream calls:** pass the shorter deadline on to calls your server makes. Some implementations do this by default and others need it enabled.
 
 ## Error Handling and Information Disclosure
 
