@@ -4662,33 +4662,16 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Implement Strong Authentication">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#token-based-authentication" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Token-Based Authentication
-      
-    </span>
-  </a>
-  
 </li>
         
           <li class="md-nav__item">
-  <a href="#api-key-authentication" class="md-nav__link">
+  <a href="#cover-unary-and-streaming-calls" class="md-nav__link">
     <span class="md-ellipsis">
       
-        API Key Authentication
+        Cover Unary and Streaming Calls
       
     </span>
   </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
         
@@ -5138,33 +5121,16 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Implement Strong Authentication">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#token-based-authentication" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Token-Based Authentication
-      
-    </span>
-  </a>
-  
 </li>
         
           <li class="md-nav__item">
-  <a href="#api-key-authentication" class="md-nav__link">
+  <a href="#cover-unary-and-streaming-calls" class="md-nav__link">
     <span class="md-ellipsis">
       
-        API Key Authentication
+        Cover Unary and Streaming Calls
       
     </span>
   </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
         
@@ -5537,79 +5503,34 @@
 </code></pre></div>
 <p>Configure TLS 1.2 or higher with strong cipher suites, and disable weak protocols and ciphers. Prefer <a href="Transport_Layer_Security_Cheat_Sheet.html#set-the-appropriate-diffie-hellman-groups">TLS 1.3 with <code>X25519MLKEM768</code></a>.</p>
 <h3 id="implement-mutual-tls-mtls-for-service-to-service-communication">Implement Mutual TLS (mTLS) for Service-to-Service Communication<a class="headerlink" href="#implement-mutual-tls-mtls-for-service-to-service-communication" title="Permanent link">&para;</a></h3>
-<p>Configure the server to require and verify client certificates. The client configuration below presents its certificate and verifies the server.</p>
-<div class="highlight"><pre><span></span><code><span class="c1">// Go - mTLS client configuration</span>
-<span class="nx">cert</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">tls</span><span class="p">.</span><span class="nx">LoadX509KeyPair</span><span class="p">(</span><span class="nx">clientCertFile</span><span class="p">,</span><span class="w"> </span><span class="nx">clientKeyFile</span><span class="p">)</span>
-<span class="nx">caCert</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">ioutil</span><span class="p">.</span><span class="nx">ReadFile</span><span class="p">(</span><span class="nx">caCertFile</span><span class="p">)</span>
-<span class="nx">caCertPool</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">x509</span><span class="p">.</span><span class="nx">NewCertPool</span><span class="p">()</span>
-<span class="nx">caCertPool</span><span class="p">.</span><span class="nx">AppendCertsFromPEM</span><span class="p">(</span><span class="nx">caCert</span><span class="p">)</span>
-
-<span class="nx">creds</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">credentials</span><span class="p">.</span><span class="nx">NewTLS</span><span class="p">(</span><span class="o">&amp;</span><span class="nx">tls</span><span class="p">.</span><span class="nx">Config</span><span class="p">{</span>
-<span class="w">    </span><span class="nx">Certificates</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="nx">tls</span><span class="p">.</span><span class="nx">Certificate</span><span class="p">{</span><span class="nx">cert</span><span class="p">},</span>
-<span class="w">    </span><span class="nx">RootCAs</span><span class="p">:</span><span class="w">      </span><span class="nx">caCertPool</span><span class="p">,</span>
-<span class="p">})</span>
-<span class="nx">conn</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">grpc</span><span class="p">.</span><span class="nx">Dial</span><span class="p">(</span><span class="nx">address</span><span class="p">,</span><span class="w"> </span><span class="nx">grpc</span><span class="p">.</span><span class="nx">WithTransportCredentials</span><span class="p">(</span><span class="nx">creds</span><span class="p">))</span>
-</code></pre></div>
+<p>Configure the server to require and verify client certificates, so that only callers holding a certificate issued by your certificate authority can connect. gRPC's <a href="https://grpc.io/docs/guides/auth/#supported-auth-mechanisms">built-in TLS support</a> includes client certificates for mutual authentication.</p>
+<p>In grpc-go, <a href="https://pkg.go.dev/google.golang.org/grpc/credentials#NewServerTLSFromFile"><code>credentials.NewServerTLSFromFile</code></a> loads only a certificate and key, and the <a href="https://pkg.go.dev/crypto/tls#Config"><code>crypto/tls</code></a> default is not to request client certificates, so it does not provide mTLS. Build the server credentials with <a href="https://pkg.go.dev/google.golang.org/grpc/credentials#NewTLS"><code>credentials.NewTLS</code></a> and a <code>tls.Config</code> that sets <code>ClientAuth</code> to <a href="https://pkg.go.dev/crypto/tls#RequireAndVerifyClientCert"><code>tls.RequireAndVerifyClientCert</code></a> and <code>ClientCAs</code> to your certificate authority pool.</p>
 <p>Use short-lived certificates (90 days or less) with automated rotation to limit the impact of compromised keys.</p>
 <h2 id="authentication-and-authorization">Authentication and Authorization<a class="headerlink" href="#authentication-and-authorization" title="Permanent link">&para;</a></h2>
 <h3 id="implement-strong-authentication">Implement Strong Authentication<a class="headerlink" href="#implement-strong-authentication" title="Permanent link">&para;</a></h3>
-<p>Implement authentication checks for each protected service method.</p>
-<h4 id="token-based-authentication">Token-Based Authentication<a class="headerlink" href="#token-based-authentication" title="Permanent link">&para;</a></h4>
-<p>The following <a href="https://pkg.go.dev/google.golang.org/grpc#UnaryServerInterceptor">unary server interceptor</a> illustrates authentication for unary RPCs only. Register it with the server; protected streaming RPCs need equivalent checks in a <a href="https://pkg.go.dev/google.golang.org/grpc#StreamServerInterceptor">stream server interceptor</a> before invoking the stream handler. Registering a unary interceptor does not protect streaming methods.</p>
-<div class="highlight"><pre><span></span><code><span class="c1">// Go - JWT token validation interceptor</span>
-<span class="kd">func</span><span class="w"> </span><span class="nx">authInterceptor</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">req</span><span class="w"> </span><span class="kd">interface</span><span class="p">{},</span><span class="w"> </span><span class="nx">info</span><span class="w"> </span><span class="o">*</span><span class="nx">grpc</span><span class="p">.</span><span class="nx">UnaryServerInfo</span><span class="p">,</span><span class="w"> </span><span class="nx">handler</span><span class="w"> </span><span class="nx">grpc</span><span class="p">.</span><span class="nx">UnaryHandler</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kd">interface</span><span class="p">{},</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nx">md</span><span class="p">,</span><span class="w"> </span><span class="nx">ok</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">metadata</span><span class="p">.</span><span class="nx">FromIncomingContext</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
-<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="o">!</span><span class="nx">ok</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span><span class="p">,</span><span class="w"> </span><span class="nx">status</span><span class="p">.</span><span class="nx">Errorf</span><span class="p">(</span><span class="nx">codes</span><span class="p">.</span><span class="nx">Unauthenticated</span><span class="p">,</span><span class="w"> </span><span class="s">"missing metadata"</span><span class="p">)</span>
-<span class="w">    </span><span class="p">}</span>
-
-<span class="w">    </span><span class="nx">tokens</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">md</span><span class="p">[</span><span class="s">"authorization"</span><span class="p">]</span>
-<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="nx">tokens</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span><span class="p">,</span><span class="w"> </span><span class="nx">status</span><span class="p">.</span><span class="nx">Errorf</span><span class="p">(</span><span class="nx">codes</span><span class="p">.</span><span class="nx">Unauthenticated</span><span class="p">,</span><span class="w"> </span><span class="s">"missing authorization token"</span><span class="p">)</span>
-<span class="w">    </span><span class="p">}</span>
-
-<span class="w">    </span><span class="nx">token</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">strings</span><span class="p">.</span><span class="nx">TrimPrefix</span><span class="p">(</span><span class="nx">tokens</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="s">"Bearer "</span><span class="p">)</span>
-<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="o">!</span><span class="nx">validateJWT</span><span class="p">(</span><span class="nx">token</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span><span class="p">,</span><span class="w"> </span><span class="nx">status</span><span class="p">.</span><span class="nx">Errorf</span><span class="p">(</span><span class="nx">codes</span><span class="p">.</span><span class="nx">Unauthenticated</span><span class="p">,</span><span class="w"> </span><span class="s">"invalid token"</span><span class="p">)</span>
-<span class="w">    </span><span class="p">}</span>
-
-<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">handler</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">req</span><span class="p">)</span>
-<span class="p">}</span>
+<p>Authenticate the caller on the server for each protected service method, before the method's handler runs. gRPC carries caller credentials in <a href="https://grpc.io/docs/guides/auth/#authentication-api">two places</a>:</p>
+<ul>
+<li><strong>Channel credentials</strong>, such as TLS, apply to the whole connection. With mTLS, the server authenticates its immediate peer, which may be a proxy. TLS without client certificates does not identify the caller.</li>
+<li><strong>Call credentials</strong>, such as an OAuth 2.0 access token, are sent as metadata with each call, normally in the <code>authorization</code> header. Verify them on the server, usually in a server interceptor.</li>
+</ul>
+<p>Send call credentials only over TLS. Put credentials in metadata, not in gRPC method parameters. Use short-lived tokens (15-60 minutes) with expiration and refresh. Return <code>UNAUTHENTICATED</code> when the caller cannot be identified.</p>
+<h3 id="cover-unary-and-streaming-calls">Cover Unary and Streaming Calls<a class="headerlink" href="#cover-unary-and-streaming-calls" title="Permanent link">&para;</a></h3>
+<p>Confirm that authentication and authorization checks cover every call type in your gRPC implementation. In grpc-go, a <a href="https://pkg.go.dev/google.golang.org/grpc#UnaryServerInterceptor"><code>UnaryServerInterceptor</code></a> runs only for unary RPCs, and streaming RPCs go through a <a href="https://pkg.go.dev/google.golang.org/grpc#StreamServerInterceptor"><code>StreamServerInterceptor</code></a>. Registering a unary interceptor does not protect streaming methods, so apply the same authentication and authorization checks through both interceptor types:</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// Go - illustrative: one check, registered for both call types</span>
+<span class="nx">s</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">grpc</span><span class="p">.</span><span class="nx">NewServer</span><span class="p">(</span>
+<span class="w">    </span><span class="nx">grpc</span><span class="p">.</span><span class="nx">Creds</span><span class="p">(</span><span class="nx">creds</span><span class="p">),</span>
+<span class="w">    </span><span class="nx">grpc</span><span class="p">.</span><span class="nx">ChainUnaryInterceptor</span><span class="p">(</span><span class="nx">authUnary</span><span class="p">),</span>
+<span class="w">    </span><span class="nx">grpc</span><span class="p">.</span><span class="nx">ChainStreamInterceptor</span><span class="p">(</span><span class="nx">authStream</span><span class="p">),</span>
+<span class="p">)</span>
 </code></pre></div>
-<h4 id="api-key-authentication">API Key Authentication<a class="headerlink" href="#api-key-authentication" title="Permanent link">&para;</a></h4>
-<div class="highlight"><pre><span></span><code><span class="c1">// Go - API key validation</span>
-<span class="kd">func</span><span class="w"> </span><span class="nx">validateAPIKey</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nx">md</span><span class="p">,</span><span class="w"> </span><span class="nx">ok</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">metadata</span><span class="p">.</span><span class="nx">FromIncomingContext</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
-<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="o">!</span><span class="nx">ok</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">status</span><span class="p">.</span><span class="nx">Error</span><span class="p">(</span><span class="nx">codes</span><span class="p">.</span><span class="nx">Unauthenticated</span><span class="p">,</span><span class="w"> </span><span class="s">"missing metadata"</span><span class="p">)</span>
-<span class="w">    </span><span class="p">}</span>
-
-<span class="w">    </span><span class="nx">keys</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">md</span><span class="p">[</span><span class="s">"x-api-key"</span><span class="p">]</span>
-<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="nx">keys</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="nx">isValidAPIKey</span><span class="p">(</span><span class="nx">keys</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">status</span><span class="p">.</span><span class="nx">Error</span><span class="p">(</span><span class="nx">codes</span><span class="p">.</span><span class="nx">Unauthenticated</span><span class="p">,</span><span class="w"> </span><span class="s">"invalid API key"</span><span class="p">)</span>
-<span class="w">    </span><span class="p">}</span>
-<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span>
-<span class="p">}</span>
-</code></pre></div>
-<p>Implement token expiration and refresh mechanisms with short-lived tokens (15-60 minutes). Avoid embedding credentials in gRPC method parameters - use metadata headers.</p>
+<p>A stream interceptor checks the caller once, when the stream starts. Later messages on the same stream are not checked again unless you wrap the stream's receive method or check them in the handler. The <a href="https://github.com/grpc/grpc-go/blob/master/examples/features/interceptor/server/main.go">grpc-go interceptor example</a> shows the wrapping, but its wrapper only logs. Check each received message that names a resource the caller must be allowed to access. End a token-authenticated stream by the time its token expires.</p>
 <h3 id="enforce-granular-authorization">Enforce Granular Authorization<a class="headerlink" href="#enforce-granular-authorization" title="Permanent link">&para;</a></h3>
-<p>Implement method-level authorization checks based on the principle of least privilege.</p>
-<div class="highlight"><pre><span></span><code><span class="c1">// Go - Role-based authorization</span>
-<span class="kd">func</span><span class="w"> </span><span class="nx">authorizeMethod</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">methodName</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">userRoles</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nx">requiredRole</span><span class="p">,</span><span class="w"> </span><span class="nx">exists</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">methodPermissions</span><span class="p">[</span><span class="nx">methodName</span><span class="p">]</span>
-<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="o">!</span><span class="nx">exists</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">status</span><span class="p">.</span><span class="nx">Errorf</span><span class="p">(</span><span class="nx">codes</span><span class="p">.</span><span class="nx">PermissionDenied</span><span class="p">,</span><span class="w"> </span><span class="s">"method not found"</span><span class="p">)</span>
-<span class="w">    </span><span class="p">}</span>
-
-<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">role</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">range</span><span class="w"> </span><span class="nx">userRoles</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="nx">role</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nx">requiredRole</span><span class="w"> </span><span class="p">{</span>
-<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span>
-<span class="w">        </span><span class="p">}</span>
-<span class="w">    </span><span class="p">}</span>
-
-<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">status</span><span class="p">.</span><span class="nx">Errorf</span><span class="p">(</span><span class="nx">codes</span><span class="p">.</span><span class="nx">PermissionDenied</span><span class="p">,</span><span class="w"> </span><span class="s">"insufficient permissions"</span><span class="p">)</span>
-<span class="p">}</span>
-</code></pre></div>
+<p>Check permission for each protected method based on the principle of least privilege:</p>
+<ul>
+<li>Map each full method name (<code>/package.Service/Method</code>, available to both interceptor types) to the permission it requires, and <a href="Authorization_Cheat_Sheet.html#deny-by-default">deny by default</a>: reject any method that has no entry.</li>
+<li>When a request names a resource, such as an account ID in a message field, check that the caller may access that specific resource. A method-level check does not cover this. See <a href="Authorization_Cheat_Sheet.html#ensure-lookup-ids-are-not-accessible-even-when-guessed-or-cannot-be-tampered-with">lookup IDs</a>.</li>
+<li>Return <code>PERMISSION_DENIED</code> when an identified caller lacks permission, as defined in the <a href="https://grpc.io/docs/guides/status-codes/">gRPC status codes</a>.</li>
+</ul>
 <p>Log all authorization failures to detect potential attacks and compliance violations.</p>
 <h2 id="input-validation-and-data-security">Input Validation and Data Security<a class="headerlink" href="#input-validation-and-data-security" title="Permanent link">&para;</a></h2>
 <h3 id="validate-all-protocol-buffer-messages">Validate All Protocol Buffer Messages<a class="headerlink" href="#validate-all-protocol-buffer-messages" title="Permanent link">&para;</a></h3>
@@ -5653,86 +5574,46 @@
 <p>Limit streaming sessions and message counts to prevent resource exhaustion. Monitor and enforce maximum messages per stream and maximum session duration.</p>
 <h2 id="rate-limiting-and-resource-protection">Rate Limiting and Resource Protection<a class="headerlink" href="#rate-limiting-and-resource-protection" title="Permanent link">&para;</a></h2>
 <h3 id="implement-request-rate-limiting">Implement Request Rate Limiting<a class="headerlink" href="#implement-request-rate-limiting" title="Permanent link">&para;</a></h3>
-<p>Protect services from request flooding and resource exhaustion. The example below limits unary RPCs only. Apply stream admission limits through a stream interceptor and enforce per-message limits within the stream; limiting stream creation alone does not limit the messages sent over an existing stream.</p>
-<div class="highlight"><pre><span></span><code><span class="c1">// Go - Illustrative unary rate limiting with bounded entry count</span>
-<span class="kn">import</span><span class="w"> </span><span class="p">(</span>
-<span class="w">    </span><span class="s">"golang.org/x/time/rate"</span>
-<span class="w">    </span><span class="s">"sync"</span>
-<span class="w">    </span><span class="s">"time"</span>
-<span class="p">)</span>
-
-<span class="kd">type</span><span class="w"> </span><span class="nx">RateLimiterStore</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nx">limiters</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="o">*</span><span class="nx">rateLimiterEntry</span>
-<span class="w">    </span><span class="nx">mu</span><span class="w">       </span><span class="nx">sync</span><span class="p">.</span><span class="nx">RWMutex</span>
-<span class="p">}</span>
-
-<span class="kd">type</span><span class="w"> </span><span class="nx">rateLimiterEntry</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nx">limiter</span><span class="w">  </span><span class="o">*</span><span class="nx">rate</span><span class="p">.</span><span class="nx">Limiter</span>
-<span class="w">    </span><span class="nx">lastSeen</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span>
-<span class="p">}</span>
-
-<span class="kd">var</span><span class="w"> </span><span class="nx">store</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">RateLimiterStore</span><span class="p">{</span>
-<span class="w">    </span><span class="nx">limiters</span><span class="p">:</span><span class="w"> </span><span class="nb">make</span><span class="p">(</span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="o">*</span><span class="nx">rateLimiterEntry</span><span class="p">),</span>
-<span class="p">}</span>
-
-<span class="kd">func</span><span class="w"> </span><span class="nx">rateLimitInterceptor</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">req</span><span class="w"> </span><span class="kd">interface</span><span class="p">{},</span><span class="w"> </span><span class="nx">info</span><span class="w"> </span><span class="o">*</span><span class="nx">grpc</span><span class="p">.</span><span class="nx">UnaryServerInfo</span><span class="p">,</span><span class="w"> </span><span class="nx">handler</span><span class="w"> </span><span class="nx">grpc</span><span class="p">.</span><span class="nx">UnaryHandler</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kd">interface</span><span class="p">{},</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nx">clientIP</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">getClientIP</span><span class="p">(</span><span class="nx">ctx</span><span class="p">)</span>
-
-<span class="w">    </span><span class="nx">store</span><span class="p">.</span><span class="nx">mu</span><span class="p">.</span><span class="nx">Lock</span><span class="p">()</span>
-<span class="w">    </span><span class="nx">entry</span><span class="p">,</span><span class="w"> </span><span class="nx">exists</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">store</span><span class="p">.</span><span class="nx">limiters</span><span class="p">[</span><span class="nx">clientIP</span><span class="p">]</span>
-<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="o">!</span><span class="nx">exists</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="nx">store</span><span class="p">.</span><span class="nx">limiters</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="nx">maxLimiterEntries</span><span class="w"> </span><span class="p">{</span>
-<span class="w">            </span><span class="nx">store</span><span class="p">.</span><span class="nx">mu</span><span class="p">.</span><span class="nx">Unlock</span><span class="p">()</span>
-<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span><span class="p">,</span><span class="w"> </span><span class="nx">status</span><span class="p">.</span><span class="nx">Error</span><span class="p">(</span><span class="nx">codes</span><span class="p">.</span><span class="nx">ResourceExhausted</span><span class="p">,</span><span class="w"> </span><span class="s">"limiter capacity reached"</span><span class="p">)</span>
-<span class="w">        </span><span class="p">}</span>
-<span class="w">        </span><span class="nx">entry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">rateLimiterEntry</span><span class="p">{</span>
-<span class="w">            </span><span class="nx">limiter</span><span class="p">:</span><span class="w">  </span><span class="nx">rate</span><span class="p">.</span><span class="nx">NewLimiter</span><span class="p">(</span><span class="nx">rate</span><span class="p">.</span><span class="nx">Limit</span><span class="p">(</span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">20</span><span class="p">),</span><span class="w"> </span><span class="c1">// 10 req/sec, burst 20</span>
-<span class="w">            </span><span class="nx">lastSeen</span><span class="p">:</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Now</span><span class="p">(),</span>
-<span class="w">        </span><span class="p">}</span>
-<span class="w">        </span><span class="nx">store</span><span class="p">.</span><span class="nx">limiters</span><span class="p">[</span><span class="nx">clientIP</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">entry</span>
-<span class="w">    </span><span class="p">}</span>
-<span class="w">    </span><span class="nx">entry</span><span class="p">.</span><span class="nx">lastSeen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Now</span><span class="p">()</span>
-<span class="w">    </span><span class="nx">store</span><span class="p">.</span><span class="nx">mu</span><span class="p">.</span><span class="nx">Unlock</span><span class="p">()</span>
-
-<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="o">!</span><span class="nx">entry</span><span class="p">.</span><span class="nx">limiter</span><span class="p">.</span><span class="nx">Allow</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">nil</span><span class="p">,</span><span class="w"> </span><span class="nx">status</span><span class="p">.</span><span class="nx">Errorf</span><span class="p">(</span><span class="nx">codes</span><span class="p">.</span><span class="nx">ResourceExhausted</span><span class="p">,</span><span class="w"> </span><span class="s">"rate limit exceeded"</span><span class="p">)</span>
-<span class="w">    </span><span class="p">}</span>
-
-<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">handler</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">req</span><span class="p">)</span>
-<span class="p">}</span>
-
-<span class="c1">// Cleanup old limiters periodically</span>
-<span class="kd">func</span><span class="w"> </span><span class="nx">cleanupOldLimiters</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nx">store</span><span class="p">.</span><span class="nx">mu</span><span class="p">.</span><span class="nx">Lock</span><span class="p">()</span>
-<span class="w">    </span><span class="k">defer</span><span class="w"> </span><span class="nx">store</span><span class="p">.</span><span class="nx">mu</span><span class="p">.</span><span class="nx">Unlock</span><span class="p">()</span>
-
-<span class="w">    </span><span class="nx">cutoff</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Now</span><span class="p">().</span><span class="nx">Add</span><span class="p">(</span><span class="o">-</span><span class="nx">time</span><span class="p">.</span><span class="nx">Hour</span><span class="p">)</span>
-<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="nx">ip</span><span class="p">,</span><span class="w"> </span><span class="nx">entry</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="k">range</span><span class="w"> </span><span class="nx">store</span><span class="p">.</span><span class="nx">limiters</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="nx">entry</span><span class="p">.</span><span class="nx">lastSeen</span><span class="p">.</span><span class="nx">Before</span><span class="p">(</span><span class="nx">cutoff</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">            </span><span class="nb">delete</span><span class="p">(</span><span class="nx">store</span><span class="p">.</span><span class="nx">limiters</span><span class="p">,</span><span class="w"> </span><span class="nx">ip</span><span class="p">)</span>
-<span class="w">        </span><span class="p">}</span>
-<span class="w">    </span><span class="p">}</span>
-<span class="p">}</span>
-</code></pre></div>
-<p>Configure <code>maxLimiterEntries</code> as a positive cap based on the process memory budget. Schedule <code>cleanupOldLimiters</code> as part of the service lifecycle; defining it does not run it. At capacity, this illustration rejects new client keys while retaining existing limits, so monitor saturation and its effect on legitimate clients. Derive client keys from a trusted connection or authenticated identity, not arbitrary forwarded headers.</p>
-<p>Each <a href="https://pkg.go.dev/golang.org/x/time/rate#Limiter"><code>rate.Limiter</code></a> limits events for one key; it does not bound the number of keys in the map. This store is local to one process. Use a maintained shared rate-limiting service when limits must apply across replicas.</p>
+<p>Protect services from request flooding and resource exhaustion. A limit checked when a call starts does not limit the messages sent over a stream that is already open, and a limit kept in one process does not apply across replicas. Plan limits at each point below. Key client limits to the authenticated identity or a trusted connection property, not to arbitrary forwarded headers. Cap the number of clients a limiter tracks and expire idle entries, so that many distinct clients cannot exhaust its memory. Return <code>RESOURCE_EXHAUSTED</code> when your code rejects a call for exceeding a limit.</p>
+<table>
+<thead>
+<tr>
+<th>When</th>
+<th>What to limit</th>
+<th>Where to enforce it</th>
+<th>How to verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A call starts</td>
+<td>Calls per client and per method; concurrent streams per connection and per client</td>
+<td>Unary and stream server interceptors; a per-connection stream cap such as grpc-go's <a href="https://pkg.go.dev/google.golang.org/grpc#MaxConcurrentStreams"><code>MaxConcurrentStreams</code></a>, which applies to each connection when you use <code>Serve</code> (with <code>ServeHTTP</code>, set the stream cap on the HTTP/2 server that hosts it); a per-client open-stream count checked when a stream starts, to cover a client that opens several connections</td>
+<td>Send calls above the limit from one client. Excess calls fail with <code>RESOURCE_EXHAUSTED</code> while other clients still succeed. Open more streams on one connection than the cap and confirm that no more than the cap run at once and that the extra calls <a href="https://grpc.io/docs/guides/performance/">wait in the client</a>. Then open several connections with one identity and confirm that the client's total open streams stay at its cap.</td>
+</tr>
+<tr>
+<td>A stream is active</td>
+<td>Message size; messages per stream in each direction; stream duration and idle time</td>
+<td><a href="#implement-message-size-limits">Message size limits</a>; a wrapped stream that counts received and sent messages; server-enforced duration timeouts, and receive-idle timeouts while the server expects client messages, that terminate the RPC and stop its work. Run these on their own timer, because a receive call can block until a message arrives</td>
+<td>Test each limit on a separate stream: send an oversized message, exceed the message count in each direction, keep sending past the duration limit, or send nothing past the idle timeout. Each case ends the stream with an error.</td>
+</tr>
+<tr>
+<td>Across service replicas</td>
+<td>Total calls per client across all instances</td>
+<td>A shared rate-limiting service, such as <a href="https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/other_features/global_rate_limiting">Envoy global rate limiting</a>; <a href="https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/other_features/local_rate_limiting">per-instance limits</a> can reduce load on it. Set the failure policy for when the service errors or times out: Envoy's <a href="https://www.envoyproxy.io/docs/envoy/latest/api-v3/extensions/filters/http/ratelimit/v3/rate_limit.proto"><code>failure_mode_deny</code></a> set to <code>true</code> rejects traffic, and <code>false</code> lets it through. Fail closed where the limit is a security boundary. If you fail open, aggregate enforcement is lost during the outage, so keep per-instance limits as a bound</td>
+<td>Spread calls above the total limit across several replicas. Calls are rejected once the total is reached, even though no single replica reaches its own limit. Then make the rate-limit service return errors and respond slower than its timeout, and confirm that calls are rejected when failing closed, or that the per-instance limits still apply when failing open.</td>
+</tr>
+</tbody>
+</table>
+<p>Envoy's rate limit filter returns <code>UNAVAILABLE</code> for a rate-limited gRPC call by default, which clients may treat as an outage and retry. Set <a href="https://www.envoyproxy.io/docs/envoy/latest/api-v3/extensions/filters/http/ratelimit/v3/rate_limit.proto"><code>rate_limited_as_resource_exhausted</code></a> to <code>true</code> so that it returns <code>RESOURCE_EXHAUSTED</code>.</p>
+<p>Connection <a href="https://grpc.io/docs/guides/keepalive/#keepalive-configuration-specification">idle and age limits</a> do not replace the stream limits: an idle limit applies only when no RPC is outstanding, so an open silent stream does not trigger it, and a connection past its maximum age keeps serving in-flight streams until the grace period ends, which is infinite by default.</p>
 <h3 id="set-appropriate-timeouts">Set Appropriate Timeouts<a class="headerlink" href="#set-appropriate-timeouts" title="Permanent link">&para;</a></h3>
-<p>Configure timeouts to prevent resource exhaustion from long-running requests.</p>
-<div class="highlight"><pre><span></span><code><span class="c1">// Go - Server-side timeout for resource protection</span>
-<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">server</span><span class="p">)</span><span class="w"> </span><span class="nx">GetUser</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">req</span><span class="w"> </span><span class="o">*</span><span class="nx">pb</span><span class="p">.</span><span class="nx">GetUserRequest</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">pb</span><span class="p">.</span><span class="nx">User</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="c1">// Check if client already set a deadline</span>
-<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nx">deadline</span><span class="p">,</span><span class="w"> </span><span class="nx">ok</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">Deadline</span><span class="p">();</span><span class="w"> </span><span class="nx">ok</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Until</span><span class="p">(</span><span class="nx">deadline</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">5</span><span class="o">*</span><span class="nx">time</span><span class="p">.</span><span class="nx">Second</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">processGetUser</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">req</span><span class="p">)</span>
-<span class="w">    </span><span class="p">}</span>
-
-<span class="w">    </span><span class="c1">// Set defensive timeout to prevent resource exhaustion</span>
-<span class="w">    </span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">cancel</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">WithTimeout</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="o">*</span><span class="nx">time</span><span class="p">.</span><span class="nx">Second</span><span class="p">)</span>
-<span class="w">    </span><span class="k">defer</span><span class="w"> </span><span class="nx">cancel</span><span class="p">()</span>
-
-<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">processGetUser</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">req</span><span class="p">)</span>
-<span class="p">}</span>
-</code></pre></div>
-<p>Configure both client-side and server-side timeouts appropriately for your use case.</p>
+<p>Use <a href="https://grpc.io/docs/guides/deadlines/">deadlines</a> to stop calls from holding resources indefinitely:</p>
+<ul>
+<li><strong>Clients:</strong> gRPC sets no deadline by default, so a client can wait forever. Set a realistic deadline on every call.</li>
+<li><strong>Servers:</strong> do not rely on clients to set a deadline. Apply a server-side maximum for each method and use the shorter of it and the client's deadline. gRPC cancels a call when the client's deadline passes, but your code must enforce the server maximum and stop any work it started for that call.</li>
+<li><strong>Downstream calls:</strong> pass the shorter deadline on to calls your server makes. Some implementations do this by default and others need it enabled.</li>
+</ul>
 <h2 id="error-handling-and-information-disclosure">Error Handling and Information Disclosure<a class="headerlink" href="#error-handling-and-information-disclosure" title="Permanent link">&para;</a></h2>
 <h3 id="secure-error-responses">Secure Error Responses<a class="headerlink" href="#secure-error-responses" title="Permanent link">&para;</a></h3>
 <p>Detailed error messages can reveal system internals to attackers. Return generic error messages while logging detailed information server-side.</p>
