@@ -444,7 +444,7 @@ Per the 'NSXMLDocument External Entity Restriction API' section of this [page](h
 
 With libxml 2.9.0 or later, entity substitution is disabled by default. Do not enable `LIBXML_NOENT`, `LIBXML_DTDLOAD`, or `LIBXML_DTDVALID` for untrusted XML without explicitly blocking external resources.
 
-Do not rely on `libxml_disable_entity_loader()`. It is [deprecated as of PHP 8.0](https://www.php.net/manual/en/function.libxml-disable-entity-loader.php) and is not a substitute for the controls below.
+Do not rely on `libxml_disable_entity_loader()`. It is [deprecated as of PHP 8.0](https://www.php.net/manual/en/function.libxml-disable-entity-loader.php); use the controls below instead.
 
 On PHP 8.4 or later with libxml 2.13.0 or later, add the [`LIBXML_NO_XXE`](https://www.php.net/manual/en/libxml.constants.php#constant.libxml-no-xxe) option whenever entity substitution is enabled, so that external entities are not loaded:
 
