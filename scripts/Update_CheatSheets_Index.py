@@ -37,7 +37,15 @@ cs_index_title_template = "# Index Alphabetical\n\n"
 # Scan all CS files
 index = {}
 cs_count = 0
-cheatsheets = sorted(f.name for f in os.scandir("../cheatsheets") if f.is_file())
+# Only Markdown files are cheat sheets. Anything else that ends up in the folder
+# (a .DS_Store written by macOS, an editor swap file, an image) is not a cheat
+# sheet: it would break the language scan below when its bytes are not UTF-8, and
+# it would be listed in the index as if it were a page.
+cheatsheets = sorted(
+    f.name
+    for f in os.scandir("../cheatsheets")
+    if f.is_file() and f.name.endswith(".md") and not f.name.startswith(".")
+)
 for cheatsheet in cheatsheets:
     letter = cheatsheet[0].upper()
     if letter not in index:
