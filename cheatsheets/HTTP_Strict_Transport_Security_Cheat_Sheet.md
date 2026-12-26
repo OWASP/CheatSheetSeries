@@ -4,7 +4,7 @@
 
 HTTP [Strict Transport Security](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security) (also named **HSTS**) is an opt-in security enhancement that is specified by a web application through the use of a special response header. Once a supported browser receives this header that browser will prevent any communications from being sent over HTTP to the specified domain and will instead send all communications over HTTPS. It also prevents HTTPS click through prompts on browsers.
 
-The specification has been released and published end of 2012 as [RFC 6797](http://tools.ietf.org/html/rfc6797) (HTTP Strict Transport Security (HSTS)) by the IETF.
+The specification has been released and published end of 2012 as [RFC 6797](https://datatracker.ietf.org/doc/html/rfc6797) (HTTP Strict Transport Security (HSTS)) by the IETF.
 
 ## Threats
 
