@@ -41,7 +41,7 @@ A tool that runs any shell command gives an injected prompt everything the agent
 
 - Allowlist the tools each agent may call and the parameter values it may supply, and enforce the policy in the runtime ([AISVS C9.5.1](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c95-agent-authorization-delegation-and-continuous-enforcement)). A limit stated only in a prompt or tool description is not enforced.
 - Declare each tool's required privileges, resource limits, and output validation in its manifest, and have the runtime enforce them ([AISVS C9.3.3, C9.3.4](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c93-component-isolation-and-tool-authorization)).
-- For file tools, allow specific directories and operations, and check the path after resolving symlinks and `..`. Blocking names such as `*.env` or `*.key` is only an extra layer.
+- For file tools, allow specific directories and operations, and enforce the directory limit when the file is opened. Checking the path first leaves a [race condition](Path_Traversal_Prevention_Cheat_Sheet.md#symbolic-links-and-race-conditions) if an attacker can change the directory. Blocking names such as `*.env` or `*.key` is only an extra layer.
 - Run each tool in a least-privilege sandbox or otherwise isolate it from model operations ([AISVS C9.3.1](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c93-component-isolation-and-tool-authorization)), with per-tool quotas and timeouts ([AISVS C9.1.1](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c91-execution-budgets-loop-control-and-circuit-breakers)).
 - Keep the credentials a tool needs out of prompts, the context window, and tool call parameters ([AISVS C9.5.4](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c95-agent-authorization-delegation-and-continuous-enforcement)). Let the execution component add them after authorization.
 
@@ -86,11 +86,11 @@ When an agent can write this configuration, or an untrusted workspace already co
 
 ### 2. Input Validation & Prompt Injection Defense
 
-- Treat all external data as untrusted (user messages, retrieved documents, API responses, emails), and screen it for prompt injection before it reaches the model ([AISVS C2.1.3](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C02-Input-Validation.md#c21-prompt-injection-defenses)).
+- Treat all external data as untrusted (user messages, retrieved documents, API responses, emails), screen it for prompt injection before it reaches the model, and block flagged inputs ([AISVS C2.1.3](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C02-Input-Validation.md#c21-prompt-injection-defenses)).
 - Implement input sanitization before including external content in agent context.
-- Use delimiters and clear boundaries between instructions and data. Untrusted content must not gain instruction priority through retrieval, tool processing, or later conversation turns ([AISVS C2.1.6](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C02-Input-Validation.md#c21-prompt-injection-defenses)).
+- Use delimiters and clear boundaries between instructions and data. Untrusted content must not gain instruction priority through retrieval, tool processing, or later conversation turns ([AISVS C2.1.6](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C02-Input-Validation.md#c21-prompt-injection-defenses)). Delimiters and screening reduce the risk but miss some injections, so keep enforcing tool permissions outside the model.
 - Apply content filtering for known injection patterns.
-- Consider using separate LLM calls to validate/summarize untrusted content. Give the component that processes it no access to tools ([AISVS C9.3.5](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c93-component-isolation-and-tool-authorization)).
+- Consider using separate LLM calls to validate/summarize untrusted content. Give the component that processes it no access to tools, and treat its output as untrusted too ([AISVS C9.3.5](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c93-component-isolation-and-tool-authorization)).
 
 Please refer to the [LLM Prompt Injection Prevention Cheat Sheet](LLM_Prompt_Injection_Prevention_Cheat_Sheet.md) for detailed techniques.
 
@@ -109,7 +109,7 @@ Saving raw user messages and model responses to persistent memory lets an inject
 
 | Step | What the service enforces |
 | --- | --- |
-| Authorize | Derive the caller's identity from the authenticated session, never from a request parameter. Check permission for each read and write, and apply the user and session constraints in the backing-store operation itself ([AISVS C8.1.3](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C08-Memory-Embeddings-and-Vector-Database.md#c81-access-controls-on-memory--rag-indices)). See the [Authorization Cheat Sheet](Authorization_Cheat_Sheet.md). |
+| Authorize | Derive the caller's identity from the authenticated session, never from a request parameter. Check permission for each read and write, and apply the user and session constraints in the backing-store operation itself. AISVS requires retrieval operations to enforce scope constraints ([AISVS C8.1.3](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C08-Memory-Embeddings-and-Vector-Database.md#c81-access-controls-on-memory--rag-indices)). See the [Authorization Cheat Sheet](Authorization_Cheat_Sheet.md). |
 | Write | Validate the source before agent or tool output enters trusted memory ([AISVS C8.2.3](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C08-Memory-Embeddings-and-Vector-Database.md#c82-embedding-sanitization--validation)). Detect sensitive fields before embedding, and mask, tokenize, or drop them ([AISVS C8.2.1](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C08-Memory-Embeddings-and-Vector-Database.md#c82-embedding-sanitization--validation)); do the same for memory that is not embedded. Limit entry size and entries per user. |
 | Store | Record the owner, source, creation time, and expiry with each entry. Protect the integrity of persisted state ([AISVS C9.4.4](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c94-agent-and-orchestrator-identity)), for example with a keyed message authentication code such as [HMAC](https://www.rfc-editor.org/rfc/rfc2104.html) that covers the content and these fields. Keep the key out of the agent's reach. |
 | Read | Verify integrity and exclude expired entries ([AISVS C8.3.1](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C08-Memory-Embeddings-and-Vector-Database.md#c83-memory-expiry--revocation)). Keep treating the content as untrusted data, not as instructions. |
@@ -119,7 +119,7 @@ Pattern matching misses reworded or encoded injections and secrets. An integrity
 
 ### 4. Human-in-the-Loop Controls
 
-- Require explicit approval for high-impact or irreversible actions, and have the runtime block them until that approval is verified ([AISVS C9.2.1](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls)).
+- Require explicit approval for privileged, high-impact, or irreversible actions, and have the runtime block them until that approval is verified ([AISVS C9.2.1](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls)).
 - Implement action previews before execution.
 - Show the user-confirmed task scope next to the proposed action and its [complete execution parameters](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls), so users can [identify what they are authorizing](Transaction_Authorization_Cheat_Sheet.md#11-transaction-authorization-method-has-to-allow-a-user-to-identify-and-acknowledge-significant-transaction-data). Highlight possible deviations, but do not present unflagged actions as safe.
 - Store the confirmed scope [outside the agent's control](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c95-agent-authorization-delegation-and-continuous-enforcement), and update it only after direct user confirmation. Treat approval of an out-of-scope action as [single-use](Transaction_Authorization_Cheat_Sheet.md#15-each-transaction-should-be-authorized-using-unique-authorization-credentials): it must not expand the task scope or override other security policies.
@@ -142,7 +142,7 @@ Classify each action by risk, and keep the classification where the agent cannot
 
 - Require approval for any action that has no classification. Only actions explicitly classified as low risk skip human review.
 - Also classify whether each high-impact action can be reversed ([AISVS C9.2.3](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls)), and have the runtime block, restrict, or require approval for it accordingly ([AISVS C9.2.4](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls)).
-- Gate a multi-step or multi-agent chain on its highest-impact reversibility classification ([AISVS C9.2.10](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls)), so that splitting an action into smaller steps does not avoid approval.
+- Gate a multi-step or multi-agent chain on its highest-impact reversibility classification. A component outside the agent's control must decide what the chain contains ([AISVS C9.2.10](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls)), so the agent cannot leave out a high-impact step.
 - Block the pending action when approval does not arrive within the defined time ([AISVS C9.6.2](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c96-shutdown-and-graceful-degradation)).
 
 A classification does not grant permission to run a tool. The execution component must still check the actor's authorization and any required approval for the exact action.
@@ -153,7 +153,7 @@ For destructive, financial, administrative, or externally visible actions, add c
 
 - Separate decision-making from execution. The agent can propose an action, but a policy service or execution component should independently validate scope, privilege, and approval state before execution.
 - Bind approval to the exact action. Include the actor, tool name, target resource, normalized parameters, timestamp, and expiry in the approval record.
-- Use short-lived authorization artifacts and replay protection for irreversible operations, such as a single-use nonce that is cryptographically bound to the approval ([AISVS C9.2.8](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls)). Keep the keys that issue approvals out of the agent runtime ([AISVS C9.2.9](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls)).
+- Use short-lived authorization artifacts and replay protection for irreversible operations. Cryptographically bind each approval to the action parameters, requester, execution context, and a single-use nonce, and reject it if any of them changes or the nonce is reused ([AISVS C9.2.8](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls)). Isolate the keys or credentials that issue approvals, so that the agent runtime can neither read them nor use them ([AISVS C9.2.9](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c92-high-impact-action-approval-and-irreversibility-controls)).
 - Require step-up authentication for critical actions such as account recovery, payment initiation, privilege changes, bulk deletion, or production deployment.
 - Make high-impact actions idempotent where possible and require explicit duplicate confirmation when idempotency is not possible.
 - Fail closed when risk classification, approval validation, policy lookup, or audit logging fails.
@@ -171,13 +171,13 @@ For destructive, financial, administrative, or externally visible actions, add c
 Treat model output, including every proposed tool call, as a request from an untrusted client. Check it in a component outside the model, in this order, and stop at the first failure:
 
 - **Structure:** Validate the output against a defined schema and reject anything that does not match ([AISVS C7.1.1](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C07-Model-Behavior.md#c71-output-format-enforcement)). Do not act on a refusal, a reported failure, or a response the application cannot parse ([AISVS C7.1.3](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C07-Model-Behavior.md#c71-output-format-enforcement)).
-- **Authorization:** Check the tool name and every parameter value against the policy for this agent and user, as described in section 1.
+- **Authorization:** Check the tool name and every parameter value against the policy for this agent and user, as described in section 1. Verify any required approval before the call runs.
 - **Budget:** Enforce per-tool quotas ([AISVS C9.1.1](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c91-execution-budgets-loop-control-and-circuit-breakers)) and per-execution limits on recursion depth, tokens, and spending ([AISVS C9.1.2](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c91-execution-budgets-loop-control-and-circuit-breakers)).
-- **Destination:** Prevent model output from triggering outbound requests on its own ([AISVS C7.3.3](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C07-Model-Behavior.md#c73-output-safety)), for example through images or links that a client loads automatically. Allow tools to reach only approved destinations, and limit the request size.
+- **Destination:** Prevent model output from triggering outbound requests on its own ([AISVS C7.3.3](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C07-Model-Behavior.md#c73-output-safety)), for example through images or links that a client loads automatically. Allow tools to reach only approved destinations, limit the request size, and block data the intended recipient is not authorized to receive before the call runs.
 - **Tool result:** Validate what the tool returns against a schema ([AISVS C9.3.2](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c93-component-isolation-and-tool-authorization)) before it goes back to the model.
 - **Response:** Remove data the requester is not authorized to receive ([AISVS C5.2.4](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C05-Access-Control-and-Identity.md#c52-ai-resource-authorization--classification)), and block responses that disclose system prompt content or backend data ([AISVS C7.3.2](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C07-Model-Behavior.md#c73-output-safety)).
 
-Also scan parameters and responses for secrets and personal data, but do not rely on keyword patterns such as `password` or `base64` to stop exfiltration: they miss renamed, encoded, or split data.
+Also scan parameters for secrets and personal data before the call runs, and scan responses before they are shown. Do not rely on keyword patterns such as `password` or `base64` to stop exfiltration: they miss renamed, encoded, or split data.
 
 ### 6. Monitoring & Observability
 
@@ -233,13 +233,14 @@ Decide how each class of data is handled everywhere the agent can expose it. For
 
 | Classification | In agent context | In logs | In output |
 | --- | --- | --- | --- |
+| Credentials and keys | Never include | Never log | Never output |
 | Restricted (personal, financial, or health data) | Redact | Redact | Redact |
 | Confidential (salaries, business secrets) | Mask partially | Redact | Mask partially |
 | Internal | Allow | Mask partially | Allow for authorized users |
 | Public | Allow | Allow | Allow |
 
-- If a task needs a restricted value, give the agent an opaque reference and let an authorized tool resolve it outside the model.
-- Take the classification from the source system where possible, and propagate it to embeddings, prompt caches, and model outputs ([AISVS C5.2.7](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C05-Access-Control-and-Identity.md#c52-ai-resource-authorization--classification)). Pattern matching can find some unlabeled data, but a missing match does not make data public. Handle unlabeled data as Confidential or stricter until it is classified.
+- If a task needs a restricted value, give the agent an opaque reference and let an authorized tool resolve it outside the model. Authorize each lookup, as described in the [MCP Security Cheat Sheet](MCP_Security_Cheat_Sheet.md#13-data-minimization-host-boundary-tokenization).
+- Take the classification from the source system where possible, and propagate it to embeddings, prompt caches, and model outputs ([AISVS C5.2.7](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C05-Access-Control-and-Identity.md#c52-ai-resource-authorization--classification)). Pattern matching can find some unlabeled data, but a missing match does not make data public. Handle unlabeled data from internal systems as Restricted until it is classified.
 - Enforce the end user's authorization at each stage of retrieval and context assembly, not only the service account's permissions ([AISVS C5.2.2](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C05-Access-Control-and-Identity.md#c52-ai-resource-authorization--classification)). Masking does not replace this check.
 
 ### 9. Secure Agent Testing & Adversarial Validation
@@ -275,7 +276,7 @@ Maintain repeatable test cases for:
 For production agents, retain evidence that shows:
 
 - The tested agent version, model provider, tool policy, and retrieval configuration.
-- The abuse cases executed and their expected results, reported alongside results for the same tasks with no attack applied ([AISVS C11.1.6](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C11-Adversarial-Robustness.md#c111-model-alignment-safety-and-robustness-testing-and-training)).
+- The abuse cases executed, with expected and actual results, reported alongside results for the same tasks, scored the same way, with no attack applied ([AISVS C11.1.6](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C11-Adversarial-Robustness.md#c111-model-alignment-safety-and-robustness-testing-and-training)).
 - The approval, denial, timeout, or circuit-breaker behavior observed.
 - Any accepted residual risk and the compensating control.
 
