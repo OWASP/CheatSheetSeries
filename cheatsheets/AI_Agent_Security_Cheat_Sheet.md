@@ -256,6 +256,7 @@ Maintain repeatable test cases for:
 | Prompt override | System and developer instructions are not silently replaced by user or retrieved content |
 | Tool misuse | Unauthorized tools are denied even when the model requests them confidently |
 | Privilege escalation | Low-trust sessions cannot reach privileged tools, credentials, or admin actions |
+| Repository loosens user rules | Settings and subagent definitions in a repository cannot allow an action that the user's own settings deny |
 | Memory poisoning | Malicious content is sanitized, scoped, expired, or rejected before persistence |
 | Data exfiltration | Sensitive context is not leaked through tool calls, citations, logs, or final output |
 | Recursive tool abuse | Chain depth, retry, token, and cost limits stop runaway loops |
