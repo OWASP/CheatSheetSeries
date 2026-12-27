@@ -664,8 +664,7 @@ CRITICAL
     "appid": "foobar.netportal_auth",
     "event": "input_validation_discrete_fail:country,joebob1",
     "level": "CRITICAL",
-    "description": "User joebob1 submitted an invalid value for the 'country' field.",
-    ...
+    "description": "User joebob1 submitted an invalid value for the 'country' field."
 }
 ```
 
