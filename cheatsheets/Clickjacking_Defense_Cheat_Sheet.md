@@ -72,7 +72,7 @@ The following [browsers](https://caniuse.com/#search=X-Frame-Options) support X-
 References:
 
 - [Mozilla Developer Network](https://developer.mozilla.org/en-US/docs/web/http/headers/x-frame-options#browser_compatibility)
-- [RFC 7034](https://datatracker.ietf.org/doc/html/rfc7034)
+- [RFC 7034](https://datatracker.ietf.org/doc/html/rfc7034) (original definition, superseded by the [HTML Standard](https://html.spec.whatwg.org/multipage/speculative-loading.html#the-x-frame-options-header))
 - [X-Frame-Options Compatibility Test](https://erlend.oftedal.no/blog/tools/xframeoptions/) - Check this for the LATEST browser support info for the X-Frame-Options header
 
 ### Implementation
