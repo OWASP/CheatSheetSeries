@@ -5209,15 +5209,15 @@
 </ul>
 <p>For guidance on preventing insecure direct object references (IDOR), see the <a href="Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html">Insecure Direct Object Reference Prevention Cheat Sheet</a>.</p>
 <h2 id="jwt">JWT<a class="headerlink" href="#jwt" title="Permanent link">&para;</a></h2>
-<p>There seems to be a convergence towards using <a href="https://tools.ietf.org/html/rfc7519">JSON Web Tokens</a> (JWT) as the format for security tokens. JWTs are JSON data structures containing a set of claims that can be used for access control decisions. A cryptographic signature or message authentication code (MAC) can be used to protect the integrity of the JWT.</p>
+<p>A <a href="https://datatracker.ietf.org/doc/html/rfc7519">JSON Web Token</a> (JWT) carries a set of claims that an API can use for access control decisions. A digital signature or message authentication code (MAC) can protect the integrity of those claims.</p>
 <ul>
 <li>Ensure JWTs are integrity protected by either a signature or a MAC. Do not allow the unsecured JWTs: <code>{"alg":"none"}</code>.<ul>
-<li>See <a href="https://tools.ietf.org/html/rfc7519#section-6.1">here</a></li>
+<li>See the <a href="https://datatracker.ietf.org/doc/html/rfc7519#section-6.1">example of an unsecured JWT in RFC 7519</a>.</li>
 </ul>
 </li>
 <li>In general, signatures should be preferred over MACs for integrity protection of JWTs.</li>
 </ul>
-<p>If MACs are used for integrity protection, every service that is able to validate JWTs can also create new JWTs using the same key. This means that all services using the same key have to mutually trust each other. Another consequence of this is that a compromise of any service also compromises all other services sharing the same key. See <a href="https://tools.ietf.org/html/rfc7515#section-10.5">here</a> for additional information.</p>
+<p>Share a MAC key only with services you trust to issue tokens. <a href="https://datatracker.ietf.org/doc/html/rfc7515#section-10.5">Any service that knows the key</a> can generate a valid MAC. If the key leaks from one service, an attacker can create tokens that pass the MAC check at every service that uses that key for verification.</p>
 <p>The relying party or token consumer validates a JWT by verifying its integrity and claims contained.</p>
 <ul>
 <li>A relying party must verify the integrity of the JWT based on its own configuration or hard-coded logic. It must not rely on the information of the JWT header to select the verification algorithm. See <a href="https://www.chosenplaintext.ca/2015/03/31/jwt-algorithm-confusion.html">here</a> and <a href="https://www.youtube.com/watch?v=bW5pS4e_MX8&gt;">here</a></li>
