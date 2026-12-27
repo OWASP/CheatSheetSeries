@@ -138,22 +138,23 @@ For Ubuntu, DMalloc is available from the package manager and can be installed w
 
 In addition, project level integration is an opportunity to harden third party libraries you chose to include. Because you chose to include them, you and your users are responsible for them. If you or your users endure a `SP800-53` audit, third party libraries will be in scope because the supply chain is included (specifically, item SA-12, Supply Chain Protection). The audits are not limited to those in the US Federal arena - financial institutions perform reviews, too. A perfect example of violating this guidance is [CVE-2012-1525](https://nvd.nist.gov/vuln/detail/CVE-2012-1525), which was due to [Adobe's inclusion of a defective Sablotron library](https://www.agarri.fr/blog/index.html).
 
-Another example is including OpenSSL. You know (1) [SSLv2 is insecure](https://www.schneier.com/academic/paperfiles/paper-ssl-revised.pdf), (2) [SSLv3 is insecure](https://blog.qualys.com/ssllabs/2014/10/15/ssl-3-is-dead-killed-by-the-poodle-attack), and (3) [compression is insecure](https://arstechnica.com/security/2012/09/crime-hijacks-https-sessions/) (among others). In addition, suppose you don't use hardware and engines, and only allow static linking. Given the knowledge and specifications, you would configure the OpenSSL library as follows:
+Another example is including OpenSSL. You know (1) [SSLv2 is insecure](https://www.schneier.com/academic/paperfiles/paper-ssl-revised.pdf), (2) [SSLv3 is insecure](https://blog.qualys.com/ssllabs/2014/10/15/ssl-3-is-dead-killed-by-the-poodle-attack), and (3) [compression is insecure](https://arstechnica.com/security/2012/09/crime-hijacks-https-sessions/) (among others). Current OpenSSL releases no longer include SSLv2, and the `no-ssl3` option is deprecated and does nothing. In addition, suppose you only allow static linking and do not need TLS 1.0 or 1.1. Given the knowledge and specifications, you would configure the OpenSSL library as follows:
 
 ```bash
-$ Configure darwin64-x86_64-cc -no-hw -no-engine -no-comp -no-shared
-    -no-dso -no-ssl2 -no-ssl3 --openssldir=…
+./Configure darwin64-x86_64-cc no-comp no-shared no-dso no-tls1 no-tls1_1 --openssldir=…
 ```
 
-_Note Well_: you might want engines, especially on Ivy Bridge microarchitectures (3rd generation Intel Core i5 and i7 processors). To have OpenSSL use the processor's random number generator (via the `rdrand` instruction), you will need to call OpenSSL's `ENGINE_load_rdrand()` function and then `ENGINE_set_default` with `ENGINE_METHOD_RAND`. See [OpenSSL's Random Numbers](https://wiki.openssl.org/index.php/Random_Numbers) for details.
+Configure options take the form `no-<feature>` without a leading dash; arguments that start with `-` are passed to the compiler instead. See the build options in OpenSSL's [INSTALL.md](https://github.com/openssl/openssl/blob/master/INSTALL.md) for the current list.
+
+_Note Well_: do not load a hardware RNG engine such as RDRAND. The ENGINE API was deprecated in OpenSSL 3.0 and [removed in OpenSSL 4.0](https://openssl-library.org/post/2025-12-18-remove-engines/). By default, OpenSSL seeds its random number generator from a trusted operating system entropy source (see `--with-rand-seed` in [INSTALL.md](https://github.com/openssl/openssl/blob/master/INSTALL.md)), so applications should call `RAND_bytes()`.
 
 If you configure without the switches, then you will likely have vulnerable code/libraries and risk failing an audit. If the program is a remote server, then the following command will reveal if compression is active on the channel:
 
 ```bash
-echo "GET / HTTP1.0" | openssl s_client -connect <nowiki>example.com:443</nowiki>
+echo "GET / HTTP/1.0" | openssl s_client -connect example.com:443
 ```
 
-`nm` or `openssl` `s_client` will show that compression is enabled in the client. In fact, any symbol within the `OPENSSL_NO_COMP` preprocessor macro will bear witness since `-no-comp` is translated into a `CFLAGS` define.
+`nm` or `openssl` `s_client` will show that compression is enabled in the client. In fact, any symbol guarded by the `OPENSSL_NO_COMP` preprocessor macro will bear witness, since `no-comp` makes `Configure` define `OPENSSL_NO_COMP`.
 
 ```bash
 $ nm /usr/local/ssl/iphoneos/lib/libcrypto.a 2>/dev/null | egrep -i "(COMP_CTX_new|COMP_CTX_free)"
