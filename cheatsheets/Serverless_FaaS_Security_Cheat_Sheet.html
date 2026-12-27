@@ -5023,21 +5023,9 @@ However, the execution model (short-lived, event-driven functions running in man
 <li>Apply strong input validation &amp; sanitization (length, type, format).</li>
 <li>Protect against common injection attacks (SQLi, XSS, JSON injection, deserialization).</li>
 <li>Strip unnecessary fields and metadata before processing.</li>
+<li>Handle parsing errors, then check type and length before format. For HTTP triggers, return a 4xx response when the body is missing, malformed, or unexpected.</li>
+<li>Match the whole value, not a prefix. In Python, use <a href="https://docs.python.org/3/library/re.html#re.fullmatch"><code>re.fullmatch</code></a>, because <code>re.match</code> <a href="https://docs.python.org/3/library/re.html#search-vs-match">checks only at the beginning of the string</a>. Exclude line breaks explicitly: a negated class such as <code>[^@]</code> matches them. See <a href="Input_Validation_Cheat_Sheet.html#regular-expressions-regex">Regular Expressions</a> and <a href="Email_Validation_and_Verification_Cheat_Sheet.html#email-format-validation">Email Format Validation</a>.</li>
 </ul>
-<p>Example: Python input validation for Lambda</p>
-<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
-
-<span class="k">def</span><span class="w"> </span><span class="nf">lambda_handler</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="n">context</span><span class="p">):</span>
-    <span class="n">body</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">event</span><span class="p">[</span><span class="s2">"body"</span><span class="p">])</span>
-    <span class="n">email</span> <span class="o">=</span> <span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"email"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
-
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[^@]+@[^@]+\.[^@]+"</span><span class="p">,</span> <span class="n">email</span><span class="p">):</span>
-        <span class="k">return</span> <span class="p">{</span><span class="s2">"statusCode"</span><span class="p">:</span> <span class="mi">400</span><span class="p">,</span> <span class="s2">"body"</span><span class="p">:</span> <span class="s2">"Invalid email"</span><span class="p">}</span>
-
-    <span class="c1"># process safely</span>
-    <span class="k">return</span> <span class="p">{</span><span class="s2">"statusCode"</span><span class="p">:</span> <span class="mi">200</span><span class="p">,</span> <span class="s2">"body"</span><span class="p">:</span> <span class="s2">"OK"</span><span class="p">}</span>
-</code></pre></div>
 <h3 id="5-cold-start-execution-context-security">5. Cold Start &amp; Execution Context Security<a class="headerlink" href="#5-cold-start-execution-context-security" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Do not assume function runtime context is clean between invocations.</li>
@@ -5117,14 +5105,8 @@ However, the execution model (short-lived, event-driven functions running in man
 <ul>
 <li>Use centralized logging (CloudWatch, Azure Monitor, GCP Logging).</li>
 <li>Mask secrets and PII.</li>
+<li>Log an allowlist of fields, such as request ID, route, and outcome, instead of a redacted copy of the event. An <a href="https://github.com/aws/aws-lambda-go/blob/41118539f90fa1989458560031d82a16b3686722/events/apigw.go#L117-L131">API Gateway event</a> carries the request body as a string and credentials in nested headers, so masking top-level keys does not remove them. See <a href="Logging_Cheat_Sheet.html#data-to-exclude">Data to exclude</a>.</li>
 </ul>
-<p>Example: Redacting fields</p>
-<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
-
-<span class="k">def</span><span class="w"> </span><span class="nf">log_event</span><span class="p">(</span><span class="n">event</span><span class="p">):</span>
-    <span class="n">safe_event</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="p">(</span><span class="s2">"***"</span> <span class="k">if</span> <span class="s2">"password"</span> <span class="ow">in</span> <span class="n">k</span> <span class="k">else</span> <span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span><span class="n">v</span> <span class="ow">in</span> <span class="n">event</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
-    <span class="n">logging</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">safe_event</span><span class="p">)</span>
-</code></pre></div>
 <h3 id="8-supply-chain-security">8. Supply Chain Security<a class="headerlink" href="#8-supply-chain-security" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Scan dependencies (<code>npm audit</code>, <code>pip-audit</code>, <code>safety</code>).</li>
