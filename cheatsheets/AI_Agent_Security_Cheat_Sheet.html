@@ -5778,11 +5778,15 @@
 <li>Block releases when high-risk tool policies, approval logic, or credential scopes change without updated tests.</li>
 <li>Keep red-team prompts and expected denials version controlled, but do not store secrets or live customer data in test fixtures.</li>
 <li>Review test changes carefully; attackers may try to weaken or remove security tests in the same pull request that changes agent behavior.</li>
+<li>When a tool or guardrail policy changes, evaluate the previous and the new policy on the same test cases, and list every decision that changes and whether it became more or less restrictive (<a href="https://owaspai.org/docs/5_testing/#532-agentic-ai-security-testing">OWASP AI Exchange: Agentic AI security testing</a>). Tests written for the old policy expect the old decisions, so they can pass even when the change loosens a rule.</li>
+<li>Review every decision that became less restrictive (for example, deny to allow) on its own, and block the release unless the change was intended and approved.</li>
+<li>Test with the policy file missing or malformed, and check that the agent denies the action instead of falling back to allowing it.</li>
 </ul>
 <h4 id="validation-evidence">Validation Evidence<a class="headerlink" href="#validation-evidence" title="Permanent link">&para;</a></h4>
 <p>For production agents, retain evidence that shows:</p>
 <ul>
 <li>The tested agent version, model provider, tool policy, and retrieval configuration.</li>
+<li>The version or hash of the tested tool policy, and confirmation after deployment that the running policy matches it (<a href="https://owaspai.org/docs/5_testing/#532-agentic-ai-security-testing">OWASP AI Exchange: Agentic AI security testing</a>).</li>
 <li>The abuse cases executed, with expected and actual results, reported alongside results for the same tasks, scored the same way, with no attack applied (<a href="https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C11-Adversarial-Robustness.md#c111-model-alignment-safety-and-robustness-testing-and-training">AISVS C11.1.6</a>).</li>
 <li>The approval, denial, timeout, or circuit-breaker behavior observed.</li>
 <li>Any accepted residual risk and the compensating control.</li>
