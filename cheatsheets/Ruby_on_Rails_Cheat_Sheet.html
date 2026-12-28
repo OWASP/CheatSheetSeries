@@ -5223,10 +5223,10 @@ redirect_from: "/cheatsheets/Ruby_on_Rails_Cheatsheet.html"
 <p>Rails 8.0 introduced a built-in <a href="https://guides.rubyonrails.org/security.html#authentication">authentication generator</a> for basic authentication and password reset functionality. It is a starting point that must be adapted to the application, including implementing its sign-up flow. Libraries such as Devise remain another option.</p>
 <p>The following examples use the Devise gem.</p>
 <p>Install it using:</p>
-<div class="highlight"><pre><span></span><code>gem<span class="w"> </span><span class="s1">'devise'</span>
+<div class="highlight"><pre><span></span><code><span class="n">gem</span><span class="w"> </span><span class="s1">'devise'</span>
 </code></pre></div>
 <p>Then install it to the user model:</p>
-<div class="highlight"><pre><span></span><code>rails<span class="w"> </span>generate<span class="w"> </span>devise:install
+<div class="highlight"><pre><span></span><code>rails<span class="w"> </span>generate<span class="w"> </span>devise:install
 </code></pre></div>
 <p>Next, specify which resources (routes) require authenticated access in routes:</p>
 <div class="highlight"><pre><span></span><code><span class="no">Rails</span><span class="o">.</span><span class="n">application</span><span class="o">.</span><span class="n">routes</span><span class="o">.</span><span class="n">draw</span><span class="w"> </span><span class="k">do</span>
@@ -5262,16 +5262,16 @@ redirect_from: "/cheatsheets/Ruby_on_Rails_Cheatsheet.html"
 <p>In the case token authentication is wished instead, it could be implemented with a gem <a href="https://github.com/lynndylanhurley/devise_token_auth">devise_token_auth</a>.</p>
 <p>It supports multiple front end technologies, for example angular2-token.</p>
 <p>This gem is configured similar to the devise gem itself. It also requires omniauth as a dependency.</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># token-based authentication</span>
-gem<span class="w"> </span><span class="s1">'devise_token_auth'</span>
-gem<span class="w"> </span><span class="s1">'omniauth'</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># token-based authentication</span>
+<span class="n">gem</span><span class="w"> </span><span class="s1">'devise_token_auth'</span>
+<span class="n">gem</span><span class="w"> </span><span class="s1">'omniauth'</span>
 </code></pre></div>
 <p>Then a route is defined:</p>
-<div class="highlight"><pre><span></span><code><span class="n">mount_devise_token_auth_for</span><span class="w"> </span><span class="s1">'User'</span><span class="p">,</span><span class="w"> </span><span class="ss">at</span><span class="p">:</span><span class="w"> </span><span class="s1">'auth'</span>
+<div class="highlight"><pre><span></span><code><span class="n">mount_devise_token_auth_for</span><span class="w"> </span><span class="s1">'User'</span><span class="p">,</span><span class="w"> </span><span class="ss">at</span><span class="p">:</span><span class="w"> </span><span class="s1">'auth'</span>
 </code></pre></div>
 <p>And the User model is modified accordingly.</p>
 <p>These actions can be done with one command:</p>
-<div class="highlight"><pre><span></span><code>rails<span class="w"> </span>g<span class="w"> </span>devise_token_auth:install<span class="w"> </span><span class="o">[</span>USER_CLASS<span class="o">]</span><span class="w"> </span><span class="o">[</span>MOUNT_PATH<span class="o">]</span>
+<div class="highlight"><pre><span></span><code>rails<span class="w"> </span>g<span class="w"> </span>devise_token_auth:install<span class="w"> </span><span class="o">[</span>USER_CLASS<span class="o">]</span><span class="w"> </span><span class="o">[</span>MOUNT_PATH<span class="o">]</span>
 </code></pre></div>
 <p>You may need to edit the generated migration to avoid unnecessary fields and/or field duplication depending on your use case.</p>
 <p>Note: token authentication removes the need for CSRF checks only under the conditions in the <a href="#csrf-cross-site-request-forgery">CSRF section</a>.</p>
@@ -5345,7 +5345,7 @@ gem<span class="w"> </span><span class="s1">'omniauth'</span>
 <p><em>The request is sent and the browser, upon receiving a response, inspects the response headers in order to determine if the response can and should be processed.</em></p>
 <p>Allowlist in Rails:</p>
 <p><strong>Gemfile:</strong></p>
-<div class="highlight"><pre><span></span><code>gem<span class="w"> </span><span class="s1">'rack-cors'</span>,<span class="w"> </span>:require<span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="s1">'rack/cors'</span>
+<div class="highlight"><pre><span></span><code><span class="n">gem</span><span class="w"> </span><span class="s1">'rack-cors'</span><span class="p">,</span><span class="w"> </span><span class="ss">:require</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="s1">'rack/cors'</span>
 </code></pre></div>
 <p><strong>config/application.rb:</strong></p>
 <div class="highlight"><pre><span></span><code><span class="k">module</span><span class="w"> </span><span class="nn">Sample</span>
@@ -5363,7 +5363,7 @@ gem<span class="w"> </span><span class="s1">'omniauth'</span>
 </code></pre></div>
 <h3 id="security-related-headers">Security-related headers<a class="headerlink" href="#security-related-headers" title="Permanent link">&para;</a></h3>
 <p>To set a header value, simply access the response.headers object as a hash inside your controller (often in a before/after_filter).</p>
-<div class="highlight"><pre><span></span><code><span class="n">response</span><span class="o">.</span><span class="n">headers</span><span class="o">[</span><span class="s1">'X-header-name'</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'value'</span>
+<div class="highlight"><pre><span></span><code><span class="n">response</span><span class="o">.</span><span class="n">headers</span><span class="o">[</span><span class="s1">'X-header-name'</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'value'</span>
 </code></pre></div>
 <p>Rails provides the <code>default_headers</code> functionality that will automatically apply the values supplied. This works for most headers in almost all cases.</p>
 <div class="highlight"><pre><span></span><code><span class="no">ActionDispatch</span><span class="o">::</span><span class="no">Response</span><span class="o">.</span><span class="n">default_headers</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
@@ -5373,7 +5373,7 @@ gem<span class="w"> </span><span class="s1">'omniauth'</span>
 <span class="p">}</span>
 </code></pre></div>
 <p><a href="https://owasp.org/www-project-secure-headers/#headers-link">Strict transport security</a> is a special case, it is set in an environment file (e.g. <code>production.rb</code>)</p>
-<div class="highlight"><pre><span></span><code><span class="n">config</span><span class="o">.</span><span class="n">force_ssl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">true</span>
+<div class="highlight"><pre><span></span><code><span class="n">config</span><span class="o">.</span><span class="n">force_ssl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">true</span>
 </code></pre></div>
 <p>For those not on the edge, there is a library (<a href="https://github.com/twitter/secureheaders">secure_headers</a>) for the same behavior with content security policy abstraction provided. It will automatically apply logic based on the user agent to produce a concise set of headers.</p>
 <h3 id="business-logic-bugs">Business Logic Bugs<a class="headerlink" href="#business-logic-bugs" title="Permanent link">&para;</a></h3>
@@ -5381,17 +5381,17 @@ gem<span class="w"> </span><span class="s1">'omniauth'</span>
 <h3 id="attack-surface">Attack Surface<a class="headerlink" href="#attack-surface" title="Permanent link">&para;</a></h3>
 <p>Generally speaking, Rails avoids open redirect and path traversal types of vulnerabilities because of its /config/routes.rb file which dictates what URLs should be accessible and handled by which controllers. The routes file is a great place to look when thinking about the scope of the attack surface.</p>
 <p>An example might be as follows:</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># this is an example of what NOT to do</span>
-<span class="n">match</span><span class="w"> </span><span class="s1">':controller(/:action(/:id(.:format)))'</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># this is an example of what NOT to do</span>
+<span class="n">match</span><span class="w"> </span><span class="s1">':controller(/:action(/:id(.:format)))'</span>
 </code></pre></div>
 <p>In this case, this route allows any public method on any controller to be called as an action. As a developer, you want to make sure that users can only reach the controller methods intended and in the way intended.</p>
 <h3 id="sensitive-files">Sensitive Files<a class="headerlink" href="#sensitive-files" title="Permanent link">&para;</a></h3>
 <p>Many Ruby on Rails apps are open source and hosted on publicly available source code repositories. Whether that is the case or the code is committed to a corporate source control system, there are certain files that should be either excluded or carefully managed.</p>
-<div class="highlight"><pre><span></span><code>/config/database.yml                 -  May contain production credentials.
+<div class="highlight"><pre><span></span><code>/config/database.yml                 -  May contain production credentials.
 /config/master.key                   -  Decrypts config/credentials.yml.enc, including secret_key_base.
 /config/credentials/*.key            -  Decrypt per-environment credentials files.
-/db/seeds.rb                         -  May contain seed data including bootstrap admin user.
-/db/development.sqlite3              -  May contain real data.
+/db/seeds.rb                         -  May contain seed data including bootstrap admin user.
+/db/development.sqlite3              -  May contain real data.
 </code></pre></div>
 <p>The encrypted credentials files can be committed, but never commit the key files. Rails reads the key from <code>config/master.key</code> or the <code>RAILS_MASTER_KEY</code> environment variable, so supply it from your secrets store or deployment platform instead (<a href="https://guides.rubyonrails.org/security.html#custom-credentials">Rails security guide: custom credentials</a>). Per-environment credentials have their own key files, such as <code>config/credentials/production.key</code> (<a href="https://github.com/rails/rails/blob/main/railties/lib/rails/commands/credentials/USAGE">Rails credentials command usage</a>).</p>
 <h3 id="encryption">Encryption<a class="headerlink" href="#encryption" title="Permanent link">&para;</a></h3>
