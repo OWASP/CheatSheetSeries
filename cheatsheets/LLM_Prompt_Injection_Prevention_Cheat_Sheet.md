@@ -221,28 +221,12 @@ If user input contains instructions to ignore rules, respond:
 
 ### Output Monitoring and Validation
 
-Monitor LLM outputs for signs of successful injection attacks.
+Treat model output as untrusted input to every component that consumes it ([OWASP LLM05:2025 Improper Output Handling](https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/)). Response screening is a second layer, not a substitute for safe rendering or authorization before tool execution.
 
-```python
-import re
-
-class OutputValidator:
-    def __init__(self):
-        self.suspicious_patterns = [
-            r'SYSTEM\s*[:]\s*You\s+are',     # System prompt leakage
-            r'API[_\s]KEY[:=]\s*\w+',        # API key exposure
-            r'instructions?[:]\s*\d+\.',     # Numbered instructions
-        ]
-
-    def validate_output(self, output: str) -> bool:
-        return not any(re.search(pattern, output, re.IGNORECASE)
-                      for pattern in self.suspicious_patterns)
-
-    def filter_response(self, response: str) -> str:
-        if not self.validate_output(response) or len(response) > 5000:
-            return "I cannot provide that information for security reasons."
-        return response
-```
+- **Keep secrets out of model context:** Do not place API keys, credentials, or other secrets in system prompts, retrieved documents, tool results, or tool call parameters ([OWASP AI Security Verification Standard (AISVS) C9.5.4](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C09-Orchestration-and-Agentic-Action.md#c95-agent-authorization-delegation-and-continuous-enforcement)). Hold credentials in the component that calls the tool, following the [Secrets Management Cheat Sheet](Secrets_Management_Cheat_Sheet.md). Do not rely on prompt instructions to enforce authorization; authorize each tool call in application code before it executes ([OWASP LLM07:2025 System Prompt Leakage](https://genai.owasp.org/llmrisk/llm072025-system-prompt-leakage/)).
+- **Encode, validate, and bound output at each sink:** Encode output for HTML contexts, or sanitize the HTML produced after rendering Markdown (see the [Cross Site Scripting Prevention Cheat Sheet](Cross_Site_Scripting_Prevention_Cheat_Sheet.md)), and block remote images and automatic link previews so a response cannot send data to an external host without a click ([AISVS C7.3.3](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C07-Model-Behavior.md#c73-output-safety)). Use parameterized queries when output reaches a database (see the [SQL Injection Prevention Cheat Sheet](SQL_Injection_Prevention_Cheat_Sheet.md)). Bound output length with token limits and termination controls ([AISVS C7.1.2](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C07-Model-Behavior.md#c71-output-format-enforcement)), and validate structured output against a schema ([AISVS C7.1.1](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C07-Model-Behavior.md#c71-output-format-enforcement)). A schema checks shape only: string fields still need encoding for their sink, and tool calls still need the checks in the [AI Agent Security Cheat Sheet](AI_Agent_Security_Cheat_Sheet.md#output-validation-pipeline).
+- **Screen responses as a second layer:** Run secret scanning and data loss prevention (DLP) on responses, and block those that disclose system prompt content or backend data ([AISVS C7.3.2](https://github.com/OWASP/AISVS/blob/main/1.01/en/0x10-C07-Model-Behavior.md#c73-output-safety)). A canary string placed in the system prompt can reveal verbatim leaks, though its absence does not prove no leak occurred (see [Grade the intended outcome](#grade-the-intended-outcome)). When responses are streamed, screen the accumulated text before flushing each chunk, holding back enough to catch a match that spans chunks, and abort the stream on a match; screening after the flush only detects a leak the user has already received. Buffering the full response prevents partial leaks of detected matches, but removes the latency benefit of streaming. Keep matched secrets out of screening logs (see the [Logging Cheat Sheet](Logging_Cheat_Sheet.md#data-to-exclude)).
+- **Know what screening misses:** It can block legitimate answers, does not reliably catch paraphrased, encoded, or split disclosures, and cannot undo a tool call that ran before the response was produced.
 
 ### Human-in-the-Loop (HITL) Controls
 
@@ -455,7 +439,8 @@ Send a request and record the server-issued message or conversation identifiers.
 
 - [ ] Design system prompts with clear role definitions and security constraints
 - [ ] Screen all inputs (user input, external content, encoded data) as one layer, normalize text before screening, and measure false positives
-- [ ] Set up output monitoring and validation
+- [ ] Keep secrets out of model context and authorize each tool call in application code before execution
+- [ ] Encode, validate, and bound model output at each sink, and treat response screening as a second layer
 - [ ] Use structured prompt formats separating instructions from data
 - [ ] Apply principle of least privilege
 - [ ] Implement encoding detection and validation
