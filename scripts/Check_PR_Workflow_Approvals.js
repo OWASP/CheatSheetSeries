@@ -13,12 +13,16 @@ function matchingApprovalRuns(pr, runs) {
   }
   return runs.filter((run) => {
     const references = run.pull_requests || [];
+    // GitHub can create runs after closure. Without a PR number, only
+    // accept late runs on the final head to avoid unrelated branch reuse.
+    const matchesPR = references.length
+      ? references.some((item) => item.number === pr.number)
+      : !pr.closed_at || run.created_at <= pr.closed_at || (pr.head.sha && run.head_sha === pr.head.sha);
     return run.event === "pull_request"
       && run.head_repository?.full_name?.toLowerCase() === pr.head.repo.full_name.toLowerCase()
       && run.head_branch === pr.head.ref
       && run.created_at >= pr.created_at
-      && (!pr.closed_at || run.created_at <= pr.closed_at)
-      && (!references.length || references.some((item) => item.number === pr.number))
+      && matchesPR
       // GitHub reports approval holds as completed/action_required, with no jobs.
       && (run.conclusion === "action_required" || run.status === "action_required");
   }).sort((a, b) => a.id - b.id);
