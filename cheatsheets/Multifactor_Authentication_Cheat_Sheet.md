@@ -154,6 +154,12 @@ Some suggestions of possible methods include:
 - Requiring the user contact the support team and having a rigorous process in place to verify their identity.
 - Requiring another trusted user to vouch for them.
 
+#### Saved Recovery Codes
+
+Generate each [saved recovery code](https://pages.nist.gov/800-63-4/sp800-63b/events/#savedrecovery) with at least 64 bits from an approved random bit generator. Ask users to keep their codes in a safe place offline. On the server, [salt and hash each code using a password hashing scheme](https://pages.nist.gov/800-63-4/sp800-63b/authenticators/#passwordver) and [limit failed attempts per account](https://pages.nist.gov/800-63-4/sp800-63b/authenticators/#throttle). Invalidate each code after use and issue a replacement. Notify the user whenever you issue a replacement.
+
+For accounts with a maximum Authenticator Assurance Level of 2 (AAL2), [one recovery option in NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b/events/#recovery-at-aal2) requires two codes obtained by different methods. For example, pair a code saved at enrollment with an [issued recovery code](https://pages.nist.gov/800-63-4/sp800-63b/events/#issuedrecovery) sent to a verified recovery address. Two codes from the same printed list count as one method.
+
 ### Changing MFA Factors
 
 Users may need to update their authentication factors, such as changing a phone number, migrating to a new authenticator app, or replacing a lost hardware token. Because attackers can exploit this process to take over accounts, it must be strictly secured.
