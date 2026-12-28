@@ -2893,6 +2893,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Resetting MFA">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#saved-recovery-codes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Saved Recovery Codes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -5932,6 +5949,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Resetting MFA">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#saved-recovery-codes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Saved Recovery Codes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -7040,6 +7074,9 @@
 <li>Requiring the user contact the support team and having a rigorous process in place to verify their identity.</li>
 <li>Requiring another trusted user to vouch for them.</li>
 </ul>
+<h4 id="saved-recovery-codes">Saved Recovery Codes<a class="headerlink" href="#saved-recovery-codes" title="Permanent link">&para;</a></h4>
+<p>Generate each <a href="https://pages.nist.gov/800-63-4/sp800-63b/events/#savedrecovery">saved recovery code</a> with at least 64 bits from an approved random bit generator. Ask users to keep their codes in a safe place offline. On the server, <a href="https://pages.nist.gov/800-63-4/sp800-63b/authenticators/#passwordver">salt and hash each code using a password hashing scheme</a> and <a href="https://pages.nist.gov/800-63-4/sp800-63b/authenticators/#throttle">limit failed attempts per account</a>. Invalidate each code after use and issue a replacement. Notify the user whenever you issue a replacement.</p>
+<p>For accounts with a maximum Authenticator Assurance Level of 2 (AAL2), <a href="https://pages.nist.gov/800-63-4/sp800-63b/events/#recovery-at-aal2">one recovery option in NIST SP 800-63B-4</a> requires two codes obtained by different methods. For example, pair a code saved at enrollment with an <a href="https://pages.nist.gov/800-63-4/sp800-63b/events/#issuedrecovery">issued recovery code</a> sent to a verified recovery address. Two codes from the same printed list count as one method.</p>
 <h3 id="changing-mfa-factors">Changing MFA Factors<a class="headerlink" href="#changing-mfa-factors" title="Permanent link">&para;</a></h3>
 <p>Users may need to update their authentication factors, such as changing a phone number, migrating to a new authenticator app, or replacing a lost hardware token. Because attackers can exploit this process to take over accounts, it must be strictly secured.</p>
 <p>Best practices include:</p>
