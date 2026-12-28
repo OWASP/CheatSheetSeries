@@ -5033,6 +5033,7 @@ For guidance on non-relational systems (e.g., MongoDB, Redis, Cassandra, DynamoD
 <li>Make sure the account can only connect from allowed hosts. This would often be <code>localhost</code> or the address of the application server.</li>
 <li>The account should only access the specific databases it needs. Development, UAT and Production environments should all use separate databases and accounts.</li>
 <li>Only grant the required permissions on the databases. Most applications would only need <code>SELECT</code>, <code>UPDATE</code> and <code>DELETE</code> permissions. The account should not be the owner of the database as this can lead to privilege escalation vulnerabilities.</li>
+<li>For read-only access, such as reporting tools or AI agents that run SQL, use a separate account that only has <code>SELECT</code> on the tables it needs. The read-only setting of a session or transaction (<a href="https://www.postgresql.org/docs/current/sql-set-transaction.html">PostgreSQL</a>, <a href="https://dev.mysql.com/doc/refman/8.4/en/set-transaction.html">MySQL</a>) is useful against mistakes, but it does not replace these permissions, because an account that can write can change it on the same connection.</li>
 <li>Avoid using database links or linked servers. Where they are required, use an account that has been granted access to only the minimum databases, tables, and system privileges required.</li>
 </ul>
 <p>Most security-critical applications, apply permissions at more granular levels, including:</p>
