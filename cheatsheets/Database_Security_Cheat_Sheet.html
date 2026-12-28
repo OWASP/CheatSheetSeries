@@ -5016,7 +5016,7 @@ For guidance on non-relational systems (e.g., MongoDB, Redis, Cassandra, DynamoD
 <li>Removing user accounts when an application is decommissioned.</li>
 <li>Changing the passwords when staff leave, or there is reason to believe that they may have been compromised.</li>
 </ul>
-<p>For Microsoft SQL Server, consider the use of <a href="https://learn.microsoft.com/en-us/dotnet/framework/data/adonet/sql/authentication-in-sql-server">Windows or Integrated-Authentication</a>, which uses existing Windows accounts rather than SQL Server accounts. This also removes the requirement to store credentials in the application, as it will connect using the credentials of the Windows user it is running under. The <a href="https://dev.mysql.com/doc/connector-net/en/connector-net-programming-authentication-windows-native.html">Windows Native Authentication Plugins</a> provides similar functionality for MySQL.</p>
+<p>For Microsoft SQL Server, use <a href="https://learn.microsoft.com/en-us/dotnet/framework/data/adonet/sql/authentication-in-sql-server">Windows authentication</a> when possible so the application can connect with its Windows account without storing a database password. MySQL Enterprise Edition for Windows offers similar support through its <a href="https://dev.mysql.com/doc/refman/8.4/en/windows-pluggable-authentication.html">Windows authentication plugin</a>.</p>
 <h3 id="storing-database-credentials-securely">Storing Database Credentials Securely<a class="headerlink" href="#storing-database-credentials-securely" title="Permanent link">&para;</a></h3>
 <p>Database credentials should never be stored in the application source code, especially if they are unencrypted. Instead, they should be stored in a configuration file that:</p>
 <ul>
