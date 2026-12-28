@@ -96,18 +96,9 @@ Setting up framing protection efficiently blocks the ability to embed your appli
 
 Sec-Fetch-Dest header provides us with a piece of information about what is the end goal of the request. This header is included automatically by the browser and is one of the headers within the Fetch Metadata standard.
 
-With Sec-Fetch-Dest you can build effective own resource isolation policies, for example:
+With `Sec-Fetch-Dest`, the server can reject requests that would embed a page. Reject [every value that embedding elements send](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-Fetch-Dest#directives): `iframe`, `frame`, `object`, and `embed`. Checking only `iframe` is not enough, because an attacker can load the same page with `<object>` or `<embed>`.
 
-```javascript
-app.get('/', (req, res) => {
-    if (req.get('Sec-Fetch-Dest') === 'iframe') {
-        return res.sendStatus(403);
-    }
-    res.send({
-        message: 'Hello!'
-    });
-});
-```
+Prefer `frame-ancestors`, which [covers all four elements](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors), and use this check as an additional layer. [Add `Sec-Fetch-Dest` to the `Vary` response header](https://xsleaks.dev/docs/defenses/isolation-policies/framing-isolation/), so that a cache does not reuse a response for a different destination.
 
 ![XS Leaks Sec-Fetch-Dest](../assets/XS_Leaks_Sec_Fetch_Dest.png)
 
