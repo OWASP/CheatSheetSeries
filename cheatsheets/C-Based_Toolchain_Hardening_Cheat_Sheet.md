@@ -38,13 +38,13 @@ Debug builds are where developers spend most of their time when vetting problems
 
 Self-debugging code reduces your time during troubleshooting and debugging. Reducing time under the debugger means you have more time for development and feature requests. If code is checked in without debug instrumentation, it should be fixed by adding instrumentation or rejected.
 
-For GCC and Clang, optimization and debug symbol generation are controlled separately through `-O` and `-g`. Use `-Og -g` (or `-O0 -g3` when you need macro definitions and zero optimization) in debug `CFLAGS` and `CXXFLAGS`:
+For GCC and Clang, optimization and debug symbol generation are controlled separately through `-O` and `-g`. Use `-Og -g` (or `-O0 -g` when zero optimization is required) in debug `CFLAGS` and `CXXFLAGS`:
 
 ```text
 -Og -g
 ```
 
-`-O0` disables optimization completely, whereas `-Og` applies optimizations that do not interfere with debugging while preserving compiler dataflow warnings that `-O0` misses. `-g` emits standard debug symbols (use `-g3` to include preprocessor `#define` macros), and `-ggdb` adds GDB-specific extensions in the most expressive format available for GDB rather than acting as a general debug-level switch.
+`-O0` disables optimization completely, whereas `-Og` applies optimizations that do not interfere with debugging while preserving compiler dataflow warnings that `-O0` misses. `-g` emits standard debug symbols; to include preprocessor `#define` macros, use `-g3` on GCC or `-fdebug-macro` on Clang (where macro debug information is disabled by default). `-ggdb` adds GDB-specific extensions in the most expressive format available for GDB rather than acting as a general debug-level switch.
 
 For x86 builds, choose speculative-execution mitigations for the target CPU and operating system. [GCC's `-mindirect-branch=thunk`](https://gcc.gnu.org/onlinedocs/gcc/x86-Options.html) replaces indirect calls and jumps with call-and-return thunks; `-mfunction-return=thunk` transforms function returns. [Retpoline mitigates specific Spectre variant 2 attack paths](https://www.kernel.org/doc/html/latest/admin-guide/hw-vuln/spectre.html), not speculative-execution vulnerabilities in general. Follow current platform guidance rather than assuming these flags protect against every Spectre variant or Meltdown.
 
@@ -128,15 +128,15 @@ For Ubuntu, DMalloc is available from the package manager and can be installed w
 
 In addition, project level integration is an opportunity to harden third party libraries you chose to include. Because you chose to include them, you and your users are responsible for them. If you or your users endure a `SP800-53` audit, third party libraries will be in scope because the supply chain is included (specifically, item SA-12, Supply Chain Protection). The audits are not limited to those in the US Federal arena - financial institutions perform reviews, too. A perfect example of violating this guidance is [CVE-2012-1525](https://nvd.nist.gov/vuln/detail/CVE-2012-1525), which was due to [Adobe's inclusion of a defective Sablotron library](https://www.agarri.fr/blog/index.html).
 
-Another example is including OpenSSL. You know (1) [SSLv2 is insecure](https://www.schneier.com/academic/paperfiles/paper-ssl-revised.pdf), (2) [SSLv3 is insecure](https://blog.qualys.com/ssllabs/2014/10/15/ssl-3-is-dead-killed-by-the-poodle-attack), and (3) [compression is insecure](https://arstechnica.com/security/2012/09/crime-hijacks-https-sessions/) (among others). Current OpenSSL releases no longer include SSLv2, and the `no-ssl3` option is deprecated and does nothing. In addition, suppose you only allow static linking and do not need TLS 1.0 or 1.1. Given the knowledge and specifications, you would configure the OpenSSL library as follows:
+Another example is including OpenSSL. You know (1) [SSLv2 is insecure](https://www.schneier.com/academic/paperfiles/paper-ssl-revised.pdf), (2) [SSLv3 is insecure](https://blog.qualys.com/ssllabs/2014/10/15/ssl-3-is-dead-killed-by-the-poodle-attack), and (3) [compression is insecure](https://arstechnica.com/security/2012/09/crime-hijacks-https-sessions/) (among others). Current OpenSSL releases no longer include SSLv2. In [OpenSSL 3.5](https://github.com/openssl/openssl/blob/openssl-3.5.7/INSTALL.md), `no-ssl` is synonymous with `no-ssl3` and disables SSLv3 version negotiation only (individual protocol methods remain available for explicit selection); in [OpenSSL 4.0](https://github.com/openssl/openssl/blob/openssl-4.0.3/INSTALL.md), `no-ssl` and `no-ssl3` are deprecated and do nothing. In addition, suppose you only allow static linking and do not need TLS 1.0 or 1.1. Given the knowledge and specifications, you would configure the OpenSSL library as follows:
 
 ```bash
 ./Configure darwin64-x86_64-cc no-comp no-shared no-dso no-tls1 no-tls1_1 --openssldir=…
 ```
 
-Configure options take the form `no-<feature>` without a leading dash; arguments that start with `-` are passed to the compiler instead. See the build options in OpenSSL's [INSTALL.md](https://github.com/openssl/openssl/blob/master/INSTALL.md) for the current list.
+Feature-disabling Configure options take the form `no-<feature>` without a leading dash. Other Configure options, such as `--openssldir`, use their documented prefixes. See the build options in OpenSSL's [INSTALL.md](https://github.com/openssl/openssl/blob/master/INSTALL.md) for the current list.
 
-_Note Well_: do not load a hardware RNG engine such as RDRAND. The ENGINE API was deprecated in OpenSSL 3.0 and [removed in OpenSSL 4.0](https://openssl-library.org/post/2025-12-18-remove-engines/). By default, OpenSSL seeds its random number generator from a trusted operating system entropy source (see `--with-rand-seed` in [INSTALL.md](https://github.com/openssl/openssl/blob/master/INSTALL.md)), so applications should call `RAND_bytes()`.
+_Note Well_: do not load a hardware RNG engine such as RDRAND. The ENGINE API was deprecated in OpenSSL 3.0 and [removed in OpenSSL 4.0](https://openssl-library.org/post/2025-12-18-remove-engines/). By default, OpenSSL seeds its random number generator from a trusted operating system entropy source (see `--with-rand-seed` in [INSTALL.md](https://github.com/openssl/openssl/blob/master/INSTALL.md)), so applications should call [`RAND_bytes()`](https://docs.openssl.org/3.5/man3/RAND_bytes/) and verify that it returns `1` before using the generated bytes (treating any other return value as a failure, and optionally calling `ERR_get_error()` to retrieve the error code).
 
 If you configure without the switches, then you will likely have vulnerable code/libraries and risk failing an audit. If the program is a remote server, then the following command will reveal if compression is active on the channel:
 
