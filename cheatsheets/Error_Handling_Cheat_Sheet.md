@@ -8,7 +8,7 @@ This cheat sheet explains what callers should see when a request fails, what bel
 
 ## Decide What Callers See
 
-Separate failures the caller can fix from failures only you can fix. Use a [4xx status code](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5) for the first and a [5xx status code](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6) for the second.
+Use a [4xx status code](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5) when the client appears to have made an error. Use a [5xx status code](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6) when the server encounters an error or cannot fulfill an apparently valid request.
 
 |  | Validation error | Unexpected server failure |
 |---|---|---|
@@ -68,8 +68,8 @@ Monitor 5xx responses and investigate increases. They can indicate a fault, or s
 Run these checks in a test environment that uses the production error settings. They build on the [OWASP testing guidance for improper error handling](https://wstg.owasp.org/v4.2/4-Web_Application_Security_Testing/08-Testing_for_Error_Handling/01-Testing_For_Improper_Error_Handling/).
 
 - [ ] Request missing and forbidden paths, and send malformed HTTP requests. No response reveals server versions or default error pages.
-- [ ] Send wrong types, broken JSON or XML, oversized values, and special characters to each input. Responses are 4xx and contain no parser or exception text.
-- [ ] Make a dependency fail, such as the database. The response is a generic 5xx, and no partial change or unauthorized action succeeds.
+- [ ] Send malformed JSON or XML and values that violate the field's documented rules. Expect a 4xx response without parser or exception details. Verify that [valid input](Input_Validation_Cheat_Sheet.md#allowlist-vs-denylist), such as a name containing an apostrophe, still succeeds.
+- [ ] Simulate a dependency failure. If the request cannot be fulfilled, expect a generic 5xx response. If the application [uses a fallback](https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x25-V16-Security-Logging-and-Error-Handling.md#v165-error-handling), verify that it preserves authorization and data integrity. In either case, check for unauthorized actions and partial updates.
 - [ ] Throw a test exception from a route, middleware, and a background task. Each one is logged, and the HTTP responses are generic.
 - [ ] Check the status, headers, and body of every error. No error is hidden in a 200 response or a redirect.
 - [ ] Use the reference from a 5xx response to find its log entry. The entry has the stack trace and no passwords or tokens.
