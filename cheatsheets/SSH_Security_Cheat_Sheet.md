@@ -10,8 +10,8 @@ Before you change anything on a server:
 
 - Debian's default `sshd_config` starts with an `Include` line for `/etc/ssh/sshd_config.d/*.conf`. OpenSSH uses the first value it reads for most settings. Check the effective configuration with `sudo sshd -T`.
 - Put `Match` blocks at the end of `sshd_config` because each block scopes the directives that follow it up to the next `Match` or the end of the file, and a misplaced directive can pass `sshd -t` if it is allowed in the block. [Server Match rules](https://man.openbsd.org/sshd_config#Match).
-- Test the server configuration with `sudo sshd -t` and keep an existing session open when you reload `sshd`, so a mistake does not lock you out. Use `sshd -T -C` with connection parameters to check the server's effective settings, and `ssh -G -F` with a configuration file and hostname to check the client's. [Server test modes](https://man.openbsd.org/sshd), [client configuration check](https://man.openbsd.org/ssh#G).
-- After reloading, run `ssh -S none -v user@host` and confirm the intended key works before closing the existing session. [`-S none`](https://man.openbsd.org/ssh#S) disables connection sharing so the client repeats key exchange, host verification and authentication. Test each [`ProxyJump` host](https://man.openbsd.org/ssh_config#ProxyJump) separately.
+- Test the server configuration with `sudo sshd -t` and keep a second session open when you reload `sshd`, so a mistake does not lock you out. Use `sshd -T -C` with connection parameters to check the server's effective settings, and `ssh -G -F` with a configuration file and hostname to check the client's. [Server test modes](https://man.openbsd.org/sshd), [client configuration check](https://man.openbsd.org/ssh#G).
+- After reloading, run `ssh -S none -v user@host` and confirm the intended key works before closing the existing session. [`-S none`](https://man.openbsd.org/ssh#S) disables connection sharing for a fresh login. Test each [`ProxyJump` host](https://man.openbsd.org/ssh_config#ProxyJump) separately.
 
 ## Key Exchange
 
@@ -24,15 +24,15 @@ Post-quantum key exchange protects against later decryption of recorded traffic.
 - Use `mlkem768x25519-sha256`. It combines ML-KEM-768 (Module-Lattice-Based Key-Encapsulation Mechanism) with X25519 to protect the session secret even if an attacker breaks X25519. OpenSSH added it in 9.9 and made it the preferred default in 10.0. [RFC 10042 (Informational), Section 2.3.3](https://www.rfc-editor.org/rfc/rfc10042.html#section-2.3.3), [OpenSSH 9.9 release notes](https://www.openssh.org/txt/release-9.9), [OpenSSH 10.0 release notes](https://www.openssh.org/txt/release-10.0).
 - Use `mlkem1024nistp384-sha384` only where policy requires P-384 (a standard elliptic curve) and both peers support it. Check support with `ssh -Q kex`. OpenSSH 10.6p2 lacks support for this method.
 - Set `KexAlgorithms` explicitly. OpenSSH's default list still includes classical-only methods such as `curve25519-sha256` and `ecdh-sha2-nistp256`, so the defaults do not fail closed.
-- Where post-quantum confidentiality is required, offer only approved hybrids. If policy requires ML-KEM, offer only the two ML-KEM methods above. If the other end cannot negotiate one, the connection fails. Upgrade or reconfigure that endpoint instead of falling back.
+- Where post-quantum confidentiality is required, offer only [approved hybrids](https://www.openssh.org/pq.html). If policy requires ML-KEM, offer only the [two ML-KEM methods](https://www.rfc-editor.org/rfc/rfc10042.html#section-2.3) above. If the other end cannot negotiate one, [the connection fails](https://www.rfc-editor.org/rfc/rfc4253.html#section-7.1). Upgrade or reconfigure that endpoint instead of falling back.
 
 ### Exceptions
 
-- If policy permits, allow the [`sntrup761x25519-sha512` hybrid](https://www.rfc-editor.org/rfc/rfc9941.html#section-3) for an older host that lacks ML-KEM. Name an owner and set an expiry date for the exception. Some older peers require the alias `sntrup761x25519-sha512@openssh.com`.
+- If policy permits, allow the [`sntrup761x25519-sha512` hybrid](https://www.rfc-editor.org/rfc/rfc9941.html#section-3) for an older host that lacks ML-KEM. Give the exception an [owner and expiry date](Post_Quantum_Cryptography_Cheat_Sheet.md#stage-5-roll-out-and-retire-temporary-exceptions). Some older peers require the alias `sntrup761x25519-sha512@openssh.com`.
 - Where post-quantum confidentiality is optional, allow classical `ecdh-sha2-nistp384` only as a per-host exception with a named owner and an expiry date.
-- Scope each exception to the affected host in the client configuration. Upgrade the server before the exception expires.
+- Scope each exception to [the affected host](https://man.openbsd.org/ssh_config#Host) in the client configuration. [Upgrade the server](https://www.openssh.org/pq.html) before the exception expires.
 - A server cannot make the same exception for only some clients: `sshd_config` does not allow `KexAlgorithms` inside a `Match` block, so offering a classical method on the server offers it to every client.
-- Recorded traffic from sessions using classical-only key exchange remains exposed to future quantum decryption.
+- Recorded traffic from sessions using classical-only key exchange may be vulnerable to [future quantum decryption](https://www.openssh.org/pq.html).
 
 ### Do not use
 
@@ -64,7 +64,7 @@ KexAlgorithms mlkem768x25519-sha256
 - List what your build supports: `ssh -Q kex`
 - Show a server's effective setting: `sudo sshd -T | grep -i kexalgorithms`
 - Show what a client will offer for a host: `ssh -G example.com | grep -i kexalgorithms`
-- Check what a real connection negotiated: `ssh -S none -v user@host` and read the `kex: algorithm:` line.
+- Check the negotiated key exchange algorithm in the verbose output of `ssh -S none -v user@host`.
 - Keep the warning about non-post-quantum key exchange enabled on OpenSSH 10.1 and later. Silence it only per host, with `WarnWeakCrypto no-pq-kex`. [OpenSSH 10.1 release notes](https://www.openssh.org/txt/release-10.1), [OpenSSH post-quantum guidance](https://www.openssh.org/pq.html).
 
 ## Authentication: User Keys
@@ -90,7 +90,7 @@ On the server, use both `touch-required` and `verify-required` in `PubkeyAuthOpt
 
 ### Do not use
 
-- This sheet's signature policy excludes `ssh-mldsa44-ed25519` because the classical signing component must be P-384 or RSA (at least 3072 bits). The separate [key exchange policy](#key-exchange) accepts X25519 in `mlkem768x25519-sha256`.
+- This sheet's [signing key policy](#authentication-user-keys) excludes [`ssh-mldsa44-ed25519`](https://www.openssh.org/txt/release-10.6) because the classical signing component must be P-384 or RSA (at least 3072 bits). The separate [key exchange policy](#key-exchange) accepts X25519 in [`mlkem768x25519-sha256`](https://www.rfc-editor.org/rfc/rfc10042.html#section-2.3.3).
 - Software keys, even `ssh-keygen -t ecdsa -b 384`, for new enrollment: the private key is a file that can be copied.
 - `ssh-rsa` (SHA-1 signatures) and RSA keys under 3072 bits.
 
@@ -107,7 +107,7 @@ PubkeyAcceptedAlgorithms ecdsa-sha2-nistp384,rsa-sha2-512,rsa-sha2-256
 RequiredRSASize 3072
 ```
 
-[`PubkeyAcceptedAlgorithms`](https://man.openbsd.org/sshd_config#PubkeyAcceptedAlgorithms) limits signature algorithms and [`RequiredRSASize`](https://man.openbsd.org/sshd_config#RequiredRSASize) sets a minimum RSA key size. Neither proves that a private key stays on a token, cannot be exported or requires a PIN or touch. Enforce these requirements through managed enrollment and token policy. For FIDO keys, use [`PubkeyAuthOptions`](#fido-touch-and-user-verification).
+[`PubkeyAcceptedAlgorithms`](https://man.openbsd.org/sshd_config#PubkeyAcceptedAlgorithms) limits signature algorithms and [`RequiredRSASize`](https://man.openbsd.org/sshd_config#RequiredRSASize) sets a minimum RSA key size. Neither proves that a private key stays on a token, cannot be exported or requires a PIN or touch. Enforce these requirements through managed enrollment and token policy. For example, see Yubico's [PIV attestation](https://docs.yubico.com/yesdk/users-manual/application-piv/attestation.html) and [PIN and touch policies](https://docs.yubico.com/yesdk/users-manual/application-piv/pin-touch-policies.html). For [FIDO keys](#fido-touch-and-user-verification), use [`PubkeyAuthOptions`](https://man.openbsd.org/sshd_config#PubkeyAuthOptions).
 
 This list rejects plain Ed25519 and FIDO keys. Migrate and test existing users before applying it. To keep existing FIDO P-256 and FIDO Ed25519 keys working for a named user for a limited time, use a `Match` block. The keywords in a `Match` block override the global values:
 
@@ -181,8 +181,8 @@ Host keys let a client check that it is talking to the intended server. A client
 - Never set `StrictHostKeyChecking no`. It lets a client continue after a host key has changed (with some restrictions).
 - Investigate unexpected host key changes. Confirm the new fingerprint through a trusted channel before updating `known_hosts`.
 - `HashKnownHosts yes` stores hashes instead of plaintext hostnames in new `known_hosts` entries. Guessed names can still be tested, and hashing can break hostname completion.
-- Generate SSH fingerprint (SSHFP) records with `ssh-keygen -r host.example.com. -f /etc/ssh/ssh_host_ecdsa_p384_key.pub` and publish only [SHA-256 records (digest type `2`)](https://www.rfc-editor.org/rfc/rfc6594.html#section-3.1.1). `dig -t SSHFP host.example.com` only looks up the records.
-- With `VerifyHostKeyDNS yes`, the client trusts a matching fingerprint without a prompt, even with `StrictHostKeyChecking yes`, if the resolver reports that DNS Security Extensions (DNSSEC) validated it. Use a trusted local validating resolver or an authenticated connection to a trusted validating resolver. Otherwise, use `VerifyHostKeyDNS ask` with `StrictHostKeyChecking yes` and a verified `known_hosts` entry, or use host certificates. [Client configuration manual](https://man.openbsd.org/ssh_config#VerifyHostKeyDNS), [SSHFP trust requirements](https://www.rfc-editor.org/rfc/rfc4255.html#section-2.4).
+- Generate SSH fingerprint (SSHFP) records with `ssh-keygen -r host.example.com. -f /etc/ssh/ssh_host_ecdsa_p384_key.pub` and publish only [SHA-256 records (digest type `2`)](https://www.rfc-editor.org/rfc/rfc6594.html#section-3.1.1). OpenSSH has [announced SHA-1 deprecation](https://www.openssh.org/txt/release-10.1) for SSHFP. `dig -t SSHFP host.example.com` only [looks up the records](https://bind9.readthedocs.io/en/v9.20.23/manpages.html#dig-dns-lookup-utility).
+- With `VerifyHostKeyDNS yes`, the client trusts a matching fingerprint without a prompt, even with `StrictHostKeyChecking yes`, if the resolver reports that DNS Security Extensions (DNSSEC) validated it. Use a trusted local validating resolver or an authenticated connection to a trusted validating resolver. Otherwise, use `VerifyHostKeyDNS ask` with `StrictHostKeyChecking yes` and a verified `known_hosts` entry, or use host certificates. [OpenSSH 10.6p2 host key verification](https://github.com/openssh/openssh-portable/blob/d449e662b6b8b8cb20e852d8084c269af1c5e8f1/sshconnect.c#L1576-L1598), [client configuration manual](https://man.openbsd.org/ssh_config#VerifyHostKeyDNS), [SSHFP trust requirements](https://www.rfc-editor.org/rfc/rfc4255.html#section-2.4).
 - `VisualHostKey yes` shows an ASCII picture of the host key at each login. A different picture signals a changed key, but similar pictures are not proof that the key is the same.
 - List the fingerprints and pictures of all known hosts with `ssh-keygen -lv -f ~/.ssh/known_hosts`.
 
@@ -221,7 +221,7 @@ Host *
 - Host key types your build supports: `ssh -Q HostKeyAlgorithms`
 - Server's effective setting: `sudo sshd -T | grep -iE 'hostkey'`
 - Fingerprint of a host key file: `ssh-keygen -l -f /etc/ssh/ssh_host_ecdsa_p384_key.pub`
-- Key a server presented: `ssh -S none -v user@host` and read the `Server host key:` line.
+- Check the host key in the verbose output of `ssh -S none -v user@host`.
 
 ## SSH Certificates
 
@@ -283,7 +283,7 @@ ssh-keygen -Q -f krl user.pub
 - Disable direct root login with `PermitRootLogin no`. The default is `prohibit-password`, which still allows root to log in with a key.
 - Limit who can log in with `AllowUsers` or `AllowGroups`. For example, before setting `AllowGroups ssh-users`, create the group and add your account. If the group is missing or empty, no one can log in.
 - Set `LogLevel VERBOSE` for more detailed server logs. [Server log levels](https://man.openbsd.org/sshd_config#LogLevel).
-- Set [`ClientAliveInterval 100`](https://man.openbsd.org/sshd_config#ClientAliveInterval) (default `0`) and keep [`ClientAliveCountMax 3`](https://man.openbsd.org/sshd_config#ClientAliveCountMax) (the default). This disconnects unresponsive clients after about five minutes. An idle user's client can still reply and stay connected.
+- For example, set [`ClientAliveInterval 100`](https://man.openbsd.org/sshd_config#ClientAliveInterval) (default `0`) and keep [`ClientAliveCountMax 3`](https://man.openbsd.org/sshd_config#ClientAliveCountMax) (the default). This disconnects unresponsive clients after about five minutes. An idle user's client can still reply and stay connected.
 - Forwarding: if nobody needs it, set `DisableForwarding yes`. It turns off X11, agent, TCP and Unix-socket forwarding in one setting. TCP and agent forwarding are allowed by default, and the tested Debian package sets `X11Forwarding yes` in its default configuration. Keep `PermitTunnel no` (the default) to disable tunnel device forwarding separately. This option is allowed in `Match`. Before OpenSSH 10.0, `DisableForwarding` failed to disable X11 and agent forwarding, so also set `X11Forwarding no` and `AllowAgentForwarding no` unless your distribution backported the fix. [OpenSSH 10.0 release notes](https://www.openssh.org/txt/release-10.0).
 - For restricted accounts, limit shell access as well. Users with a shell can run their own forwarders.
 - Check what is in effect with `sudo sshd -T`, because a drop-in file in `/etc/ssh/sshd_config.d/` can override the main file.
@@ -312,9 +312,9 @@ ssh-keygen -Q -f krl user.pub
 
 ### Network access
 
-Keep SSH off the public internet. Connect through a virtual private network (VPN) or a bastion using [`ProxyJump`](#agent-forwarding). Allow only the VPN range or bastion address through the server's firewall. Set [`ListenAddress`](https://man.openbsd.org/sshd_config#ListenAddress) to the management interface's IP address. By default, sshd listens on all local addresses.
+[Keep SSH off the public internet](https://docs.cloud.google.com/compute/docs/connect/ssh-best-practices/network-access?hl=en#reduce-network-exposure). Connect through a [virtual private network (VPN)](https://docs.cloud.google.com/compute/docs/connect/ssh-using-vpn) or a [bastion](https://docs.cloud.google.com/compute/docs/connect/ssh-using-bastion-host) using [`ProxyJump`](#agent-forwarding). Allow inbound SSH through the server's firewall only from the VPN or the [bastion address](https://docs.cloud.google.com/compute/docs/connect/ssh-best-practices/network-access?hl=en#use-a-bastion-host). Set [`ListenAddress`](https://man.openbsd.org/sshd_config#ListenAddress) to the management interface's IP address. By default, sshd listens on all local addresses.
 
-On the bastion, put this [`Match Group` block](https://man.openbsd.org/sshd_config#Match) at the end of `sshd_config` for forwarding-only accounts. Never apply these restrictions globally. Replace the group and destination with your own.
+On the bastion, put this [`Match Group` block](https://man.openbsd.org/sshd_config#Match) at the end of `sshd_config` for forwarding-only accounts. Do not apply these restrictions globally. Replace the group and destination with your own.
 
 ```text
 Match Group ssh-jump
@@ -328,21 +328,21 @@ Match Group ssh-jump
     ForceCommand /bin/false
 ```
 
-[`DisableForwarding yes`](https://man.openbsd.org/sshd_config#DisableForwarding) would break `ProxyJump`. Allow only [local TCP forwarding](https://man.openbsd.org/sshd_config#AllowTcpForwarding) to [approved destinations](https://man.openbsd.org/sshd_config#PermitOpen). For restricted keys, use [`restrict,port-forwarding`](https://man.openbsd.org/sshd#AUTHORIZED_KEYS_FILE_FORMAT) in `authorized_keys`. Neither `restrict` nor [`PermitTTY no`](https://man.openbsd.org/sshd_config#PermitTTY) blocks command execution, so keep [`ForceCommand /bin/false`](https://man.openbsd.org/sshd_config#ForceCommand).
+[`DisableForwarding yes`](https://man.openbsd.org/sshd_config#DisableForwarding) would break [`ProxyJump`](https://man.openbsd.org/ssh_config#ProxyJump). Disable [Unix-socket](https://man.openbsd.org/sshd_config#AllowStreamLocalForwarding), [agent](https://man.openbsd.org/sshd_config#AllowAgentForwarding) and [X11 forwarding](https://man.openbsd.org/sshd_config#X11Forwarding). Allow only [local TCP forwarding](https://man.openbsd.org/sshd_config#AllowTcpForwarding) to [approved destinations](https://man.openbsd.org/sshd_config#PermitOpen). For restricted keys, use [`restrict,port-forwarding`](https://man.openbsd.org/sshd#AUTHORIZED_KEYS_FILE_FORMAT) in `authorized_keys`. Neither `restrict` nor [`PermitTTY no`](https://man.openbsd.org/sshd_config#PermitTTY) blocks command execution, so use [`ForceCommand`](https://man.openbsd.org/sshd_config#ForceCommand) with `/bin/false`.
 
 ### Login limits
 
-- Keep [`PerSourcePenalties`](https://man.openbsd.org/sshd_config#PerSourcePenalties) enabled (the default since [OpenSSH 9.8](https://www.openssh.org/txt/release-9.8)). Repeated failed logins can temporarily block new connections from the same source. [`PerSourceNetBlockSize 32:64`](https://man.openbsd.org/sshd_config#PerSourceNetBlockSize) tracks each IPv4 address separately but groups IPv6 addresses by `/64`. The default `32:128` tracks each address separately.
-- By default, no source is exempt. Adding the bastion's address to [`PerSourcePenaltyExemptList`](https://man.openbsd.org/sshd_config#PerSourcePenaltyExemptList) on the target avoids a shared penalty that could block every user behind the bastion. Abusive connections through the bastion also escape these penalties.
-- Limit authentication attempts per connection with [`MaxAuthTries 3`](https://man.openbsd.org/sshd_config#MaxAuthTries) (default `6`). To avoid using up attempts on unrelated keys, set [`IdentitiesOnly yes`](https://man.openbsd.org/ssh_config#IdentitiesOnly) and an explicit [`IdentityFile`](https://man.openbsd.org/ssh_config#IdentityFile) for that host on the client. With `PKCS11Provider`, save the selected public key from `ssh-keygen -D /path/to/pkcs11-library.so` in its own file and use it as `IdentityFile`.
-- Set [`LoginGraceTime 30`](https://man.openbsd.org/sshd_config#LoginGraceTime) to allow 30 seconds to log in (default `120`). Allow more time if users need it to enter a PIN and touch a hardware token.
+- Keep [`PerSourcePenalties`](https://man.openbsd.org/sshd_config#PerSourcePenalties) enabled (the default since [OpenSSH 9.8](https://www.openssh.org/txt/release-9.8)). Repeated failed logins can temporarily block new connections from the same source. For example, [`PerSourceNetBlockSize 32:64`](https://man.openbsd.org/sshd_config#PerSourceNetBlockSize) tracks each IPv4 address separately but groups IPv6 addresses by `/64`. The default `32:128` tracks each address separately.
+- By default, no source is exempt. Adding the bastion's address to [`PerSourcePenaltyExemptList`](https://man.openbsd.org/sshd_config#PerSourcePenaltyExemptList) on the target avoids a shared penalty for users connecting from that address. Abusive connections through the bastion also escape these penalties.
+- Limit attempts per connection, for example with [`MaxAuthTries 3`](https://man.openbsd.org/sshd_config#MaxAuthTries) (default `6`). To avoid using up attempts on unrelated keys, set [`IdentitiesOnly yes`](https://man.openbsd.org/ssh_config#IdentitiesOnly) and an explicit [`IdentityFile`](https://man.openbsd.org/ssh_config#IdentityFile) for that host on the client. With [`PKCS11Provider`](https://man.openbsd.org/ssh_config#PKCS11Provider), use a file containing the [selected public key](https://man.openbsd.org/ssh-keygen#D) from `ssh-keygen -D /path/to/pkcs11-library.so` as `IdentityFile`.
+- Setting [`LoginGraceTime 30`](https://man.openbsd.org/sshd_config#LoginGraceTime) allows 30 seconds to log in (default `120`). Allow more time if users need it to meet the token's [PIN and touch requirements](https://docs.yubico.com/yesdk/users-manual/application-piv/pin-touch-policies.html).
 - With [`MaxStartups 10:30:60`](https://man.openbsd.org/sshd_config#MaxStartups) (default `10:30:100`), sshd starts refusing 30% of new connections at 10 concurrent unauthenticated connections. The probability rises to 100% at 60.
-- Rate-limit new SSH connections per source at the firewall. For repeated failures, consider log-based bans with [Fail2Ban](https://github.com/fail2ban/fail2ban) or [CrowdSec](https://docs.crowdsec.net/docs/concepts/).
+- [Rate-limit new SSH connections per source](https://manpages.ubuntu.com/manpages/resolute/man8/ufw.8.html#rule-syntax) at the firewall. For repeated failures, consider log-based bans with [Fail2Ban](https://github.com/fail2ban/fail2ban) or [CrowdSec with a remediation component](https://docs.crowdsec.net/docs/concepts/#example-from-a-log-line-to-a-block).
 
 ### Verify
 
-- Check listening addresses and login limits with `sudo sshd -T | grep -iE 'listenaddress|persource|maxauthtries|logingracetime|maxstartups'`.
-- Check the bastion rules with [`sudo sshd -T -C user=alice,host=client.example.com,addr=192.0.2.1`](https://man.openbsd.org/sshd#C). Test a member of `ssh-jump` and a user outside the group.
+- Check [configured listening addresses and login limits](https://man.openbsd.org/sshd#T) with `sudo sshd -T | grep -iE 'listenaddress|persource|maxauthtries|logingracetime|maxstartups'`.
+- Check the [bastion rules](https://man.openbsd.org/sshd#C) with `sudo sshd -T -C user=alice,host=client.example.com,addr=192.0.2.1`. Test a member of `ssh-jump` and a user outside the group.
 
 ## Key Lifecycle
 
@@ -361,7 +361,7 @@ Generate a new hardware-backed key, enroll it, and test a new login with it. Rev
 - Revoke the outgoing user's key or certificate in the KRL. Check for other issued certificates that are still within their validity periods and revoke those too.
 - Remove the user's `authorized_keys` and certificate principal entries from the applicable files.
 - Confirm the replacement KRL was deployed atomically, is readable by the verifier, and reports the intended keys and certificates as revoked.
-- Run `ssh -S none -v user@host` with the revoked credential and confirm the server rejects it. Check the verbose output in case another key succeeds.
+- Run `ssh -S none -v user@host` with the [revoked key](https://man.openbsd.org/sshd_config#RevokedKeys) and confirm the server rejects it. Check the verbose output in case another key succeeds.
 - Revoking credentials leaves existing sessions, multiplexed connections, and forwarding channels open. End the user's active sessions and connections as appropriate. [Revoked keys](https://man.openbsd.org/sshd_config#RevokedKeys), [connection sharing](https://man.openbsd.org/ssh_config#ControlMaster).
 
 ## References
