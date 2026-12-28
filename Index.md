@@ -102,7 +102,7 @@
 
 [Email Validation and Verification Cheat Sheet](cheatsheets/Email_Validation_and_Verification_Cheat_Sheet.md)
 
-[Error Handling Cheat Sheet](cheatsheets/Error_Handling_Cheat_Sheet.md) ![Java](assets/Index_Java.svg) ![Csharp](assets/Index_Csharp.svg) ![Xml](assets/Index_Xml.svg)
+[Error Handling Cheat Sheet](cheatsheets/Error_Handling_Cheat_Sheet.md)
 
 ## F
 
