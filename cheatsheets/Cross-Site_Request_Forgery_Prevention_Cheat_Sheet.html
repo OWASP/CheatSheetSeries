@@ -5854,10 +5854,9 @@ Should a browser bug allow custom HTTP headers, or not enforce preflight on non-
 </code></pre></div>
 <p>Many popular frameworks use standardized header names for CSRF protection:</p>
 <ul>
-<li><code>X-CSRF-Token</code> - Ruby on Rails, Laravel, Django</li>
-<li><code>X-XSRF-Token</code> - AngularJS</li>
-<li><code>CSRF-Token</code> - Express.js (csurf middleware)</li>
-<li><code>X-CSRFToken</code> - Django</li>
+<li><code>X-CSRF-Token</code> - Ruby on Rails, <a href="https://laravel.com/docs/13.x/csrf">Laravel</a></li>
+<li><code>X-XSRF-Token</code> - <a href="https://angular.dev/api/common/http/HttpClientXsrfModule">Angular</a>, AngularJS, <a href="https://laravel.com/docs/13.x/csrf">Laravel</a></li>
+<li><code>X-CSRFToken</code> - <a href="https://docs.djangoproject.com/en/6.0/howto/csrf/">Django</a></li>
 </ul>
 <p>While any arbitrary header name will work, using one of these standard names can improve compatibility with existing tools and developer expectations.</p>
 <p>When handling the request, the API checks for the existence of this header. If the header does not exist, the backend rejects the request as potential forgery. This approach has several advantages:</p>
