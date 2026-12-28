@@ -129,14 +129,14 @@ The following examples use the Devise gem.
 
 Install it using:
 
-```bash
-gem 'devise'
+```ruby
+gem 'devise'
 ```
 
 Then install it to the user model:
 
 ```bash
-rails generate devise:install
+rails generate devise:install
 ```
 
 Next, specify which resources (routes) require authenticated access in routes:
@@ -189,16 +189,16 @@ It supports multiple front end technologies, for example angular2-token.
 
 This gem is configured similar to the devise gem itself. It also requires omniauth as a dependency.
 
-```bash
-# token-based authentication
-gem 'devise_token_auth'
-gem 'omniauth'
+```ruby
+# token-based authentication
+gem 'devise_token_auth'
+gem 'omniauth'
 ```
 
 Then a route is defined:
 
 ```ruby
-mount_devise_token_auth_for 'User', at: 'auth'
+mount_devise_token_auth_for 'User', at: 'auth'
 ```
 
 And the User model is modified accordingly.
@@ -206,7 +206,7 @@ And the User model is modified accordingly.
 These actions can be done with one command:
 
 ```bash
-rails g devise_token_auth:install [USER_CLASS] [MOUNT_PATH]
+rails g devise_token_auth:install [USER_CLASS] [MOUNT_PATH]
 ```
 
 You may need to edit the generated migration to avoid unnecessary fields and/or field duplication depending on your use case.
@@ -332,8 +332,8 @@ Allowlist in Rails:
 
 **Gemfile:**
 
-```bash
-gem 'rack-cors', :require => 'rack/cors'
+```ruby
+gem 'rack-cors', :require => 'rack/cors'
 ```
 
 **config/application.rb:**
@@ -358,7 +358,7 @@ end
 To set a header value, simply access the response.headers object as a hash inside your controller (often in a before/after_filter).
 
 ```ruby
-response.headers['X-header-name'] = 'value'
+response.headers['X-header-name'] = 'value'
 ```
 
 Rails provides the `default_headers` functionality that will automatically apply the values supplied. This works for most headers in almost all cases.
@@ -374,7 +374,7 @@ ActionDispatch::Response.default_headers = {
 [Strict transport security](https://owasp.org/www-project-secure-headers/#headers-link) is a special case, it is set in an environment file (e.g. `production.rb`)
 
 ```ruby
-config.force_ssl = true
+config.force_ssl = true
 ```
 
 For those not on the edge, there is a library ([secure_headers](https://github.com/twitter/secureheaders)) for the same behavior with content security policy abstraction provided. It will automatically apply logic based on the user agent to produce a concise set of headers.
@@ -390,8 +390,8 @@ Generally speaking, Rails avoids open redirect and path traversal types of vulne
 An example might be as follows:
 
 ```ruby
-# this is an example of what NOT to do
-match ':controller(/:action(/:id(.:format)))'
+# this is an example of what NOT to do
+match ':controller(/:action(/:id(.:format)))'
 ```
 
 In this case, this route allows any public method on any controller to be called as an action. As a developer, you want to make sure that users can only reach the controller methods intended and in the way intended.
@@ -401,11 +401,11 @@ In this case, this route allows any public method on any controller to be called
 Many Ruby on Rails apps are open source and hosted on publicly available source code repositories. Whether that is the case or the code is committed to a corporate source control system, there are certain files that should be either excluded or carefully managed.
 
 ```text
-/config/database.yml                 -  May contain production credentials.
+/config/database.yml                 -  May contain production credentials.
 /config/master.key                   -  Decrypts config/credentials.yml.enc, including secret_key_base.
 /config/credentials/*.key            -  Decrypt per-environment credentials files.
-/db/seeds.rb                         -  May contain seed data including bootstrap admin user.
-/db/development.sqlite3              -  May contain real data.
+/db/seeds.rb                         -  May contain seed data including bootstrap admin user.
+/db/development.sqlite3              -  May contain real data.
 ```
 
 The encrypted credentials files can be committed, but never commit the key files. Rails reads the key from `config/master.key` or the `RAILS_MASTER_KEY` environment variable, so supply it from your secrets store or deployment platform instead ([Rails security guide: custom credentials](https://guides.rubyonrails.org/security.html#custom-credentials)). Per-environment credentials have their own key files, such as `config/credentials/production.key` ([Rails credentials command usage](https://github.com/rails/rails/blob/main/railties/lib/rails/commands/credentials/USAGE)).
