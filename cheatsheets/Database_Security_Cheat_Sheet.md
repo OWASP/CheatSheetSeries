@@ -46,7 +46,7 @@ As with any system that has its own user accounts, the usual account management 
 - Removing user accounts when an application is decommissioned.
 - Changing the passwords when staff leave, or there is reason to believe that they may have been compromised.
 
-For Microsoft SQL Server, consider the use of [Windows or Integrated-Authentication](https://learn.microsoft.com/en-us/dotnet/framework/data/adonet/sql/authentication-in-sql-server), which uses existing Windows accounts rather than SQL Server accounts. This also removes the requirement to store credentials in the application, as it will connect using the credentials of the Windows user it is running under. The [Windows Native Authentication Plugins](https://dev.mysql.com/doc/connector-net/en/connector-net-programming-authentication-windows-native.html) provides similar functionality for MySQL.
+For Microsoft SQL Server, use [Windows authentication](https://learn.microsoft.com/en-us/dotnet/framework/data/adonet/sql/authentication-in-sql-server) when possible so the application can connect with its Windows account without storing a database password. MySQL Enterprise Edition for Windows offers similar support through its [Windows authentication plugin](https://dev.mysql.com/doc/refman/8.4/en/windows-pluggable-authentication.html).
 
 ### Storing Database Credentials Securely
 
