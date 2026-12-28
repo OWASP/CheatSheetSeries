@@ -6227,8 +6227,13 @@ isXML(xmldoc,parseroptions);
 </ul>
 <p><strong>However, to completely disable XXE in an <code>NSXMLDocument</code> in any version of iOS you simply specify <code>NSXMLNodeLoadExternalEntitiesNever</code> when creating the <code>NSXMLDocument</code>.</strong></p>
 <h2 id="php">PHP<a class="headerlink" href="#php" title="Permanent link">&para;</a></h2>
-<p>With libxml 2.9.0 or later, entity substitution is disabled by default. Do not enable <code>LIBXML_NOENT</code>, <code>LIBXML_DTDLOAD</code>, or <code>LIBXML_DTDVALID</code> for untrusted XML without explicitly blocking external resources; these options can require <a href="https://www.php.net/manual/en/function.libxml-disable-entity-loader.php">additional protection against external entity loading</a>.</p>
-<p>To reject external entity resolution, install a <a href="https://www.php.net/manual/en/function.libxml-set-external-entity-loader.php">resolver callback that returns <code>null</code></a> before processing untrusted XML and keep it installed for that operation:</p>
+<p>With libxml 2.9.0 or later, entity substitution is disabled by default. Do not enable <code>LIBXML_NOENT</code>, <code>LIBXML_DTDLOAD</code>, or <code>LIBXML_DTDVALID</code> for untrusted XML without explicitly blocking external resources.</p>
+<p>Do not rely on <code>libxml_disable_entity_loader()</code>. It is <a href="https://www.php.net/manual/en/function.libxml-disable-entity-loader.php">deprecated as of PHP 8.0</a>; use the controls below instead.</p>
+<p>On PHP 8.4 or later with libxml 2.13.0 or later, add the <a href="https://www.php.net/manual/en/libxml.constants.php#constant.libxml-no-xxe"><code>LIBXML_NO_XXE</code></a> option whenever entity substitution is enabled, so that external entities are not loaded:</p>
+<div class="highlight"><pre><span></span><code><span class="x">$doc = new DOMDocument();</span>
+<span class="x">$doc-&gt;loadXML($xml, LIBXML_NOENT | LIBXML_NO_XXE);</span>
+</code></pre></div>
+<p>On older PHP or libxml versions, or as an additional safeguard, install a <a href="https://www.php.net/manual/en/function.libxml-set-external-entity-loader.php">resolver callback that returns <code>null</code></a> before processing untrusted XML and keep it installed for that operation:</p>
 <div class="highlight"><pre><span></span><code><span class="x">libxml_set_external_entity_loader(function () {</span>
 <span class="x">    return null;</span>
 <span class="x">});</span>
