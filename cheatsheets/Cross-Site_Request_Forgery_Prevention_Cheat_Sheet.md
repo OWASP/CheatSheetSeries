@@ -254,10 +254,9 @@ X-CSRF-Token: RANDOM-TOKEN-VALUE
 
 Many popular frameworks use standardized header names for CSRF protection:
 
-- `X-CSRF-Token` - Ruby on Rails, Laravel, Django
-- `X-XSRF-Token` - AngularJS
-- `CSRF-Token` - Express.js (csurf middleware)
-- `X-CSRFToken` - Django
+- `X-CSRF-Token` - Ruby on Rails, [Laravel](https://laravel.com/docs/13.x/csrf)
+- `X-XSRF-Token` - [Angular](https://angular.dev/api/common/http/HttpClientXsrfModule), AngularJS, [Laravel](https://laravel.com/docs/13.x/csrf)
+- `X-CSRFToken` - [Django](https://docs.djangoproject.com/en/6.0/howto/csrf/)
 
 While any arbitrary header name will work, using one of these standard names can improve compatibility with existing tools and developer expectations.
 
