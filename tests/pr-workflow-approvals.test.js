@@ -42,6 +42,19 @@ test("excludes runs from branch reuse after a PR closed", () => {
   assert.deepEqual(matchingApprovalRuns({ ...pr, closed_at: "2026-10-01T00:00:00Z" }, [held]), []);
 });
 
+test("finds late fork runs on the final head even when GitHub omits PR references", () => {
+  const closed = { ...pr, closed_at: "2026-10-01T17:29:32Z" };
+  const late = { ...held, head_sha: pr.head.sha };
+  assert.deepEqual(matchingApprovalRuns(closed, [late]), [late]);
+});
+
+test("explicit PR references take precedence over the head SHA after closure", () => {
+  const closed = { ...pr, closed_at: "2026-10-01T17:29:33Z" };
+  const older = { ...held, pull_requests: [{ number: pr.number }] };
+  const reused = { ...held, id: 2, head_sha: pr.head.sha, pull_requests: [{ number: 2403 }] };
+  assert.deepEqual(matchingApprovalRuns(closed, [older, reused]), [older]);
+});
+
 test("reads all API pages and includes old holds despite current-commit checks passing", () => {
   const calls = [];
   const request = (args) => {
