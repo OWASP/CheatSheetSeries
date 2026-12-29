@@ -89,7 +89,7 @@ JavaScript is a dynamic language and depending on how the framework parses a URL
 | `?foo[10]=bar&foo[9]=baz` | `[ 'baz', 'bar' ]` (array of string - notice order) | `undefined` (the keys are `foo[10]` and `foo[9]`) |
 | `?foo[toString]=bar` | `{ toString: 'bar' }` (object where calling `toString()` will fail) | `undefined` (the key is `foo[toString]`) |
 
-Form bodies parsed with `express.urlencoded({ extended: true })` can still contain nested values in both versions, and JSON bodies can contain any type. Check the type of each value before using it: an object such as `{ $gt: '' }` that reaches a MongoDB filter is interpreted as an operator (see the [NoSQL Security Cheat Sheet](NoSQL_Security_Cheat_Sheet.md)).
+Form bodies parsed with [`express.urlencoded({ extended: true })`](https://expressjs.com/en/5x/api/express/#expressurlencoded) can still contain nested values in both versions, and [JSON bodies are also untrusted](https://expressjs.com/en/5x/api/express/#expressjson). Check the type of each value before using it: an object such as `{ $gt: '' }` that reaches a MongoDB filter is interpreted as an operator (see the [NoSQL Security Cheat Sheet](NoSQL_Security_Cheat_Sheet.md)).
 
 #### Perform output escaping
 
