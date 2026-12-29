@@ -65,3 +65,14 @@ test("deployment keeps the Atom feed on the site and in the downloadable ZIP", {
     assert.equal(bash("unzip -p bundle.zip site/News.xml"), expected);
   }
 });
+
+test("the alphabetical index includes only Markdown files", (t) => {
+  const root = makeRepo(t, { "cheatsheets/Example.md": "# Example", "cheatsheets/notes.txt": "Notes" });
+  fs.writeFileSync(path.join(root, "cheatsheets", ".DS_Store"), Buffer.from([0xff, 0xfe]));
+  const cwd = path.join(root, "scripts");
+  fs.mkdirSync(cwd);
+  execFileSync(python, [path.join(__dirname, "..", "scripts", "Update_CheatSheets_Index.py")], { cwd });
+  const index = fs.readFileSync(path.join(root, "Index.md"), "utf8");
+  assert.ok(index.includes("**1** cheat sheets available."));
+  assert.ok(index.includes("[Example](cheatsheets/Example.md)"));
+});
