@@ -53,9 +53,14 @@ List<Inventory> list =
 // This should REALLY be validated too
 String userSuppliedParameter = request.getParameter("Product-Description");
 // Perform input validation to detect attacks
-Inventory inv = (Inventory) session.createCriteria(Inventory.class).add
-(Restrictions.eq("productDescription", userSuppliedParameter)).uniqueResult();
+CriteriaBuilder cb = session.getCriteriaBuilder();
+CriteriaQuery<Inventory> cq = cb.createQuery(Inventory.class);
+Root<Inventory> root = cq.from(Inventory.class);
+cq.select(root).where(cb.equal(root.get("productDescription"), userSuppliedParameter));
+Inventory inv = session.createQuery(cq).uniqueResult();
 ```
+
+The older `session.createCriteria()` API was [removed in Hibernate 6](https://docs.jboss.org/hibernate/orm/6.0/migration-guide/migration-guide.html).
 
 #### Using .NET built-in feature
 
@@ -169,8 +174,11 @@ Here are some examples of using bind variables in stored procedures in different
 No dynamic SQL being created. Parameters passed in to stored procedures are naturally bound to their location within the query without anything special being required:
 
 ```sql
-PROCEDURE SafeGetBalanceQuery(UserID varchar, Dept varchar) AS BEGIN
-   SELECT balance FROM accounts_table WHERE user_ID = UserID AND department = Dept;
+FUNCTION SafeGetBalanceQuery(UserID varchar, Dept varchar) RETURN NUMBER
+          AS result NUMBER;
+BEGIN
+   SELECT balance INTO result FROM accounts_table WHERE user_ID = UserID AND department = Dept;
+   RETURN result;
 END;
 ```
 
@@ -179,7 +187,7 @@ END;
 Bind variables are used to tell the database that the inputs to this dynamic SQL are 'data' and not possibly code:
 
 ```sql
-PROCEDURE AnotherSafeGetBalanceQuery(UserID varchar, Dept varchar)
+FUNCTION AnotherSafeGetBalanceQuery(UserID varchar, Dept varchar) RETURN NUMBER
           AS stmt VARCHAR(400); result NUMBER;
 BEGIN
    stmt := 'SELECT balance FROM accounts_table WHERE user_ID = :1
@@ -207,14 +215,16 @@ Bind variables are used to tell the database that the inputs to this dynamic SQL
 
 ```sql
 PROCEDURE SafeGetBalanceQuery(@UserID varchar(20), @Dept varchar(10)) AS BEGIN
-   DECLARE @sql VARCHAR(200)
-   SELECT @sql = 'SELECT balance FROM accounts_table WHERE '
-                 + 'user_ID = @UID AND department = @DPT'
+   DECLARE @sql NVARCHAR(200)
+   SELECT @sql = N'SELECT balance FROM accounts_table WHERE '
+                 + N'user_ID = @UID AND department = @DPT'
    EXEC sp_executesql @sql,
-                      '@UID VARCHAR(20), @DPT VARCHAR(10)',
+                      N'@UID VARCHAR(20), @DPT VARCHAR(10)',
                       @UID=@UserID, @DPT=@Dept
 END
 ```
+
+`sp_executesql` [requires Unicode](https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-executesql-transact-sql) for the statement and the parameter definitions, so use `NVARCHAR` and the `N` prefix.
 
 ## References
 
