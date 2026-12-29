@@ -581,6 +581,9 @@ One step in good file upload validation is to move/rename the file and when prov
 
 ### upload_validation[filename,(virusscan|imagemagick|...):(FAILED|incomplete|passed)]
 
+**Deprecated**
+This event is deprecated. Use `upload_validation_fail`, `upload_validation_incomplete`, or `upload_validation_success` instead.
+
 **Description**
 All file uploads should have some validation performed, both for correctness (is in fact of file type x), and for safety (does not contain a virus).
 
@@ -595,6 +598,72 @@ All file uploads should have some validation performed, both for correctness (is
     "event": "upload_validation:filename,virusscan:FAILED",
     "level": "CRITICAL",
     "description": "File user_generated_content.png FAILED virus scan and was purged",
+    ...
+}
+```
+
+---
+
+### upload_validation_fail[filename,(virusscan|imagemagick|...)]
+
+**Description**
+Log this event when a completed validation check fails. Use `CRITICAL` when malware is detected and `WARN` for other validation failures, such as a file type mismatch. Use `upload_validation_incomplete` if the check cannot complete.
+
+**Level:**: WARN|CRITICAL
+
+**Example:**
+
+```
+{
+    "datetime": "2019-01-01 00:00:00,000",
+    "appid": "foobar.netportal_auth",
+    "event": "upload_validation_fail:user_generated_content.png,virusscan",
+    "level": "CRITICAL",
+    "description": "File user_generated_content.png failed virus scan and was purged",
+    ...
+}
+```
+
+---
+
+### upload_validation_incomplete[filename,(virusscan|imagemagick|...)]
+
+**Description**
+Log this event when a required validation check does not finish, so the file cannot be treated as validated.
+
+**Level:**: WARN
+
+**Example:**
+
+```
+{
+    "datetime": "2019-01-01 00:00:00,000",
+    "appid": "foobar.netportal_auth",
+    "event": "upload_validation_incomplete:user_generated_content.png,virusscan",
+    "level": "WARN",
+    "description": "Virus scan of user_generated_content.png did not complete",
+    ...
+}
+```
+
+---
+
+### upload_validation_success[filename,(virusscan|imagemagick|...)]
+
+**Description**
+Log this event when a validation check completes successfully.
+
+**Level:**: INFO
+
+**Example:**
+
+```
+{
+    "datetime": "2019-01-01 00:00:00,000",
+    "appid": "foobar.netportal_auth",
+    "event": "upload_validation_success:user_generated_content.png,virusscan",
+    "level": "INFO",
+    "description": "File user_generated_content.png passed virus scan",
     ...
 }
 ```
