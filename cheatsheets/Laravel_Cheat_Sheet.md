@@ -205,9 +205,11 @@ Always validate user input for such situations like so:
 ```php
 use App\Models\User;
 
-$request->validate(['sortBy' => 'in:price,updated_at']);
-User::query()->orderBy($request->validated()['sortBy'])->get();
+$validated = $request->validate(['sortBy' => 'required|in:price,updated_at']);
+User::query()->orderBy($validated['sortBy'])->get();
 ```
+
+`$request->validate()` [returns the validated data](https://laravel.com/docs/12.x/validation#quick-writing-the-validation-logic). The `validated()` method exists only on [form requests and validators](https://laravel.com/docs/12.x/validation#working-with-validated-input), not on a plain `Request`.
 
 ### Validation Rule SQL Injection
 
@@ -432,7 +434,7 @@ Route::middleware('throttle:20,1')->group(function () {
 
 ### 3. Custom Rate Limiter
 
-Define a custom rate limiter in `RouteServiceProvider` using `RateLimiter::for()`:
+Define a custom rate limiter with `RateLimiter::for()` in the `boot` method of [`App\Providers\AppServiceProvider`](https://laravel.com/docs/12.x/routing#defining-rate-limiters):
 
 ```php
 use Illuminate\Cache\RateLimiting\Limit;
