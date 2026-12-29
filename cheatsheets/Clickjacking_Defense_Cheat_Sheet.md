@@ -230,7 +230,7 @@ While the previous attack requires user interaction, the same attack can be done
 Navigating to a No Content site is effectively a NOP, but flushes the request pipeline, thus canceling the original navigation request. Here is sample code to do this:
 
 ```javascript
-var preventbust = 0
+var killbust = 0
 window.onbeforeunload = function() { killbust++ }
 setInterval( function() {
     if(killbust > 0){
