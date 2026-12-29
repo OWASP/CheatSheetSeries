@@ -607,7 +607,7 @@ All file uploads should have some validation performed, both for correctness (is
 ### upload_validation_fail[filename,(virusscan|imagemagick|...)]
 
 **Description**
-All file uploads should have some validation performed, both for correctness (is in fact of file type x), and for safety (does not contain a virus). Log this event when a validation check fails. Use `CRITICAL` when malware is detected, such as a failed virus scan; use `WARN` for other failures, such as a file type mismatch.
+Log this event when a completed validation check fails. Use `CRITICAL` when malware is detected and `WARN` for other validation failures, such as a file type mismatch. Use `upload_validation_incomplete` if the check cannot complete.
 
 **Level:**: WARN|CRITICAL
 
