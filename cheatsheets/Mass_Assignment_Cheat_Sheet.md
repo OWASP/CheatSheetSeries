@@ -136,11 +136,13 @@ public class UserController
    @InitBinder
    public void initBinder(WebDataBinder binder, WebRequest request)
    {
-      binder.setDisallowedFields("isAdmin");
+      binder.setDisallowedFields("admin", "isAdmin");
    }
 ...
 }
 ```
+
+Spring matches the [JavaBeans property name](https://docs.spring.io/spring-framework/reference/core/validation/data-binding.html), which comes from the accessor methods and not from the field. With the usual `isAdmin()` and `setAdmin()` methods the property is named `admin`, so blocking only `isAdmin` leaves it open. With `getIsAdmin()` and `setIsAdmin()` the property is `isAdmin`.
 
 See the [Spring data binding limitations](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-data-binding.html).
 
