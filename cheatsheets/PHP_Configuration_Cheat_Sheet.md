@@ -66,10 +66,9 @@ If your application is not using file uploads, and say the only data the user wi
 ```text
 enable_dl               = Off
 disable_functions       = system, exec, shell_exec, passthru, phpinfo, show_source, highlight_file, popen, proc_open, dbase_open, putenv, move_uploaded_file, chdir, mkdir, rmdir, chmod, rename, posix_mkfifo
-disable_classes         =
 ```
 
-These are dangerous PHP functions. You should disable all that you don't use.
+These are dangerous PHP functions. You should disable all that you don't use. The related `disable_classes` setting was [removed in PHP 8.5](https://www.php.net/manual/en/migration85.incompatible.php), so do not rely on it to block classes.
 
 #### PHP session handling
 
@@ -100,7 +99,6 @@ Leave `session.sid_length` and `session.sid_bits_per_character` at their default
 memory_limit            = 50M
 post_max_size           = 20M
 max_execution_time      = 60
-report_memleaks         = On
 html_errors             = Off
 zend.exception_ignore_args = On
 ```
