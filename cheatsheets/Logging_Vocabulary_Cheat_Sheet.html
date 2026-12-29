@@ -2903,6 +2903,39 @@ redirect_from: "/cheatsheets/Application_Logging_Vocabulary_Cheat_Sheet.html"
 </li>
         
           <li class="md-nav__item">
+  <a href="#upload_validation_failfilenamevirusscanimagemagick" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        upload_validation_fail[filename,(virusscan|imagemagick|...)]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#upload_validation_incompletefilenamevirusscanimagemagick" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        upload_validation_incomplete[filename,(virusscan|imagemagick|...)]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#upload_validation_successfilenamevirusscanimagemagick" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        upload_validation_success[filename,(virusscan|imagemagick|...)]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#upload_deleteuseridfileid" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6015,6 +6048,39 @@ redirect_from: "/cheatsheets/Application_Logging_Vocabulary_Cheat_Sheet.html"
 </li>
         
           <li class="md-nav__item">
+  <a href="#upload_validation_failfilenamevirusscanimagemagick" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        upload_validation_fail[filename,(virusscan|imagemagick|...)]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#upload_validation_incompletefilenamevirusscanimagemagick" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        upload_validation_incomplete[filename,(virusscan|imagemagick|...)]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#upload_validation_successfilenamevirusscanimagemagick" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        upload_validation_success[filename,(virusscan|imagemagick|...)]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#upload_deleteuseridfileid" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7013,6 +7079,8 @@ One step in good file upload validation is to move/rename the file and when prov
 </code></pre></div>
 <hr />
 <h3 id="upload_validationfilenamevirusscanimagemagickfailedincompletepassed">upload_validation[filename,(virusscan|imagemagick|...):(FAILED|incomplete|passed)]<a class="headerlink" href="#upload_validationfilenamevirusscanimagemagickfailedincompletepassed" title="Permanent link">&para;</a></h3>
+<p><strong>Deprecated</strong>
+This event is deprecated. Use <code>upload_validation_fail</code>, <code>upload_validation_incomplete</code>, or <code>upload_validation_success</code> instead.</p>
 <p><strong>Description</strong>
 All file uploads should have some validation performed, both for correctness (is in fact of file type x), and for safety (does not contain a virus).</p>
 <p><strong>Level:</strong>: INFO|CRITICAL</p>
@@ -7023,6 +7091,51 @@ All file uploads should have some validation performed, both for correctness (is
     "event": "upload_validation:filename,virusscan:FAILED",
     "level": "CRITICAL",
     "description": "File user_generated_content.png FAILED virus scan and was purged",
+    ...
+}
+</code></pre></div>
+<hr />
+<h3 id="upload_validation_failfilenamevirusscanimagemagick">upload_validation_fail[filename,(virusscan|imagemagick|...)]<a class="headerlink" href="#upload_validation_failfilenamevirusscanimagemagick" title="Permanent link">&para;</a></h3>
+<p><strong>Description</strong>
+Log this event when a completed validation check fails. Use <code>CRITICAL</code> when malware is detected and <code>WARN</code> for other validation failures, such as a file type mismatch. Use <code>upload_validation_incomplete</code> if the check cannot complete.</p>
+<p><strong>Level:</strong>: WARN|CRITICAL</p>
+<p><strong>Example:</strong></p>
+<div class="highlight"><pre><span></span><code>{
+    "datetime": "2019-01-01 00:00:00,000",
+    "appid": "foobar.netportal_auth",
+    "event": "upload_validation_fail:user_generated_content.png,virusscan",
+    "level": "CRITICAL",
+    "description": "File user_generated_content.png failed virus scan and was purged",
+    ...
+}
+</code></pre></div>
+<hr />
+<h3 id="upload_validation_incompletefilenamevirusscanimagemagick">upload_validation_incomplete[filename,(virusscan|imagemagick|...)]<a class="headerlink" href="#upload_validation_incompletefilenamevirusscanimagemagick" title="Permanent link">&para;</a></h3>
+<p><strong>Description</strong>
+Log this event when a required validation check does not finish, so the file cannot be treated as validated.</p>
+<p><strong>Level:</strong>: WARN</p>
+<p><strong>Example:</strong></p>
+<div class="highlight"><pre><span></span><code>{
+    "datetime": "2019-01-01 00:00:00,000",
+    "appid": "foobar.netportal_auth",
+    "event": "upload_validation_incomplete:user_generated_content.png,virusscan",
+    "level": "WARN",
+    "description": "Virus scan of user_generated_content.png did not complete",
+    ...
+}
+</code></pre></div>
+<hr />
+<h3 id="upload_validation_successfilenamevirusscanimagemagick">upload_validation_success[filename,(virusscan|imagemagick|...)]<a class="headerlink" href="#upload_validation_successfilenamevirusscanimagemagick" title="Permanent link">&para;</a></h3>
+<p><strong>Description</strong>
+Log this event when a validation check completes successfully.</p>
+<p><strong>Level:</strong>: INFO</p>
+<p><strong>Example:</strong></p>
+<div class="highlight"><pre><span></span><code>{
+    "datetime": "2019-01-01 00:00:00,000",
+    "appid": "foobar.netportal_auth",
+    "event": "upload_validation_success:user_generated_content.png,virusscan",
+    "level": "INFO",
+    "description": "File user_generated_content.png passed virus scan",
     ...
 }
 </code></pre></div>
