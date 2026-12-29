@@ -71,23 +71,25 @@ In the above code, call to unlink the file and other file operations are within 
 
 #### Perform input validation
 
-Input validation is a crucial part of application security. Input validation failures can result in many types of application attacks. These include SQL Injection, Cross-Site Scripting, Command Injection, Local/Remote File Inclusion, Denial of Service, Directory Traversal, LDAP Injection and many other injection attacks. In order to avoid these attacks, input to your application should be sanitized first. The best input validation technique is to use a list of accepted inputs. However, if this is not possible, input should be first checked against expected input scheme and dangerous inputs should be escaped. In order to ease input validation in Node.js applications, there are some modules like [validator](https://www.npmjs.com/package/validator) and [express-mongo-sanitize](https://www.npmjs.com/package/express-mongo-sanitize).
+Input validation is a crucial part of application security. Input validation failures can result in many types of application attacks. These include SQL Injection, Cross-Site Scripting, Command Injection, Local/Remote File Inclusion, Denial of Service, Directory Traversal, LDAP Injection and many other injection attacks. In order to avoid these attacks, input to your application should be sanitized first. The best input validation technique is to use a list of accepted inputs. However, if this is not possible, input should be first checked against expected input scheme and dangerous inputs should be escaped. In order to ease input validation in Node.js applications, you can use modules such as [validator](https://www.npmjs.com/package/validator).
 For detailed information on input validation, please refer to [Input Validation Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html).
 
-JavaScript is a dynamic language and depending on how the framework parses a URL, the data seen by the application code can take many forms. Here are some examples after parsing a query string in express.js:
+JavaScript is a dynamic language and depending on how the framework parses a URL, the data seen by the application code can take many forms. In Express, the result depends on the `query parser` setting, whose default [changed from `extended` to `simple` in Express 5](https://expressjs.com/en/guide/migrating-5/#reqquery):
 
-| URL | Content of request.query.foo in code |
-| --- | --- |
-| `?foo=bar` | `'bar'` (string) |
-| `?foo=bar&foo=baz` | `['bar', 'baz']` (array of string) |
-| `?foo[]=bar` | `['bar']` (array of string) |
-| `?foo[]=bar&foo[]=baz` | `['bar', 'baz']` (array of string) |
-| `?foo[bar]=baz` | `{ bar : 'baz' }` (object with a key) |
-| `?foo[]baz=bar` | `['bar']` (array of string - postfix is lost) |
-| `?foo[][baz]=bar` | `[ { baz: 'bar' } ]` (array of object) |
-| `?foo[bar][baz]=bar` | `{ foo: { bar: { baz: 'bar' } } }` (object tree) |
-| `?foo[10]=bar&foo[9]=baz` | `[ 'baz', 'bar' ]` (array of string - notice order) |
-| `?foo[toString]=bar` | `{}` (object where calling `toString()` will fail) |
+| URL | `req.query.foo` with `extended` (Express 4 default) | `req.query.foo` with `simple` (Express 5 default) |
+| --- | --- | --- |
+| `?foo=bar` | `'bar'` (string) | `'bar'` (string) |
+| `?foo=bar&foo=baz` | `['bar', 'baz']` (array of string) | `['bar', 'baz']` (array of string) |
+| `?foo[]=bar` | `['bar']` (array of string) | `undefined` (the key is `foo[]`) |
+| `?foo[]=bar&foo[]=baz` | `['bar', 'baz']` (array of string) | `undefined` (the key is `foo[]`) |
+| `?foo[bar]=baz` | `{ bar: 'baz' }` (object with a key) | `undefined` (the key is `foo[bar]`) |
+| `?foo[]baz=bar` | `['bar']` (array of string - postfix is lost) | `undefined` (the key is `foo[]baz`) |
+| `?foo[][baz]=bar` | `[ { baz: 'bar' } ]` (array of object) | `undefined` (the key is `foo[][baz]`) |
+| `?foo[bar][baz]=bar` | `{ bar: { baz: 'bar' } }` (object tree) | `undefined` (the key is `foo[bar][baz]`) |
+| `?foo[10]=bar&foo[9]=baz` | `[ 'baz', 'bar' ]` (array of string - notice order) | `undefined` (the keys are `foo[10]` and `foo[9]`) |
+| `?foo[toString]=bar` | `{ toString: 'bar' }` (object where calling `toString()` will fail) | `undefined` (the key is `foo[toString]`) |
+
+Form bodies parsed with `express.urlencoded({ extended: true })` can still contain nested values in both versions, and JSON bodies can contain any type. Check the type of each value before using it: an object such as `{ $gt: '' }` that reaches a MongoDB filter is interpreted as an operator (see the [NoSQL Security Cheat Sheet](NoSQL_Security_Cheat_Sheet.md)).
 
 #### Perform output escaping
 
@@ -145,12 +147,11 @@ A web application should not contain any page that is not used by users, as it m
 
 #### Prevent HTTP Parameter Pollution
 
-[HTTP Parameter Pollution(HPP)](https://owasp.org/www-project-web-security-testing-guide/stable/4-Web_Application_Security_Testing/07-Input_Validation_Testing/04-Testing_for_HTTP_Parameter_Pollution.html) is an attack in which attackers send multiple HTTP parameters with the same name and this causes your application to interpret them unpredictably. When multiple parameter values are sent, Express populates them in an array. In order to solve this issue, you can use [hpp](https://www.npmjs.com/package/hpp) module. When used, this module will ignore all values submitted for a parameter in `req.query` and/or `req.body` and just select the last parameter value submitted. You can use it as follows:
+[HTTP Parameter Pollution(HPP)](https://owasp.org/www-project-web-security-testing-guide/stable/4-Web_Application_Security_Testing/07-Input_Validation_Testing/04-Testing_for_HTTP_Parameter_Pollution.html) is an attack in which attackers send multiple HTTP parameters with the same name and this causes your application to interpret them unpredictably. When multiple parameter values are sent, Express populates them in an array.
 
-```JavaScript
-const hpp = require('hpp');
-app.use(hpp());
-```
+Decide for each parameter whether it may appear more than once. If it may not, reject the request when the value is not a string instead of silently choosing one of the values.
+
+Do not rely on the [hpp](https://www.npmjs.com/package/hpp) module for query strings in Express 5. It keeps only the last value by modifying `req.query`, but in Express 5 `req.query` is a getter that [parses the URL again on each access](https://github.com/expressjs/express/blob/v5.3.0/lib/request.js), so the change is lost and the handler still receives every value, without any error.
 
 #### Only return what is necessary
 
