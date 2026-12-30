@@ -95,6 +95,7 @@ URL tokens are passed in the query string of the URL, and are typically sent to 
 3. The user receives the email, and browses to the URL with the attached token.
    - Ensure that the reset password page adds the [Referrer Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Referrer-Policy) tag with the `no-referrer` value in order to avoid [referrer leakage](https://portswigger.net/kb/issues/00500400_cross-domain-referer-leakage).
    - Implement appropriate protection to prevent users from brute-forcing tokens in the URL, such as rate limiting.
+   - Treat [`GET` and `HEAD`](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.1) requests for the reset page as reads that leave the token usable, since [email security scanners can follow links before the recipient opens them](https://supabase.com/docs/guides/auth/auth-email-templates#email-prefetching). Consume the token only when a user-initiated `POST` successfully changes the password or exchanges the token for a restricted reset session.
 4. If required, perform any additional validation steps such as requiring the user to answer [security questions](#security-questions).
 5. Let the user create a new password and confirm it. Ensure that the same password policy used elsewhere in the application is applied.
 
