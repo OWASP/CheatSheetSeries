@@ -31,6 +31,8 @@ Follow [NHTSA's lifecycle practices, section 4.2](https://www.nhtsa.gov/sites/nh
 - Test rejected commands, malformed inputs, replay handling, and interrupted updates on isolated benches or simulators. Verify both security enforcement and safe failure behavior before vehicle deployment.
 - Log authentication failures, privileged operations, and update results without secrets. Assign responsibility for reviewing events and responding to reports.
 - For components that cannot be patched, restrict reachable interfaces and plan replacement. Gateway filtering reduces exposure but does not repair vulnerable firmware.
+- Test vehicle-to-backend and companion-app APIs for authorization flaws, not only the in-vehicle components. Using two separate owner accounts, confirm that a request referencing a vehicle, VIN, or device identifier is rejected when the caller does not own that object (object-level authorization), and that fleet-only or administrative operations are refused for lower-privileged roles (function-level authorization).
+- Inventory the exposed API surface, including undocumented, legacy, and older-versioned endpoints that may stay reachable alongside current ones, and check access-token expiry, reuse, and scope. Map findings to the OWASP API Security Top 10.
 
 ## References
 
