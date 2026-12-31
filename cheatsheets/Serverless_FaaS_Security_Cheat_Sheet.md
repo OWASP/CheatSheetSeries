@@ -19,31 +19,19 @@ This cheat sheet provides best practices to secure serverless applications and m
 
 ## Best Practices
 
+Make these three decisions for each function, and test them in the deployed environment. Sections 1 to 3 give the related practices.
+
+| Decision | What to restrict | How to verify |
+|----------|------------------|---------------|
+| What can the function access? | Give the function its own identity instead of a [shared default identity](https://docs.cloud.google.com/run/docs/securing/service-identity#default_service_account). Allow only the actions and resources it uses, without wildcards. | Using the function's identity, confirm that a required action succeeds. Confirm that a different action, and the same action on a different resource, are denied. |
+| Where can the function connect? | Allow outbound traffic only to required destinations. Check the platform default: AWS Lambda functions [can reach the public internet](https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc.html#configuration-vpc-internet-access) unless you change this. | From the deployed function, confirm that a required destination is reachable and an unlisted one is not. |
+| Who can invoke the function? | Allow only the intended callers and event sources. For JSON Web Tokens (JWTs), check the signature, expiry, [issuer](https://www.rfc-editor.org/rfc/rfc8725.html#section-3.8), [audience](https://www.rfc-editor.org/rfc/rfc8725.html#section-3.9), and the permission needed for the call. See the [JSON Web Token Cheat Sheet](JSON_Web_Token_Cheat_Sheet.md#issuer-and-audience-confusion). | Confirm that a valid call succeeds. Confirm that calls with a missing or expired token, the wrong issuer or audience, or too few permissions are rejected. Repeat against the function's direct URL, if it has one, to check that the gateway cannot be bypassed. |
+
 ### 1. Principle of Least Privilege
 
 - Assign minimal IAM permissions to each function.
 - Use role-per-function (avoid shared high-privilege roles).
 - Scope database/API keys to the smallest set of actions needed.
-
-**Bad IAM Policy (too broad):**
-
-```json
-{
-  "Effect": "Allow",
-  "Action": "*",
-  "Resource": "*"
-}
-```
-
-**Good IAM Policy (scoped):**
-
-```json
-{
-  "Effect": "Allow",
-  "Action": ["dynamodb:GetItem", "dynamodb:PutItem"],
-  "Resource": "arn:aws:dynamodb:us-east-1:123456789012:table/Orders"
-}
-```
 
 ### 2. Environment Isolation
 
@@ -52,32 +40,11 @@ This cheat sheet provides best practices to secure serverless applications and m
 - Isolate sensitive functions (e.g. payment, auth) from general-purpose ones.
 - Separate production vs. staging environments with strict boundaries.
 
-**AWS Lambda VPC Config (restrictive):**
-
-```yaml
-VpcConfig:
-  SubnetIds:
-    - subnet-123456
-  SecurityGroupIds:
-    - sg-restrict-outbound
-```
-
 ### 3. Secure Function Invocation
 
 - Enforce authentication and authorization on all triggers (API Gateway, Pub/Sub, S3, IoT).
 - Validate function-to-function calls with signed tokens or workload identities.
 - Apply rate limiting and throttling to mitigate DoS and abuse.
-
-**API Gateway Authorizer Example (JWT validation):**
-
-```json
-{
-  "Type": "JWT",
-  "IdentitySource": "$request.header.Authorization",
-  "Issuer": "https://secure-idp.example.com/",
-  "Audience": "my-api-client"
-}
-```
 
 ### 4. Event Data Validation
 
@@ -91,88 +58,46 @@ VpcConfig:
 ### 5. Cold Start & Execution Context Security
 
 - Do not assume function runtime context is clean between invocations.
-- Avoid storing secrets or temporary sensitive data in global/static variables.
+- Do not keep user data, event data, or per-request tokens in global or static variables, or write secrets to `/tmp`. Both can [remain when the platform reuses the environment](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtime-environment.html#runtimes-lifecycle-shutdown). The function's own secrets may stay in memory between invocations only within the [cache limits in section 6](#6-secrets-management).
 - Protect against side-channel leaks (timing differences, leftover files in /tmp).
 - For sensitive workloads, enforce single-use execution environments if the platform supports it.
 
-**Bad:**
-
-```python
-# Secret stays in global variable across invocations
-SECRET_KEY = "hardcoded-secret"
-```
-
-**Good:**
-
-```python
-import os
-from my_secrets_lib import get_secret
-
-def lambda_handler(event, context):
-    secret = get_secret("db-password")  # fetch fresh each time
-    ...
-```
-
 ### 6. Secrets Management
 
-See the [Secrets Management Cheat Sheet](Secrets_Management_Cheat_Sheet.md) for secret lifecycle controls.
+This section covers what changes when a function's environment is reused. For access control, rotation design, and revocation, see the [Secrets Management Cheat Sheet](Secrets_Management_Cheat_Sheet.md).
 
-- Fetch secrets at runtime from a vault or caching extension — not from platform-level function configuration (e.g. Lambda Environment Variables).
-- Use ephemeral credentials (STS, workload identity federation).
-- Rotate secrets automatically.
+**Fetch at runtime:**
 
-**AWS Lambda Secret Fetch (Python via Parameters and Secrets Extension):**
+- Where the target service supports it, use the function's [platform-managed identity](https://learn.microsoft.com/en-us/azure/azure-functions/security-concepts#identity-based-connections) or short-lived credentials, so there is no stored secret to fetch.
+- Otherwise, read the secret from a secrets manager using the function's identity. Do not store its value in code, the deployment package, or [function environment variables](https://docs.aws.amazon.com/lambda/latest/dg/configuration-envvars.html).
+- Prefer this over a platform feature that copies the secret into an environment variable at startup. Debug endpoints and dependencies that log the environment [can leak it](https://docs.cloud.google.com/secret-manager/docs/best-practices#coding-practices).
+- If the platform [starts functions from a snapshot of initialized memory](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtime-environment.html#runtimes-lifecycle-restore), fetch secrets after the restore. Otherwise, the snapshot contains the secret, and new environments start with that old value.
 
-**Note:** Ensure that the AWS Lambda Parameters and Secrets Extension is added and enabled for your function (for example, as a Lambda layer). Otherwise, `http://localhost:2773` will not be available and requests to it will fail.
+**Limit cache lifetime:**
 
-```python
-import os
-import json
-import urllib.request
-import urllib.parse
+- Fetching on every invocation gives the freshest value. If latency, cost, or request limits rule that out, cache the secret in memory with a maximum age.
+- Check the age each time the secret is used. Do not rely on a background timer, because the platform may [freeze the environment between invocations](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtime-environment.html#runtimes-lifecycle).
+- If a refresh fails after the maximum age, return an error instead of continuing to use the expired value.
+- A short maximum age limits how long an old value is used. It does not stop code running inside a compromised function from reading the secret.
 
-def get_secret(secret_name):
-    """
-    Retrieves a secret using the AWS Lambda Extension local endpoint.
-    This method is faster and more cost-effective due to local caching.
-    """
-    # The extension provides a local HTTP endpoint on port 2773
-    encoded_name = urllib.parse.quote_plus(secret_name)
+**Plan for rotation:**
 
-    secrets_extension_endpoint = (
-        f"http://localhost:2773/secretsmanager/get?secretId={encoded_name}"
-    )
+Rotate secrets automatically. How the function receives a secret determines when it sees a rotated value:
 
-    # Authenticate using the identity token provided by the Lambda environment.
-    # Fail fast if the token is missing to avoid confusing 4xx errors.
-    session_token = os.environ.get("AWS_SESSION_TOKEN")
-    if not session_token:
-        raise RuntimeError(
-            "Missing AWS_SESSION_TOKEN required for "
-            "Parameters and Secrets Extension authentication."
-        )
+| Delivery method | When a rotated value is used |
+|-----------------|------------------------------|
+| Fetched on every invocation | On the next invocation |
+| In-memory cache or caching extension | After the maximum age. The [AWS Lambda extension](https://docs.aws.amazon.com/lambda/latest/dg/with-secrets-manager.html#lambda-secrets-manager-rotation) caches secrets for 300 seconds by default. |
+| Secret reference in application settings | When the platform refreshes the reference. Azure can take [up to 24 hours](https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references#-understand-rotation) if no version is specified. |
+| Environment variable filled from a secrets manager | When a new instance starts, as on [Google Cloud Run](https://docs.cloud.google.com/run/docs/configuring/services/secrets) |
+| File on a mounted secret volume | When the function next reads the file, if the platform [fetches the value on each read](https://docs.cloud.google.com/run/docs/configuring/services/secrets) |
 
-    headers = {
-        "X-Aws-Parameters-Secrets-Token": session_token
-    }
+These timings assume that the function requests the current version. If it uses a [fixed version](https://docs.cloud.google.com/secret-manager/docs/rotation-recommendations), rotation also needs a new deployment or configuration change.
 
-    request = urllib.request.Request(
-        secrets_extension_endpoint,
-        headers=headers,
-        method="GET"
-    )
-
-    with urllib.request.urlopen(request, timeout=3) as response:
-        if response.status != 200:
-            raise Exception(
-                f"Error retrieving secret: {response.read().decode('utf-8')}"
-            )
-
-        response_json = json.loads(response.read())
-        secret_string = response_json["SecretString"]
-
-        return json.loads(secret_string)
-```
+- Each environment can have [its own cache](https://docs.aws.amazon.com/systems-manager/latest/userguide/ps-integration-lambda-extensions.html#ps-integration-lambda-extensions-how-it-works), so old and new values are in use at the same time after a rotation. Keep the old credential valid for longer than the maximum cache age plus the longest function run. See [rotation patterns](Secrets_Management_Cheat_Sheet.md#241-architectural-patterns-for-automated-rotation).
+- If the target service rejects a cached credential, fetch the current value without using the cache and retry once. If the cache cannot be bypassed, calls [can fail until it refreshes](https://docs.aws.amazon.com/systems-manager/latest/userguide/ps-integration-lambda-extensions.html#ps-integration-lambda-extensions-how-it-works).
+- If a secret is compromised, [revoke it](Secrets_Management_Cheat_Sheet.md#27-secret-lifecycle) at the target service immediately. Do not wait for caches to expire.
+- Test rotation under load. Confirm that calls keep succeeding, and that no function still uses the old credential when the overlap ends.
 
 ### 7. Monitoring & Logging
 
@@ -203,7 +128,7 @@ For AWS Lambda, use [code signing configurations](https://docs.aws.amazon.com/la
 - Hardcode secrets in code or configs.
 - Assume clean runtime between invocations.
 - Give `*` IAM permissions.
-- Leave sensitive data in `/tmp` or globals.
+- Leave user data in globals, write secrets to `/tmp`, or cache secrets without a maximum age.
 - Trust event sources blindly.
 
 ## References
