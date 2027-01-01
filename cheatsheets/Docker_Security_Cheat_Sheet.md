@@ -40,14 +40,16 @@ Configuring the container to use an unprivileged user is the best way to prevent
 docker run -u 4000 alpine
 ```
 
-2. During build time. Simply add user in Dockerfile and use it. For example:
+2. During build time. Simply add user in Dockerfile and use it. For example (Alpine):
 
 ```dockerfile
 FROM alpine
-RUN groupadd -r myuser && useradd -r -g myuser myuser
+RUN addgroup -S myuser && adduser -S -G myuser myuser
 #    <HERE DO WHAT YOU HAVE TO DO AS A ROOT USER LIKE INSTALLING PACKAGES ETC.>
 USER myuser
 ```
+
+Note that `addgroup -S` and `adduser -S -G` are Alpine-specific BusyBox commands (for `adduser` vs. `shadow`'s `useradd`, see the [Alpine Linux documentation](https://docs.alpinelinux.org/post-install.html)). Debian- and Ubuntu-based images use `groupadd` and `useradd` instead.
 
 3. Enable user namespace support (`--userns-remap=default`) in [Docker daemon](https://docs.docker.com/engine/security/userns-remap/#enable-userns-remap-on-the-daemon)
 
