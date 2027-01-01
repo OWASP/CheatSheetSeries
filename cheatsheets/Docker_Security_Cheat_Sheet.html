@@ -5222,13 +5222,14 @@ If you really, <strong>really</strong> have to do this, you should secure it. Ch
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>run<span class="w"> </span>-u<span class="w"> </span><span class="m">4000</span><span class="w"> </span>alpine
 </code></pre></div>
 <ol start="2">
-<li>During build time. Simply add user in Dockerfile and use it. For example:</li>
+<li>During build time. Simply add user in Dockerfile and use it. For example (Alpine):</li>
 </ol>
 <div class="highlight"><pre><span></span><code><span class="k">FROM</span><span class="w"> </span><span class="s">alpine</span>
-<span class="k">RUN</span><span class="w"> </span>groupadd<span class="w"> </span>-r<span class="w"> </span>myuser<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>useradd<span class="w"> </span>-r<span class="w"> </span>-g<span class="w"> </span>myuser<span class="w"> </span>myuser
+<span class="k">RUN</span><span class="w"> </span>addgroup<span class="w"> </span>-S<span class="w"> </span>myuser<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>adduser<span class="w"> </span>-S<span class="w"> </span>-G<span class="w"> </span>myuser<span class="w"> </span>myuser
 <span class="c">#    &lt;HERE DO WHAT YOU HAVE TO DO AS A ROOT USER LIKE INSTALLING PACKAGES ETC.&gt;</span>
 <span class="k">USER</span><span class="w"> </span><span class="s">myuser</span>
 </code></pre></div>
+<p>Note that <code>addgroup -S</code> and <code>adduser -S -G</code> are Alpine-specific BusyBox commands (for <code>adduser</code> vs. <code>shadow</code>'s <code>useradd</code>, see the <a href="https://docs.alpinelinux.org/post-install.html">Alpine Linux documentation</a>). Debian- and Ubuntu-based images use <code>groupadd</code> and <code>useradd</code> instead.</p>
 <ol start="3">
 <li>Enable user namespace support (<code>--userns-remap=default</code>) in <a href="https://docs.docker.com/engine/security/userns-remap/#enable-userns-remap-on-the-daemon">Docker daemon</a></li>
 </ol>
