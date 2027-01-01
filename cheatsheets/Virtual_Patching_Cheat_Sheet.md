@@ -15,10 +15,10 @@ A virtual patch reduces exposure only for traffic the enforcement layer inspects
 From a purely technical perspective, the number one remediation strategy would be for an organization to correct the identified vulnerability within the source code of the web application. This concept is universally agreed upon by both web application security experts and system owners. Unfortunately, in real world business situations, there arise many scenarios where updating the source code of a web application is not easy such as:
 
 - **Lack of resources** - Devs are already allocated to other projects.
-- **Third-party Software** - Code can not be modified by the user.
+- **Third-party Software** - Code cannot be modified by the user.
 - **Outsourced App Dev** - Changes would require a new project.
 
-The important point is this - **Code level fixes and Virtual Patching are NOT mutually exclusive**. They are processes that are executed by different team (OWASP Builders/Devs vs. OWASP Defenders/OpSec) and can be run in tandem.
+The important point is this - **Code level fixes and Virtual Patching are NOT mutually exclusive**. They are processes that are executed by different teams (OWASP Builders/Devs vs. OWASP Defenders/OpSec) and can be run in tandem.
 
 ## Value of Virtual Patching
 
@@ -68,7 +68,7 @@ This may allow an attacker to inject or manipulate SQL queries in the back-end d
 
 ## Preparation Phase
 
-The importance of properly utilizing the preparation phase with regards to virtual patching cannot be overstated. You need to do a number of things to setup the virtual patching processes and framework **prior** to actually having to deal with an identified vulnerability, or worse yet, react to a live web application intrusion. The point is that during a live compromise is not the ideal time to be proposing installation of a web application firewall and the concept of a virtual patch. Tension is high during real incidents and time is of the essence, so lay the foundation of virtual patching when the waters are calm and get everything in place and ready to go when an incident does occur.
+The importance of properly utilizing the preparation phase with regards to virtual patching cannot be overstated. You need to do a number of things to set up the virtual patching processes and framework **prior** to actually having to deal with an identified vulnerability, or worse yet, react to a live web application intrusion. The point is that during a live compromise is not the ideal time to be proposing installation of a web application firewall and the concept of a virtual patch. Tension is high during real incidents and time is of the essence, so lay the foundation of virtual patching when the waters are calm and get everything in place and ready to go when an incident does occur.
 
 Here are a few critical items that should be addressed during the preparation phase:
 
@@ -114,7 +114,7 @@ Here are the recommended steps to start the analysis phase:
 
 ## Virtual Patch Creation Phase
 
-The process of creating an accurate virtual patch is bound by two main tenants:
+The process of creating an accurate virtual patch is bound by two main tenets:
 
 1. **No false positives** - Do not ever block legitimate traffic under any circumstances.
 2. **No false negatives** - Do not ever miss attacks, even when the attacker intentionally tries to evade detection.
@@ -125,7 +125,7 @@ Care should be taken to attempt to minimize either of these two rules. It may no
 
 #### Positive Security (Allow List) Virtual Patches (**Recommended Solution**)
 
-Positive security model (allowlist) is a comprehensive security mechanism that provides an independent input validation envelope to an application. The model specifies the characteristics of valid input (character set, length, etc…) and denies anything that does not conform. By defining rules for every parameter in every page in the application the application is protected by an additional security envelop independent from its code.
+Positive security model (allowlist) is a comprehensive security mechanism that provides an independent input validation envelope to an application. The model specifies the characteristics of valid input (character set, length, etc…) and denies anything that does not conform. By defining rules for every parameter in every page in the application the application is protected by an additional security envelope independent from its code.
 
 ##### Example Allow List ModSecurity Virtual Patch
 
@@ -173,7 +173,7 @@ SecRule REQUEST_URI "@contains /wp-content/plugins/levelfourstorefront/scripts/a
 
 A virtual patch may employ either a positive or negative security model. Which one you decide to use depends on the situation and a few different considerations. For example, negative security rules can usually be implemented more quickly, however the possible evasions are more likely.
 
-Positive security rules, only the other hand, provides better protection however it is often a manual process and thus is not scalable and difficult to maintain for large/dynamic sites. While manual positive security rules for an entire site may not be feasible, a positive security model can be selectively employed when a vulnerability alert identifies a specific location with a problem.
+Positive security rules, on the other hand, provide better protection however it is often a manual process and thus is not scalable and difficult to maintain for large/dynamic sites. While manual positive security rules for an entire site may not be feasible, a positive security model can be selectively employed when a vulnerability alert identifies a specific location with a problem.
 
 #### Beware of Exploit-Specific Virtual Patches
 
@@ -191,11 +191,11 @@ It would not be wise to implement a virtual patch that simply blocks that exact 
 
 ### Automated Virtual Patch Creation
 
-Manual patch creation may become unfeasible as the number of vulnerabilities grow and automated means may become necessary. If the vulnerabilities were identified using automated tools and an XML report is available, it is possible to leverage automated processes to auto-convert this vulnerability data into virtual patches for protection systems.
+Manual patch creation may become unfeasible as the number of vulnerabilities grows and automated means may become necessary. If the vulnerabilities were identified using automated tools and an XML report is available, it is possible to leverage automated processes to auto-convert this vulnerability data into virtual patches for protection systems.
 
 Three examples include:
 
-- **OWASP ModSecurity Core Rule Set (CRS) Scripts** - The OWASP CRS includes scripts to auto-convert XML output from tools such as [ZAP into ModSecurity Virtual Patches]. Reference [here](https://www.levelblue.com/blogs/spiderlabs-blog/modsecurity-advanced-topic-of-the-week-automated-virtual-patching-using-owasp-zed-attack-proxy).
+- **OWASP ModSecurity Core Rule Set (CRS) Scripts** - The OWASP CRS includes scripts to auto-convert XML output from tools such as ZAP into ModSecurity Virtual Patches. Reference [here](https://www.levelblue.com/blogs/spiderlabs-blog/modsecurity-advanced-topic-of-the-week-automated-virtual-patching-using-owasp-zed-attack-proxy).
 - **ThreadFix Virtual Patching** - ThreadFix also includes automated processes of converting imported vulnerability XML data into virtual patches for security tools such as ModSecurity. Reference [here](https://github.com/denimgroup/threadfix/wiki/Waf-Types#mod_security).
 - **Direct Importing to WAF Device** - Many commercial WAF products have the capability to import DAST tool XML report data and automatically adjust their protection profiles.
 
