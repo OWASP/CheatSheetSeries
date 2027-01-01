@@ -512,7 +512,10 @@ async function checkPages(pages, options) {
       let observation;
       try {
         observation = await observe(page.key, method, wantBody);
-        if (method === "HEAD" && observation.category !== "ok" && !exhaustedHosts.has(new URL(observation.finalUrl || page.key).host)) {
+        const throttled = Boolean(observation.skipped) ||
+          ((observation.status === 429 || observation.status === 503) &&
+            exhaustedHosts.has(new URL(observation.finalUrl || page.key).host));
+        if (method === "HEAD" && observation.category !== "ok" && !throttled) {
           // HEAD rejections are common; only a GET response is evidence.
           const head = observation;
           observation = await observe(page.key, "GET", wantBody);
