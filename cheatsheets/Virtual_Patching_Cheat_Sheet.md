@@ -142,7 +142,7 @@ SecRule REQUEST_URI "@contains /wp-content/plugins/levelfourstorefront/scripts/a
 ## Verify reqID's payload only contains integers
 ##
 SecRule REQUEST_URI "@contains /wp-content/plugins/levelfourstorefront/scripts/administration/exportsubscribers.php" "chain,id:2,phase:2,t:none,t:Utf8toUnicode,t:urlDecodeUni,t:normalizePathWin,t:lowercase,block,msg:'Input Validation Error for \'reqID\' parameter.',logdata:'%{args.reqid}'"
-  SecRule ARGS:/reqID/ "!@rx ^[0-9]+$"
+  SecRule ARGS:/reqID/ "!@rx \A[0-9]+\z"
 ```
 
 This virtual patch will inspect the `reqID` parameter value on the specified page and prevent any characters other than integers as input.
