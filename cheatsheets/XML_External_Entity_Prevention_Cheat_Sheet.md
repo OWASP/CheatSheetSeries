@@ -473,6 +473,17 @@ Expat itself does not access files or the network by default. Higher-level APIs 
 
 For untrusted XML, use the [defusedxml parsing interfaces](https://github.com/tiran/defusedxml#defusedxml) in place of the corresponding standard-library parsing functions. Keep entity and external-resource rejection enabled, and set `forbid_dtd=True` on APIs that offer it when DTDs are unnecessary. These interfaces reject prohibited constructs; they do not sanitize XML or replace application resource limits.
 
+[lxml](https://lxml.de/) uses libxml2, not Expat, so the Expat guidance above does not cover it. Before [lxml 5.0](https://github.com/lxml/lxml/blob/master/CHANGES.txt), the default parser expands external entities and can return the contents of local files. lxml 5.0 and later default to `resolve_entities='internal'`, which no longer expands external entities, but upgrading alone is not a complete XXE mitigation: later releases still fixed default-configuration gaps, such as `iterparse()` resolving entities (6.1.0) and external parameter entities being parsed (6.1.3).
+
+For untrusted XML, do not rely on version-dependent defaults. Configure the [parser](https://lxml.de/parsing.html#parser-options) explicitly:
+
+- Set `resolve_entities=False` and never set it to `True`.
+- Keep `load_dtd` and `dtd_validation` disabled unless the application requires DTD processing.
+- Keep `no_network` enabled so the parser cannot fetch external resources over the network.
+- Keep `huge_tree` disabled so libxml2's limits on document size and depth stay in force.
+
+The `defusedxml.lxml` module is [deprecated](https://github.com/tiran/defusedxml#defusedxmllxml) and should not be relied on. This applies only to that module; the defusedxml interfaces for the standard-library parsers above are still recommended.
+
 ## Semgrep Rules
 
 [Semgrep](https://semgrep.dev/) is a command-line tool for offline static analysis. Use pre-built or custom rules to enforce code and security standards in your codebase.
