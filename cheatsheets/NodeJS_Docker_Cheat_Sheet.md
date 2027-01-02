@@ -118,7 +118,7 @@ The updated Dockerfile should now read as follows with the `NODE_ENV` environmen
 
 The principle of least privilege is a long-time security control from the early days of Unix and we should always follow this when we’re running our containerized Node.js web applications.
 
-The threat assessment is pretty straight-forward—if an attacker is able to compromise the web application in a way that allows for [command injection](https://owasp.org/www-community/attacks/Command_Injection) or [directory path traversal](https://owasp.org/www-community/attacks/Path_Traversal), then these will be invoked with the user who owns the application process. If that process happens to be root then they can do virtually everything within the container, including attempting a container escape or [privilege escalation](https://wstg.owasp.org/latest/09-Authorization/03-Privilege_Escalation/). Why would we want to risk it? You’re right, we don’t.
+The threat assessment is pretty straight-forward—if an attacker is able to compromise the web application in a way that allows for [command injection](https://owasp.org/www-community/attacks/Command_Injection) or [directory path traversal](https://owasp.org/www-community/attacks/Path_Traversal), then these will be invoked with the user who owns the application process. If that process happens to be root then they can do virtually everything within the container, including attempting a container escape or [privilege escalation](https://docs.docker.com/engine/security/userns-remap/). Why would we want to risk it? You’re right, we don’t.
 
 Repeat after me: **“friends don’t let friends run containers as root!”**
 
