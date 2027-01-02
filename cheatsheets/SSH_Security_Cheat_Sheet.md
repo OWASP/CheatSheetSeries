@@ -11,7 +11,7 @@ Before you change anything on a server:
 - Debian's default `sshd_config` starts with an `Include` line for `/etc/ssh/sshd_config.d/*.conf`. OpenSSH uses the first value it reads for most settings. Check the effective configuration with `sudo sshd -T`.
 - Put `Match` blocks at the end of `sshd_config` because each block scopes the directives that follow it up to the next `Match` or the end of the file, and a misplaced directive can pass `sshd -t` if it is allowed in the block. [Server Match rules](https://man.openbsd.org/sshd_config#Match).
 - Test the server configuration with `sudo sshd -t` and keep a second session open when you reload `sshd`, so a mistake does not lock you out. Use `sshd -T -C` with connection parameters to check the server's effective settings, and `ssh -G -F` with a configuration file and hostname to check the client's. [Server test modes](https://man.openbsd.org/sshd), [client configuration check](https://man.openbsd.org/ssh#G).
-- After reloading, run `ssh -S none -v user@host` and confirm the intended key works before closing the existing session. [`-S none`](https://man.openbsd.org/ssh#S) disables connection sharing for a fresh login. Test each [`ProxyJump` host](https://man.openbsd.org/ssh_config#ProxyJump) separately.
+- After reloading, keep the existing session open and select the intended key with `ssh -S none -v -o IdentitiesOnly=yes -i path/to/key user@host`. In the verbose output, match its fingerprint to the offered key and confirm the server accepts it and login succeeds. [`-S none`](https://man.openbsd.org/ssh#S) only prevents connection reuse. Test each [`ProxyJump` host](https://man.openbsd.org/ssh_config#ProxyJump) separately.
 
 ## Key Exchange
 
@@ -283,7 +283,7 @@ ssh-keygen -Q -f krl user.pub
 - Disable direct root login with `PermitRootLogin no`. The default is `prohibit-password`, which still allows root to log in with a key.
 - Limit who can log in with `AllowUsers` or `AllowGroups`. For example, before setting `AllowGroups ssh-users`, create the group and add your account. If the group is missing or empty, no one can log in.
 - Set `LogLevel VERBOSE` for more detailed server logs. [Server log levels](https://man.openbsd.org/sshd_config#LogLevel).
-- For example, set [`ClientAliveInterval 100`](https://man.openbsd.org/sshd_config#ClientAliveInterval) (default `0`) and keep [`ClientAliveCountMax 3`](https://man.openbsd.org/sshd_config#ClientAliveCountMax) (the default). This disconnects unresponsive clients after about five minutes. An idle user's client can still reply and stay connected.
+- For example, set [`ClientAliveInterval 100`](https://man.openbsd.org/sshd_config#ClientAliveInterval) (default `0`) and keep [`ClientAliveCountMax 3`](https://man.openbsd.org/sshd_config#ClientAliveCountMax) (the default). This disconnects unresponsive clients. An idle user's client can still reply and stay connected.
 - Forwarding: if nobody needs it, set `DisableForwarding yes`. It turns off X11, agent, TCP and Unix-socket forwarding in one setting. TCP and agent forwarding are allowed by default, and the tested Debian package sets `X11Forwarding yes` in its default configuration. Keep `PermitTunnel no` (the default) to disable tunnel device forwarding separately. This option is allowed in `Match`. Before OpenSSH 10.0, `DisableForwarding` failed to disable X11 and agent forwarding, so also set `X11Forwarding no` and `AllowAgentForwarding no` unless your distribution backported the fix. [OpenSSH 10.0 release notes](https://www.openssh.org/txt/release-10.0).
 - For restricted accounts, limit shell access as well. Users with a shell can run their own forwarders.
 - Check what is in effect with `sudo sshd -T`, because a drop-in file in `/etc/ssh/sshd_config.d/` can override the main file.
@@ -314,7 +314,7 @@ ssh-keygen -Q -f krl user.pub
 
 [Keep SSH off the public internet](https://docs.cloud.google.com/compute/docs/connect/ssh-best-practices/network-access?hl=en#reduce-network-exposure). Connect through a [virtual private network (VPN)](https://docs.cloud.google.com/compute/docs/connect/ssh-using-vpn) or a [bastion](https://docs.cloud.google.com/compute/docs/connect/ssh-using-bastion-host) using [`ProxyJump`](#agent-forwarding). Allow inbound SSH through the server's firewall only from the VPN or the [bastion address](https://docs.cloud.google.com/compute/docs/connect/ssh-best-practices/network-access?hl=en#use-a-bastion-host). Set [`ListenAddress`](https://man.openbsd.org/sshd_config#ListenAddress) to the management interface's IP address. By default, sshd listens on all local addresses.
 
-On the bastion, put this [`Match Group` block](https://man.openbsd.org/sshd_config#Match) at the end of `sshd_config` for forwarding-only accounts. Do not apply these restrictions globally. Replace the group and destination with your own.
+On the bastion, place this [`Match Group` block](https://man.openbsd.org/sshd_config#Match) for forwarding-only accounts after global settings and before overlapping `Match` blocks. The first matching value for each setting wins. Replace the group and destination with your own.
 
 ```text
 Match Group ssh-jump
@@ -324,20 +324,21 @@ Match Group ssh-jump
     AllowStreamLocalForwarding no
     AllowAgentForwarding no
     X11Forwarding no
+    PermitTunnel no
     PermitTTY no
     ForceCommand /bin/false
 ```
 
-[`DisableForwarding yes`](https://man.openbsd.org/sshd_config#DisableForwarding) would break [`ProxyJump`](https://man.openbsd.org/ssh_config#ProxyJump). Disable [Unix-socket](https://man.openbsd.org/sshd_config#AllowStreamLocalForwarding), [agent](https://man.openbsd.org/sshd_config#AllowAgentForwarding) and [X11 forwarding](https://man.openbsd.org/sshd_config#X11Forwarding). Allow only [local TCP forwarding](https://man.openbsd.org/sshd_config#AllowTcpForwarding) to [approved destinations](https://man.openbsd.org/sshd_config#PermitOpen). For restricted keys, use [`restrict,port-forwarding`](https://man.openbsd.org/sshd#AUTHORIZED_KEYS_FILE_FORMAT) in `authorized_keys`. Neither `restrict` nor [`PermitTTY no`](https://man.openbsd.org/sshd_config#PermitTTY) blocks command execution, so use [`ForceCommand`](https://man.openbsd.org/sshd_config#ForceCommand) with `/bin/false`.
+[`DisableForwarding yes`](https://man.openbsd.org/sshd_config#DisableForwarding) would break [`ProxyJump`](https://man.openbsd.org/ssh_config#ProxyJump). Disable [Unix-socket](https://man.openbsd.org/sshd_config#AllowStreamLocalForwarding), [agent](https://man.openbsd.org/sshd_config#AllowAgentForwarding), [X11](https://man.openbsd.org/sshd_config#X11Forwarding) and [tunnel device forwarding](https://man.openbsd.org/sshd_config#PermitTunnel). Allow only [local TCP forwarding](https://man.openbsd.org/sshd_config#AllowTcpForwarding) to [approved destinations](https://man.openbsd.org/sshd_config#PermitOpen). For restricted keys, use [`restrict,port-forwarding`](https://man.openbsd.org/sshd#AUTHORIZED_KEYS_FILE_FORMAT) in `authorized_keys`. Neither `restrict` nor [`PermitTTY no`](https://man.openbsd.org/sshd_config#PermitTTY) blocks command execution, so use [`ForceCommand`](https://man.openbsd.org/sshd_config#ForceCommand) with `/bin/false`.
 
 ### Login limits
 
 - Keep [`PerSourcePenalties`](https://man.openbsd.org/sshd_config#PerSourcePenalties) enabled (the default since [OpenSSH 9.8](https://www.openssh.org/txt/release-9.8)). Repeated failed logins can temporarily block new connections from the same source. For example, [`PerSourceNetBlockSize 32:64`](https://man.openbsd.org/sshd_config#PerSourceNetBlockSize) tracks each IPv4 address separately but groups IPv6 addresses by `/64`. The default `32:128` tracks each address separately.
 - By default, no source is exempt. Adding the bastion's address to [`PerSourcePenaltyExemptList`](https://man.openbsd.org/sshd_config#PerSourcePenaltyExemptList) on the target avoids a shared penalty for users connecting from that address. Abusive connections through the bastion also escape these penalties.
-- Limit attempts per connection, for example with [`MaxAuthTries 3`](https://man.openbsd.org/sshd_config#MaxAuthTries) (default `6`). To avoid using up attempts on unrelated keys, set [`IdentitiesOnly yes`](https://man.openbsd.org/ssh_config#IdentitiesOnly) and an explicit [`IdentityFile`](https://man.openbsd.org/ssh_config#IdentityFile) for that host on the client. With [`PKCS11Provider`](https://man.openbsd.org/ssh_config#PKCS11Provider), use a file containing the [selected public key](https://man.openbsd.org/ssh-keygen#D) from `ssh-keygen -D /path/to/pkcs11-library.so` as `IdentityFile`.
+- Limit attempts per connection, for example with [`MaxAuthTries 3`](https://man.openbsd.org/sshd_config#MaxAuthTries) (default `6`). To avoid using up attempts on unrelated keys, set [`IdentitiesOnly yes`](https://man.openbsd.org/ssh_config#IdentitiesOnly) and an explicit [`IdentityFile`](https://man.openbsd.org/ssh_config#IdentityFile) for that host on the client. `IdentityFile` entries accumulate, so another key can succeed first. With [`PKCS11Provider`](https://man.openbsd.org/ssh_config#PKCS11Provider), use a file containing the [selected public key](https://man.openbsd.org/ssh-keygen#D) from `ssh-keygen -D /path/to/pkcs11-library.so` as `IdentityFile`.
 - Setting [`LoginGraceTime 30`](https://man.openbsd.org/sshd_config#LoginGraceTime) allows 30 seconds to log in (default `120`). Allow more time if users need it to meet the token's [PIN and touch requirements](https://docs.yubico.com/yesdk/users-manual/application-piv/pin-touch-policies.html).
 - With [`MaxStartups 10:30:60`](https://man.openbsd.org/sshd_config#MaxStartups) (default `10:30:100`), sshd starts refusing 30% of new connections at 10 concurrent unauthenticated connections. The probability rises to 100% at 60.
-- [Rate-limit new SSH connections per source](https://manpages.ubuntu.com/manpages/resolute/man8/ufw.8.html#rule-syntax) at the firewall. For repeated failures, consider log-based bans with [Fail2Ban](https://github.com/fail2ban/fail2ban) or [CrowdSec with a remediation component](https://docs.crowdsec.net/docs/concepts/#example-from-a-log-line-to-a-block).
+- [Rate-limit new SSH connections per source](https://manpages.ubuntu.com/manpages/resolute/man8/ufw.8.html#rule-syntax) or apply log-based bans only where you see real client addresses. Behind a bastion, one limit or ban can block everyone using it. For repeated failures, consider [Fail2Ban](https://github.com/fail2ban/fail2ban) or [CrowdSec with a remediation component](https://docs.crowdsec.net/docs/concepts/#example-from-a-log-line-to-a-block).
 
 ### Verify
 
@@ -361,7 +362,7 @@ Generate a new hardware-backed key, enroll it, and test a new login with it. Rev
 - Revoke the outgoing user's key or certificate in the KRL. Check for other issued certificates that are still within their validity periods and revoke those too.
 - Remove the user's `authorized_keys` and certificate principal entries from the applicable files.
 - Confirm the replacement KRL was deployed atomically, is readable by the verifier, and reports the intended keys and certificates as revoked.
-- Run `ssh -S none -v user@host` with the [revoked key](https://man.openbsd.org/sshd_config#RevokedKeys) and confirm the server rejects it. Check the verbose output in case another key succeeds.
+- Select the [revoked key](https://man.openbsd.org/sshd_config#RevokedKeys) with `ssh -S none -v -o IdentitiesOnly=yes -i path/to/key user@host`. In the verbose output, identify the offered key by fingerprint and confirm the server rejects it, even if another key succeeds.
 - Revoking credentials leaves existing sessions, multiplexed connections, and forwarding channels open. End the user's active sessions and connections as appropriate. [Revoked keys](https://man.openbsd.org/sshd_config#RevokedKeys), [connection sharing](https://man.openbsd.org/ssh_config#ControlMaster).
 
 ## References
