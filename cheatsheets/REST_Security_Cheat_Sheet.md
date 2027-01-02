@@ -207,10 +207,10 @@ The headers below are only intended to provide additional security when response
 
 ## CORS
 
-Cross-Origin Resource Sharing (CORS), defined in the [Fetch Standard](https://fetch.spec.whatwg.org/#http-cors-protocol), lets a server tell the browser which origins are allowed to read its responses to JavaScript calls. By delivering appropriate CORS headers your REST API signals to the browser which origins are allowed to make those calls.
+Cross-Origin Resource Sharing (CORS), defined in the [Fetch Standard](https://fetch.spec.whatwg.org/#http-cors-protocol), lets a server tell the browser which origins are allowed to read its responses to JavaScript calls.
 
-- Don't send CORS headers if the API isn't called cross-origin from a browser.
-- If it is, allow only the specific origins that need access. See the [CORS Security Cheat Sheet](CORS_Security_Cheat_Sheet.md) for origin allowlists, credentials and `Vary: Origin`.
+- Don't send CORS headers unless browser scripts on another origin need to read the API's responses.
+- If they do, allow only the specific origins that need access. See the [CORS Security Cheat Sheet](CORS_Security_Cheat_Sheet.md) for origin allowlists, credentials and `Vary: Origin`.
 
 ## Sensitive information in HTTP requests
 
