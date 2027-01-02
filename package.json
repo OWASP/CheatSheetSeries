@@ -41,7 +41,7 @@
     "micromark-extension-math": {
       "katex": "^0.18.2"
     },
-    "minimatch": "^11.0.31",
+    "minimatch": "^11.0.33",
     "glob": "^14.0.7"
   }
 }
