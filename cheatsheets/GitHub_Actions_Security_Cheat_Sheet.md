@@ -212,7 +212,11 @@ Also review any `environment` selected by a job inside the reusable workflow: Gi
 #### Mask sensitive data
 
 Mask all sensitive information that is not a GitHub secret by using `::add-mask::{value}`.
-Masking a value prevents a string or variable from being printed in the log
+Masking a value prevents a string or variable from being printed in the log.
+
+Masking relies largely on exact matches, so a transformed copy of a secret (for example, hex-encoded) can still appear in the log ([GitHub: Secure use reference](https://docs.github.com/en/actions/reference/security/secure-use#use-secrets-for-sensitive-information)).
+Register each derived value with `::add-mask::`, and do not treat masking as a control against code that wants the secret.
+If a secret is printed in any form, rotate it and delete the log.
 
 #### Use secret scanning tools
 
