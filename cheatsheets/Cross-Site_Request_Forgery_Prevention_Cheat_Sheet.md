@@ -156,23 +156,9 @@ For the rare cases of outdated or embedded browsers that lack `Sec-Fetch-*` supp
    }
    ```
 
-   1.2 If your application relies on [safe HTTP methods](https://developer.mozilla.org/en-US/docs/Glossary/Safe/HTTP) (GET, HEAD, or OPTIONS) for state‑changing actions, you should explicitly reflect that in your policy – e.g., by requiring a Fetch‑Metadata header review for requests to those endpoints. This can be enforced with a policy rule like:
+   1.2. Do not use [safe HTTP methods](https://developer.mozilla.org/en-US/docs/Glossary/Safe/HTTP) (GET, HEAD, or OPTIONS) for state-changing actions. If an existing endpoint still does, attach a stricter check to that route in addition to this policy: accept only `Sec-Fetch-Site: same-origin`, and block the request if the header is absent. Checking only for `cross-site` is not enough, because requests from sibling subdomains are [`same-site`](https://www.w3.org/TR/fetch-metadata/#sec-fetch-site-header). Do not select these endpoints by comparing the request path with a list, because a router can match several spellings of one path. For example, Express's router [ignores letter case and a trailing slash by default](https://github.com/pillarjs/router/blob/v2.2.0/README.md#routeroptions).
 
-   ```JavaScript
-   const SAFE_METHODS = new Set(['GET','HEAD','OPTIONS']);
-   const SENSITIVE_ENDPOINTS = new Set([
-     '/user/profile',
-     '/account/details',
-   ]);
-
-   const site = req.get('Sec-Fetch-Site');
-   const path = req.path;
-
-   // Block if cross-site + unsafe method OR cross-site + sensitive endpoint
-   if (site === 'cross-site' && (!SAFE_METHODS.has(req.method) || SENSITIVE_ENDPOINTS.has(path))) {
-     return false; // forbid this request
-   }
-   ```
+   This check also blocks typed URLs and links opened from other sites or emails. For links sent by email, such as an address confirmation, use an unguessable, single-use [token in the URL](Forgot_Password_Cheat_Sheet.md#url-tokens), and change state only after the user confirms with a POST request on the page that opens.
 
    1.3. Allow `same-origin`. Treat `same-site` as allowed only if your threat model trusts sibling subdomains; otherwise handle `same-site` conservatively (for example, require additional validation).
 
