@@ -120,7 +120,7 @@ class ExampleController extends AbstractController {
     {
         $id = $request->query->get('id');
 
-        $dql = "SELECT p FROM App\Entity\Post p WHERE p.id = " . $id . ";";
+        $dql = "SELECT p FROM App\Entity\Post p WHERE p.id = " . $id;
         $query = $em->createQuery($dql);
         $post = $query->getSingleResult();
 
@@ -331,14 +331,22 @@ For Symfony Flex users, the installation generates a basic configuration file in
 nelmio_cors:
     defaults:
         origin_regex: true
-        allow_origin: ['*']
+        allow_origin: ['%env(CORS_ALLOW_ORIGIN)%']
         allow_methods: ['GET', 'OPTIONS', 'POST', 'PUT', 'PATCH', 'DELETE']
-        allow_headers: ['*']
+        allow_headers: ['Content-Type', 'Authorization']
         expose_headers: ['Link']
         max_age: 3600
     paths:
         '^/api': ~  # ~ means that configurations for this path is inherited from defaults
 ```
+
+These values follow the [official recipe](https://github.com/symfony/recipes/blob/main/nelmio/cors-bundle/1.5/config/packages/nelmio_cors.yaml), which reads the allowed origin from an environment variable. Set it to the origins you trust, and avoid `*`, which allows every website to read the responses:
+
+```dotenv
+CORS_ALLOW_ORIGIN='^https://app\.example\.com$'
+```
+
+With `origin_regex: true` the value is a [regular expression that is used without anchors](https://github.com/nelmio/NelmioCorsBundle/blob/master/EventListener/CorsListener.php), so start it with `^`, end it with `$` and escape the dots. Otherwise an origin such as `https://app.example.com.attacker.example` also matches.
 
 ### Security-related Headers
 
@@ -460,7 +468,7 @@ bin/console secrets:generate-keys
 This command will generate a file for the API_KEY secret in `config/secrets/env(dev|prod|etc.)`
 
 ```bash
-bin/console secret:set API_KEY
+bin/console secrets:set API_KEY
 ```
 
 You can access secret values in your code in the same manner as environment variables.
