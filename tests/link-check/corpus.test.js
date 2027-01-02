@@ -147,6 +147,21 @@ test("local anchors follow the site's Python-Markdown heading IDs", (t) => {
   assert.equal(byText.get("https://cheatsheetseries.owasp.org/cheatsheets/Target.html#setext-heading").scope, "local");
 });
 
+test("the extractor exchanges UTF-8 JSON regardless of the Python locale encoding", () => {
+  const extractor = path.join(repoRoot, "scripts", "link_check", "extract_links.py");
+  const request = JSON.stringify({
+    documents: [{ key: "unicode", text: "# Target\n\n## Ünïcode Café\n" }],
+  });
+  const result = spawnSync(python, [extractor], {
+    input: request,
+    encoding: "utf8",
+    env: { ...process.env, PYTHONIOENCODING: "cp1252" },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const ids = JSON.parse(result.stdout).documents[0].ids;
+  assert.ok(ids.includes("unicode-cafe"), `unexpected heading IDs: ${ids.join(", ")}`);
+});
+
 test("index pages map to their published names", (t) => {
   const snapshot = snapshotOf(t, {
     "cheatsheets/A.md": "# A\n\n## Part\n\n[glossary](../Glossary.html#b) [old index](../Index.md#b) [home](../index.html)\n",
