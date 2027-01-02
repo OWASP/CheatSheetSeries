@@ -74,7 +74,7 @@ In the above code, call to unlink the file and other file operations are within 
 Input validation is a crucial part of application security. Input validation failures can result in many types of application attacks. These include SQL Injection, Cross-Site Scripting, Command Injection, Local/Remote File Inclusion, Denial of Service, Directory Traversal, LDAP Injection and many other injection attacks. In order to avoid these attacks, input to your application should be sanitized first. The best input validation technique is to use a list of accepted inputs. However, if this is not possible, input should be first checked against expected input scheme and dangerous inputs should be escaped. In order to ease input validation in Node.js applications, there are some modules like [validator](https://www.npmjs.com/package/validator) and [express-mongo-sanitize](https://www.npmjs.com/package/express-mongo-sanitize).
 For detailed information on input validation, please refer to [Input Validation Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html).
 
-JavaScript is a dynamic language and depending on how the framework parses a URL, the data seen by the application code can take many forms. Here are some examples after parsing a query string in express.js:
+The shape of `req.query.foo` depends on the query parser. These examples use the `extended` parser, the [default in Express 4](https://expressjs.com/en/4x/api/application/#application-settings). [Express 5](https://expressjs.com/en/5x/api/application/#application-settings) defaults to `simple`.
 
 | URL | Content of request.query.foo in code |
 | --- | --- |
