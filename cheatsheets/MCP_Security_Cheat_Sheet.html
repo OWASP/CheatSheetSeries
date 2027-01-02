@@ -5197,9 +5197,15 @@
 </ul>
 <h3 id="10-monitoring-logging-auditing">10. Monitoring, Logging &amp; Auditing<a class="headerlink" href="#10-monitoring-logging-auditing" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Log all MCP tool invocations with full parameters, user context, and timestamps.</li>
+<li>Log each MCP <code>tools/call</code> with the timestamp, user and agent IDs, tool name, JSON-RPC request ID, duration, and outcome. Use a stable server ID from your configuration and record the version when known. <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools#tool-names">Server names can collide</a>, and launch commands or <a href="https://opentelemetry.io/docs/specs/semconv/url/#sensitive-information">endpoint URLs</a> can contain secrets. Distinguish protocol errors from tool results with <code>isError: true</code>. For approval and policy fields, follow <a href="AI_Agent_Security_Cheat_Sheet.html#6-monitoring-observability">AI Agent Security: Monitoring &amp; Observability</a>.</li>
+<li>Record the hash of the tool definition the client verified before each call. Use the same canonical JSON representation (such as <a href="https://www.rfc-editor.org/rfc/rfc8785">RFC 8785</a>) that you used to pin the definition in section 2.</li>
+<li>Compare tool definitions at initial discovery and on each refresh within the same <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools#capabilities">authorization context</a>. Do not rely on <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools#list-changed-notification">change notifications</a> alone. Log the tool name, changed field names, and old and new definition hashes for each change.</li>
+<li>When an unexpected change or a failed hash check causes a tool to be blocked or quarantined, also record <a href="Logging_Vocabulary_Cheat_Sheet.html#mcp-servers-mcp"><code>mcp_tool_poisoning</code></a>.</li>
+<li>Keep tool arguments and results <a href="https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/README.md#content-capture-configuration">out of telemetry by default</a>. If you enable capture for a tool, allow only the fields needed for investigation and omit sensitive values. <a href="https://opentelemetry.io/docs/security/handling-sensitive-data/#replacing-userid-with-userhash">Hashing predictable values</a> can still reveal them.</li>
+<li>Use the <a href="https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/mcp/README.md">OpenTelemetry MCP semantic conventions</a> for trace correlation. These conventions are still in development.</li>
+<li>Log on the server side as well as the client, and store logs where neither the agent nor MCP servers can modify or delete them, following the <a href="Logging_Cheat_Sheet.html">Logging Cheat Sheet</a>.</li>
 <li>Feed MCP logs into SIEM for anomaly detection.</li>
-<li>Alert on unusual patterns: new tools being called, admin-level queries, abnormal call frequency.</li>
+<li>Alert on unusual patterns: new tools being called, calls made under a definition hash that was not approved, admin-level queries, and abnormal call frequency.</li>
 <li>Redact secrets and PII from logs.</li>
 <li>Conduct regular security audits and simulated attacks against MCP setups.</li>
 <li>When the logs come from a component you did not build, see the <a href="Verifying_Third_Party_Agent_Execution_Evidence_Cheat_Sheet.html">Verifying Third-Party Agent Execution Evidence Cheat Sheet</a> for how to judge what such a record establishes.</li>
@@ -5241,7 +5247,8 @@
 <li>Project MCP tool outputs to minimum required fields at the host boundary before injecting them into LLM context.</li>
 <li>Where direct identifiers are needed across turns, prefer session-scoped host-side surrogates whose mappings are kept out of model context and logs, and authorize downstream detokenization for the specific tool, argument, and destination.</li>
 <li>Use <code>mcp-scan</code> or equivalent tooling to detect poisoned tools.</li>
-<li>Log and monitor all tool invocations centrally.</li>
+<li>Log each call with the configured server ID, the tool-definition hash verified by the client, and the outcome.</li>
+<li>Log tool-definition changes at discovery and on refresh, comparing definitions within the same authorization context.</li>
 <li>Verify MCP server sources and scan dependencies.</li>
 <li>Validate the Origin of Streamable HTTP requests and the audience of OAuth access tokens.</li>
 <li>Pin tool definitions with cryptographic hashes and verify before each execution.</li>
@@ -5256,6 +5263,7 @@
 <li>Assume a tool approved yesterday is the same tool today (rug pulls).</li>
 <li>Ignore cross-server interactions — shadowing attacks are real.</li>
 <li>Store secrets in source code, plaintext config files, or logs.</li>
+<li>Log raw tool arguments or results by default.</li>
 <li>Forward unminimized sensitive MCP tool results verbatim across external LLM inference boundaries when field filtering or reversible surrogates preserve task utility.</li>
 <li>Treat optional message signing as a core MCP requirement.</li>
 <li>Accept server public keys from unverified first-contact responses (TOFU without pinning).</li>
