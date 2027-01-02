@@ -26,7 +26,7 @@ Configuration is the first opportunity to configure your project for success. No
 
 At this stage in the process, you should concentrate on configuring for two builds: Debug and Release. Debug will be used for development and include full instrumentation. Release will be configured for production. The difference between the two settings is usually _optimization level_ and _debug level_. A third build configuration is Test, and it's usually a special case of Release.
 
-For debug and release builds, the settings are typically diametrically opposed. Debug configurations have no optimizations and full debug information, while Release builds have optimizations and minimal to moderate debug information. In addition, debug code has full assertions and additional library integration, such as mudflaps and malloc guards such as `dmalloc`.
+For debug and release builds, the settings are typically diametrically opposed. Debug configurations minimize optimization and include full debug information, while Release builds enable optimizations and retain separate or minimal debug information. In addition, debug builds enable assertions and runtime sanitizers or memory-debugging tools.
 
 The Test configuration is often a Release configuration that makes everything public for testing and builds a test harness. For example, all member functions that are public (C++ class) and all interfaces (library or shared object) should be made available for testing. Many Object Oriented purists oppose testing private interfaces, but this is not about object oriented-ness. This (_q.v._) is about building reliable and secure software.
 
@@ -38,13 +38,13 @@ Debug builds are where developers spend most of their time when vetting problems
 
 Self-debugging code reduces your time during troubleshooting and debugging. Reducing time under the debugger means you have more time for development and feature requests. If code is checked in without debug instrumentation, it should be fixed by adding instrumentation or rejected.
 
-For GCC, optimizations and debug symbolication are controlled through two switches: `-O` and `-g`. You should use the following as part of your `CFLAGS` and `CXXFLAGS` for a minimal debug session:
+For GCC and Clang, optimization and debug symbol generation are controlled separately through `-O` and `-g`. Use `-Og -g` (or `-O0 -g` when zero optimization is required) in debug `CFLAGS` and `CXXFLAGS`:
 
 ```text
--O0 -g3 -ggdb
+-Og -g
 ```
 
-`-O0` turns off optimizations and `-g3` ensures maximum debug information is available. You may need to use `-O1` so some analysis is performed. Otherwise, your debug build will be missing a number of warnings not present in release builds. `-g3` ensures maximum debugging information is available for the debug session, including symbolic constants and `#defines`. `-ggdb` includes extensions to help with a debug session under GDB. For completeness, Jan Krachtovil stated `-ggdb` currently has no effect in a private email.
+`-O0` disables optimization completely, whereas `-Og` applies optimizations that do not interfere with debugging while preserving compiler dataflow warnings that `-O0` misses. `-g` emits standard debug symbols; to include preprocessor `#define` macros, use `-g3` on GCC or `-fdebug-macro` on Clang (where macro debug information is disabled by default). `-ggdb` adds GDB-specific extensions in the most expressive format available for GDB rather than acting as a general debug-level switch.
 
 For x86 builds, choose speculative-execution mitigations for the target CPU and operating system. [GCC's `-mindirect-branch=thunk`](https://gcc.gnu.org/onlinedocs/gcc/x86-Options.html) replaces indirect calls and jumps with call-and-return thunks; `-mfunction-return=thunk` transforms function returns. [Retpoline mitigates specific Spectre variant 2 attack paths](https://www.kernel.org/doc/html/latest/admin-guide/hw-vuln/spectre.html), not speculative-execution vulnerabilities in general. Follow current platform guidance rather than assuming these flags protect against every Spectre variant or Meltdown.
 
@@ -58,33 +58,23 @@ Finally, you should ensure your project includes additional diagnostic libraries
 
 Release builds are what your customer receives. They are meant to be run on production hardware and servers, and they should be reliable, secure, and efficient. A stable release build is the product of the hard work and effort during development.
 
-For release builds, you should use the following as part of `CFLAGS` and `CXXFLAGS` for release builds:
+For release builds, use `-O2` (or `-Os` when binary size is prioritized) with `-g` in `CFLAGS` and `CXXFLAGS`, and strip debug symbols into separate symbol files before shipping:
 
 ```text
--On -g2
+-O2 -g
 ```
 
-`-O`_`n`_ sets optimizations for speed or size (for example, `-Os` or `-O2`), and `-g2` ensure debugging information is created.
-
-Debugging information should be stripped and retained in case of symbolication for a crash report from the field. While not desired, debug information can be left in place without a performance penalty. See _[How does the gcc -g option affect performance?](https://gcc.gnu.org/ml/gcc-help/2005-03/msg00032.html)_ for details.
+Optimization (`-O1` or higher, typically `-O2`) is also required for `_FORTIFY_SOURCE` bounds checks to take effect.
 
 Release builds should also define `NDEBUG`, and ensure `DEBUG` is not defined. The time for debugging and diagnostics is over, so users get production code with full optimizations, no "programming diagnostics", and other efficiencies. If you can't optimize or you are performing excessive logging, it usually means the program is not ready for production.
 
 If you have been relying on an `assert` and then a subsequent `abort()`, you have been abusing "program diagnostics" since it has no place in production code. If you want a memory dump, create one so users don't have to worry about secrets and other sensitive information being written to the filesystem and emailed in plain text.
 
-For Windows, you would use `/Od` for debug builds and `/Ox`, `/O2` or `/Os` for release builds. See Microsoft's [/O Options (Optimize Code)](https://docs.microsoft.com/en-us/cpp/build/reference/o-options-optimize-code) for details.
+For Windows, you would use `/Od` for debug builds and `/Ox`, `/O2` or `/Os` for release builds. See Microsoft's [/O Options (Optimize Code)](https://learn.microsoft.com/en-us/cpp/build/reference/o-options-optimize-code?view=msvc-170) for details.
 
 #### Test Builds
 
-Test builds are used to provide heuristic validation by way of positive and negative test suites. Under a test configuration, all interfaces are tested to ensure they perform to specification and satisfaction. "Satisfaction" is subjective, but it should include no crashing and no trashing of your memory arena, even when faced with negative tests.
-
-Because all interfaces are tested (and not just the public ones), your `CFLAGS` and `CXXFLAGS` should include:
-
-```text
--Dprotected=public -Dprivate=public
-```
-
-You should also change `__attribute__` `((visibility` `("hidden")))` to `__attribute__` `((visibility` `("default")))`.
+Test builds are used to provide heuristic validation by way of positive and negative test suites. Under a test configuration, public interfaces and internal behavior should be exercised with both valid and malformed inputs to verify that the program fails safely without memory corruption or crashes. Do not redefine C++ keywords such as `private` or `protected` with preprocessor macros (`-Dprivate=public`), as doing so causes undefined behavior and ABI mismatches.
 
 Nearly everyone gets a positive test right, so no more needs to be said. The negative self tests are much more interesting, and you should concentrate on trying to make your program fail so you can verify it fails gracefully. Remember, a bad actor is not going to be courteous when they attempt to cause your program to fail, and it's your project that takes egg on the face by way of a bug report or guest appearance on [Full Disclosure](https://nmap.org/mailman/listinfo/fulldisclosure) or [Bugtraq](https://www.securityfocus.com/archive) - not `<some library>` you included.
 
@@ -111,9 +101,9 @@ There are three downsides to the command-line configuration tools in the toolcha
 To demonstrate the first issue, configure your project with the following: `configure` `CFLAGS="-Wall` `-fPIE"` `CXXFLAGS="-Wall` `-fPIE"` `LDFLAGS="-pie"`. You will probably find that Autotools ignored your request, which means the command below will not produce expected results. As a workaround, you will have to open an `m4` script, `makefile.in` or `makefile.am`, and fix the configuration.
 
 ```bash
-$ configure CFLAGS="-Wall -Wextra -Wconversion -fPIE -Wno-unused-parameter
-    -Wformat=2 -Wformat-security -fstack-protector-all -Wstrict-overflow"
-    LDFLAGS="-pie -z,noexecstack -z,noexecheap -z,relro -z,now"
+$ ./configure CFLAGS="-Wall -Wextra -Wconversion -fPIE -Wno-unused-parameter \
+    -Wformat=2 -Wformat-security -fstack-protector-strong" \
+    LDFLAGS="-pie -Wl,-z,noexecstack -Wl,-z,relro -Wl,-z,now"
 ```
 
 For the second point, use [separate build directories for different configurations](https://www.gnu.org/software/automake/manual/html_node/VPATH-Builds.html). Make [checks modification times of prerequisites and targets](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/make.html), so changing `CFLAGS` or `CXXFLAGS` alone does not ensure that existing objects are rebuilt. Separate debug, test, and release build directories help prevent reuse of objects compiled with different hardening flags.
@@ -138,22 +128,23 @@ For Ubuntu, DMalloc is available from the package manager and can be installed w
 
 In addition, project level integration is an opportunity to harden third party libraries you chose to include. Because you chose to include them, you and your users are responsible for them. If you or your users endure a `SP800-53` audit, third party libraries will be in scope because the supply chain is included (specifically, item SA-12, Supply Chain Protection). The audits are not limited to those in the US Federal arena - financial institutions perform reviews, too. A perfect example of violating this guidance is [CVE-2012-1525](https://nvd.nist.gov/vuln/detail/CVE-2012-1525), which was due to [Adobe's inclusion of a defective Sablotron library](https://www.agarri.fr/blog/index.html).
 
-Another example is including OpenSSL. You know (1) [SSLv2 is insecure](https://www.schneier.com/academic/paperfiles/paper-ssl-revised.pdf), (2) [SSLv3 is insecure](https://blog.qualys.com/ssllabs/2014/10/15/ssl-3-is-dead-killed-by-the-poodle-attack), and (3) [compression is insecure](https://arstechnica.com/security/2012/09/crime-hijacks-https-sessions/) (among others). In addition, suppose you don't use hardware and engines, and only allow static linking. Given the knowledge and specifications, you would configure the OpenSSL library as follows:
+Another example is including OpenSSL. You know (1) [SSLv2 is insecure](https://www.schneier.com/academic/paperfiles/paper-ssl-revised.pdf), (2) [SSLv3 is insecure](https://blog.qualys.com/ssllabs/2014/10/15/ssl-3-is-dead-killed-by-the-poodle-attack), and (3) [compression is insecure](https://arstechnica.com/security/2012/09/crime-hijacks-https-sessions/) (among others). Current OpenSSL releases no longer include SSLv2. In [OpenSSL 3.5](https://github.com/openssl/openssl/blob/openssl-3.5.7/INSTALL.md), `no-ssl` is synonymous with `no-ssl3` and disables SSLv3 version negotiation only (individual protocol methods remain available for explicit selection), and `no-engine` disables support for loading engines; in [OpenSSL 4.0](https://github.com/openssl/openssl/blob/openssl-4.0.3/INSTALL.md), `no-ssl`, `no-ssl3`, and `no-engine` are deprecated and do nothing. In addition, suppose you only allow static linking and do not need TLS 1.0 or 1.1. Given the knowledge and specifications, you would configure the OpenSSL library as follows:
 
 ```bash
-$ Configure darwin64-x86_64-cc -no-hw -no-engine -no-comp -no-shared
-    -no-dso -no-ssl2 -no-ssl3 --openssldir=…
+./Configure darwin64-x86_64-cc no-comp no-shared no-dso no-engine no-tls1 no-tls1_1 --openssldir=…
 ```
 
-_Note Well_: you might want engines, especially on Ivy Bridge microarchitectures (3rd generation Intel Core i5 and i7 processors). To have OpenSSL use the processor's random number generator (via the `rdrand` instruction), you will need to call OpenSSL's `ENGINE_load_rdrand()` function and then `ENGINE_set_default` with `ENGINE_METHOD_RAND`. See [OpenSSL's Random Numbers](https://wiki.openssl.org/index.php/Random_Numbers) for details.
+Feature-disabling Configure options take the form `no-<feature>` without a leading dash. Other Configure options, such as `--openssldir`, use their documented prefixes. See the build options in OpenSSL's [INSTALL.md](https://github.com/openssl/openssl/blob/master/INSTALL.md) for the current list.
+
+_Note Well_: do not load a hardware RNG engine such as RDRAND. The ENGINE API was deprecated in OpenSSL 3.0 and [removed in OpenSSL 4.0](https://openssl-library.org/post/2025-12-18-remove-engines/). By default, OpenSSL seeds its random number generator from a trusted operating system entropy source (see `--with-rand-seed` in [INSTALL.md](https://github.com/openssl/openssl/blob/master/INSTALL.md)), so applications should call [`RAND_bytes()`](https://docs.openssl.org/3.5/man3/RAND_bytes/) and verify that it returns `1` before using the generated bytes (treating any other return value as a failure, and optionally calling `ERR_get_error()` to retrieve the error code).
 
 If you configure without the switches, then you will likely have vulnerable code/libraries and risk failing an audit. If the program is a remote server, then the following command will reveal if compression is active on the channel:
 
 ```bash
-echo "GET / HTTP1.0" | openssl s_client -connect <nowiki>example.com:443</nowiki>
+echo "GET / HTTP/1.0" | openssl s_client -connect example.com:443
 ```
 
-`nm` or `openssl` `s_client` will show that compression is enabled in the client. In fact, any symbol within the `OPENSSL_NO_COMP` preprocessor macro will bear witness since `-no-comp` is translated into a `CFLAGS` define.
+`nm` or `openssl` `s_client` will show that compression is enabled in the client. In fact, any symbol guarded by the `OPENSSL_NO_COMP` preprocessor macro will bear witness, since `no-comp` makes `Configure` define `OPENSSL_NO_COMP`.
 
 ```bash
 $ nm /usr/local/ssl/iphoneos/lib/libcrypto.a 2>/dev/null | egrep -i "(COMP_CTX_new|COMP_CTX_free)"
@@ -181,7 +172,7 @@ Additional macros include any macros needed to integrate properly and securely. 
 
 Though Boost is missing from the list, it appears to lack recommendations, additional debug diagnostics, and a hardening guide. See _[BOOST Hardening Guide (Preprocessor Macros)](https://stackoverflow.com/questions/14927033/boost-hardening-guide-preprocessor-macros)_ for details. In addition, Tim Day points to _[\[boost.build\] should we not define \_SECURE_SCL=0 by default for all msvc toolsets](https://lists.boost.org/Archives/boost/2008/12/145749.php)_ for a recent discussion related to hardening (or lack thereof).
 
-In addition to what you should define, defining some macros and undefining others should trigger a security related defect. For example, `-U_FORTIFY_SOURCES` on Linux and `_CRT_SECURE_NO_WARNINGS=1`, `_SCL_SECURE_NO_WARNINGS`, `_ATL_SECURE_NO_WARNINGS` or `STRSAFE_NO_DEPRECATE` on Windows.
+In addition to what you should define, disabling security-related macros without restoring the intended protection should trigger a security-related defect. For example, `-U_FORTIFY_SOURCE` without a following `-D_FORTIFY_SOURCE=<level>` on Linux, and `_CRT_SECURE_NO_WARNINGS=1`, `_SCL_SECURE_NO_WARNINGS`, `_ATL_SECURE_NO_WARNINGS` or `STRSAFE_NO_DEPRECATE` on Windows.
 
 ![AdditionalPlatformLibraryMacrosTable](../assets/C-Based_Toolchain_Hardening_AdditionalPlatformLibraryMacrosTable.png)
 
@@ -211,12 +202,16 @@ GCC and Clang use mostly the same hardening flags. The `-Wl,-z,...` linker optio
 - `-Wformat=2 -Wformat-security -Werror=format-security`: Warns about non-literal format strings and makes it an error when one is passed with no arguments, such as `printf(s)`; reduces but does not remove format string bugs, so always use a literal format string.
 - `-Wconversion`: Warns on implicit type conversions that may alter values or signs; can produce noisy diagnostics on benign conversions that require explicit casting.
 - `-Wimplicit-fallthrough`: Warns when a switch case falls through without a break, return, or fallthrough annotation; requires explicitly annotating intentional fallthrough cases.
+- `-Wtrampolines` (GCC only): Warns when taking the address of a nested function generates a stack trampoline, which can require an executable stack and conflict with `-Wl,-z,noexecstack`.
+- `-Wbidi-chars=any` (GCC 12+ only): Warns on deceptive Unicode bidirectional control characters in source files (Trojan Source); use only for left-to-right source code. For Clang, `clang-tidy` provides related checks such as `misc-misleading-bidirectional`.
 - `-Werror` (or selective `-Werror=<warning>`): Treats compiler warnings as fatal errors to prevent ignoring compiler-diagnosed flaws; can break builds when updating toolchains that introduce new diagnostics.
 
 #### Stack and Memory Protections
 
 - `-fstack-protector-strong`: Inserts stack canaries into functions with vulnerable buffers and checks them when the function returns; detects linear overflows that reach the return address, but not heap overflows, overwrites of other local variables, or arbitrary writes.
 - `-fstack-clash-protection`: Protects against stack-clash attacks by probing the stack page-by-page so dynamic stack allocations cannot bypass the guard page; does not prevent stack exhaustion or buffer overflows within an allocated frame.
+- `-ftrivial-auto-var-init=zero` (GCC 12+, Clang 8+): Zero-initializes automatic variables and padding lacking explicit initializers to reduce uninitialized stack memory disclosure; in Clang 8–15, `=zero` also required `-enable-trivial-auto-var-init-zero-knowing-it-will-be-removed-from-clang`, whereas Clang 16+ supports it unconditionally. Does not replace explicit initialization or fix logic errors.
+- `-fstrict-flex-arrays=3` (GCC 13+, Clang 16+): Treats only C99 flexible array members (`[]`) as flexible arrays, strengthening `_FORTIFY_SOURCE` and UBSan bounds checking; breaks legacy code that relies on `[0]` or `[1]` trailing arrays as flexible array members.
 - `-D_FORTIFY_SOURCE=3` (or `-D_FORTIFY_SOURCE=2`): Hardens standard C library memory and string functions by validating buffer bounds at compile time and runtime; requires optimization (`-O1` or higher) and cannot check buffers whose size the compiler cannot determine.
 - `-D_GLIBCXX_ASSERTIONS` (libstdc++) or `-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST` (libc++): Enables runtime bounds checks for C++ standard library containers; adds runtime overhead.
 
@@ -226,6 +221,7 @@ GCC and Clang use mostly the same hardening flags. The `-Wl,-z,...` linker optio
 - `-Wl,-z,relro -Wl,-z,now`: Enables full Relocation Read-Only (RELRO) by resolving symbols at load time and marking relocation tables and the Global Offset Table read-only; increases program startup time for binaries with many dynamic symbols.
 - `-Wl,-z,noexecstack`: Marks the stack as non-executable (NX), so code injected on the stack cannot run; does not prevent code-reuse attacks that repurpose existing executable memory.
 - `-fcf-protection=full` (x86 only): Emits markers for Intel Control-flow Enforcement Technology (CET) shadow stacks and indirect branch tracking (IBT). In Linux user space [only the shadow stack is enforced](https://docs.kernel.org/arch/x86/shstk.html), which protects return addresses against return-oriented programming (ROP); IBT, which targets jump-oriented programming (JOP), is not. Requires CPU, kernel, and C library support.
+- `-mbranch-protection=standard` (GCC 9+, Clang 8+, AArch64 only): Enables ARM64 Pointer Authentication (PAC) and Branch Target Identification (BTI) to mitigate ROP and JOP attacks on AArch64 targets; requires compatible CPU, kernel, and C library support.
 
 #### Verification
 
@@ -277,31 +273,7 @@ Fix the underlying conversion or truncation risk before suppressing a warning. K
 
 - If a value must be nonnegative, reject negative input before converting it to an unsigned type.
 - When parsing a destination port, reject invalid input and check the [16-bit port range](https://www.rfc-editor.org/rfc/rfc6335.html#section-6) before narrowing the value.
-- When building a path with `snprintf`, [check the return value](https://www.man7.org/linux/man-pages/man3/snprintf.3.html#RETURN_VALUE) before using the path. A negative result indicates an error. A result greater than or equal to the buffer size indicates truncation.
-
-The problem is pandemic, and not just boring user-land programs. Projects which offer high integrity code, such as SELinux, suffer silent truncations. The following is from an approved SELinux patch even though a comment was made that it suffered silent truncations in its `security_compute_create_name` function from `compute_create.c`.
-
-```c
-12  int security_compute_create_raw(security_context_t scon,
-13                                  security_context_t tcon,
-14                                  security_class_t   tclass,
-15                                  security_context_t * newcon)
-16  {
-17    char path[PATH_MAX];
-18    char *buf;
-19    size_t size;
-20    int fd, ret;
-21
-22    if (!selinux_mnt) {
-23      errno = ENOENT;
-24      return -1;
-25    }
-26
-27    snprintf(path, sizeof path, "%s/create", selinux_mnt);
-28    fd = open(path, O_RDWR);
-```
-
-If `snprintf` truncates the path, `open` could access a different file.
+- When building a path with `snprintf`, [check the return value](https://www.man7.org/linux/man-pages/man3/snprintf.3.html#RETURN_VALUE) before using the path. A negative result indicates an error. A result greater than or equal to the buffer size indicates truncation; ignoring truncation can cause operations such as `open()` to target an unintended path.
 
 ## Runtime
 
@@ -317,11 +289,7 @@ There is one caveat with using some of the guards: Apple only provides them for 
 
 #### Windows
 
-Visual Studio offers a number of debugging aids for use during development. The aids are called [Managed Debugging Assistants (MDAs)](https://docs.microsoft.com/en-us/dotnet/framework/debug-trace-profile/diagnosing-errors-with-managed-debugging-assistants). You can find the MDAs on the _Debug_ menu, then _Exceptions_ submenu. MDAs allow you to tune your debugging experience by, for example, filtering exceptions for which the debugger should snap. For more details, see Stephen Toub's _[Let The CLR Find Bugs For You With Managed Debugging Assistants](https://docs.microsoft.com/en-us/archive/msdn-magazine/2006/may/let-the-clr-find-bugs-for-you-with-managed-debugging-assistants)_.
-
-![Windows1](../assets/C-Based_Toolchain_Hardening_Windows1.png)
-
-Finally, for runtime hardening, Microsoft provides **Windows Defender Exploit Guard** and the **Process Mitigation Management Tool**.  
+For runtime hardening on Windows, Microsoft provides **Windows Defender Exploit Guard** and the **Process Mitigation Management Tool**.
 [Windows Defender Exploit Guard](https://learn.microsoft.com/en-us/defender-endpoint/exploit-protection) replaces EMET and offers advanced exploit protection features.  
 
 Additionally, the [Process Mitigation Management Tool](https://learn.microsoft.com/en-us/defender-endpoint/customize-exploit-protection) (`ProcessMitigations` module) allows administrators to configure exploit mitigation policies via PowerShell and Group Policy.
