@@ -213,7 +213,11 @@ Option 1 does not apply to Swarm services: a port published with `docker service
 
 ### RULE \#7: Limit resources (memory, CPU, file descriptors, processes, restarts)
 
-The best way to avoid DoS attacks is by limiting resources. You can limit [memory](https://docs.docker.com/config/containers/resource_constraints/#memory), [CPU](https://docs.docker.com/config/containers/resource_constraints/#cpu), maximum number of restarts (`--restart=on-failure:<number_of_restarts>`), maximum number of file descriptors (`--ulimit nofile=<number>`) and maximum number of processes (`--ulimit nproc=<number>`).
+Limit container resources to reduce the impact of denial-of-service attacks. You can limit [memory](https://docs.docker.com/config/containers/resource_constraints/#memory), [CPU](https://docs.docker.com/config/containers/resource_constraints/#cpu), restarts (`--restart=on-failure:<number_of_restarts>`), and file descriptors (`--ulimit nofile=<number>`).
+
+On Linux, use [`--pids-limit=<number>`](https://docs.docker.com/reference/cli/docker/container/run/#options) to limit the container's [processes and threads](https://docs.kernel.org/admin-guide/cgroup-v2.html#pid). In [rootless mode](https://docs.docker.com/engine/security/rootless/tips/#limiting-resources), verify that Docker uses cgroup v2 and systemd and that the `pids` controller is delegated to the user. Otherwise the limit may have no effect.
+
+`--ulimit nproc=<number>` counts threads against a [per-user limit](https://docs.docker.com/reference/cli/docker/container/run/#for-nproc-usage) that can affect other containers running under the same user ID. [Linux exempts some privileged processes](https://man7.org/linux/man-pages/man2/getrlimit.2.html), including those whose real user ID [maps to user ID 0 on the host](https://docs.docker.com/engine/security/rootless/uid-gid-mapping/).
 
 [Check documentation for more details about ulimits](https://docs.docker.com/engine/reference/commandline/run/#set-ulimits-in-container---ulimit)
 
