@@ -562,6 +562,12 @@ async function checkPages(pages, options) {
         notes.push(`retry skipped: requested delay ${Math.round(delay / 1000)}s exceeds the ${http.maxRetryDelaySeconds}s limit`);
         break;
       }
+      // Another in-flight request may have exhausted the redirect target.
+      const targetHost = new URL(observation.finalUrl || page.key).host;
+      if (exhaustedHosts.has(targetHost)) {
+        notes.push(exhaustedHosts.get(targetHost));
+        break;
+      }
       if (Date.now() + delay >= deadlineAt) {
         notes.push(`retry skipped: a ${Math.round(delay / 1000)}s delay would pass the run deadline`);
         break;
