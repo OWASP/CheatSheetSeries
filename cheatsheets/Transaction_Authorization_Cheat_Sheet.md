@@ -69,6 +69,12 @@ If applications only ask for transaction authorization credentials once (such as
 
 Expiration (Section 2.9) and per-operation uniqueness (Section 2.10) do not prevent replay of the same transaction. Accept each authorization credential only once, as [NIST SP 800-63B requires for one-time passwords](https://pages.nist.gov/800-63-4/sp800-63b/authenticators/#single-factor-otp-verifiers). Before execution, atomically check that the credential is unused and mark it used, using state shared by all accepting servers.
 
+### 1.6 Authorization does not establish that a transaction is free from social engineering
+
+Successful transaction authentication and authorization show that the genuine user approved the transaction data presented to them. They do not establish that the user acted free of deception: a user who has been socially engineered can complete every step correctly, confirm the significant transaction data, and answer confirmation questions as instructed by an attacker. Confirmation answers supplied by the user are therefore not, by themselves, proof of free intent, and controls that rely only on those answers can be defeated without breaking any authentication or authorization mechanism.
+
+Applications that authorize high-risk transactions should not treat authorization as the only fraud control. Consider independent, risk-based fraud detection and mitigation controls that evaluate the transaction itself — for example its value, destination, velocity, and deviation from the user's established behavior — and that can delay, step up, or block execution based on that risk, regardless of whether authorization succeeded. Log authorization and risk-control decisions together so that authorized-but-flagged transactions can be reviewed.
+
 ## 2. Non-functional guidelines
 
 ### 2.1 Authorization should be performed and enforced server-side
