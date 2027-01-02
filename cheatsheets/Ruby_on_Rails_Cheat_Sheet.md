@@ -30,6 +30,8 @@ IO.readlines("| os command here")
 IO.write("| os command here", "foo")
 ```
 
+Ruby 4.0 [removed process creation through a leading `|`](https://github.com/ruby/ruby/blob/v4.0.0/NEWS.md) from `Kernel#open` and the `IO` class methods, so those entries only apply to older versions. `IO.popen` still runs commands.
+
 While the power of these commands is quite useful, extreme care should be taken when using them in a Rails based application. Usually, its just a bad idea. If need be, an allow-list of possible values should be used and any input should be validated as thoroughly as possible.
 
 The guides from [Rails](https://guides.rubyonrails.org/security.html#command-line-injection) and [OWASP](https://owasp.org/www-community/attacks/Command_Injection) contain further information on command injection.
@@ -102,7 +104,20 @@ OWASP provides more general information about XSS in a top level page: [Cross-si
 
 By default, Ruby on Rails uses a Cookie based session store. What that means is that unless you change something, the session will not expire on the server. That means that some default applications may be vulnerable to replay attacks. It also means that sensitive information should never be put in the session.
 
-The best practice is to use a database based session, which thankfully is very easy with Rails:
+The best practice is to use a database based session, which thankfully is very easy with Rails. The store comes from the [`activerecord-session_store` gem](https://github.com/rails/activerecord-session_store), which has to be added to the Gemfile:
+
+``` ruby
+gem 'activerecord-session_store'
+```
+
+Create the sessions table:
+
+``` bash
+rails generate active_record:session_migration
+rails db:migrate
+```
+
+Then set the session store:
 
 ``` ruby
 Project::Application.config.session_store :active_record_store
@@ -133,10 +148,12 @@ Install it using:
 gem 'devise'
 ```
 
-Then install it to the user model:
+Then [run the installer, add Devise to the user model and migrate the database](https://github.com/heartcombo/devise#getting-started):
 
 ```bash
 rails generate devise:install
+rails generate devise User
+rails db:migrate
 ```
 
 Next, specify which resources (routes) require authenticated access in routes:
@@ -344,7 +361,7 @@ module Sample
     config.middleware.use Rack::Cors do
       allow do
         origins 'someserver.example.com'
-        resource %r{/users/\d+.json},
+        resource %r{\A/users/\d+\.json\z},
         :headers => ['Origin', 'Accept', 'Content-Type'],
         :methods => [:post, :get]
       end
@@ -352,6 +369,8 @@ module Sample
   end
 end
 ```
+
+A regular expression passed to `resource` is [matched as it is](https://github.com/cyu/rack-cors/blob/master/lib/rack/cors/resource.rb), so anchor it with `\A` and `\z` and escape the dots. Otherwise the rule also applies to other paths that contain a match.
 
 ### Security-related headers
 
