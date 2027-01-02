@@ -205,9 +205,11 @@ Always validate user input for such situations like so:
 ```php
 use App\Models\User;
 
-$request->validate(['sortBy' => 'in:price,updated_at']);
-User::query()->orderBy($request->validated()['sortBy'])->get();
+$validated = $request->validate(['sortBy' => 'required|in:price,updated_at']);
+User::query()->orderBy($validated['sortBy'])->get();
 ```
+
+`$request->validate()` [returns the validated data](https://laravel.com/docs/12.x/validation#quick-writing-the-validation-logic). The `validated()` method exists only on [form requests and validators](https://laravel.com/docs/12.x/validation#working-with-validated-input), not on a plain `Request`.
 
 ### Validation Rule SQL Injection
 
@@ -432,15 +434,19 @@ Route::middleware('throttle:20,1')->group(function () {
 
 ### 3. Custom Rate Limiter
 
-Define a custom rate limiter in `RouteServiceProvider` using `RateLimiter::for()`:
+Define custom rate limiters with `RateLimiter::for()` in the `boot()` method of [`AppServiceProvider`](https://laravel.com/docs/12.x/routing#defining-rate-limiters) (`app/Providers/AppServiceProvider.php`):
 
 ```php
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 
-RateLimiter::for('custom-limit', function ($request) {
-    return Limit::perMinute(5)->by($request->user()?->id ?: $request->ip());
-});
+public function boot(): void
+{
+    RateLimiter::for('custom-limit', function (Request $request) {
+        return Limit::perMinute(5)->by($request->user()?->id ?: $request->ip());
+    });
+}
 ```
 
 Apply the custom limiter to your routes:
