@@ -206,7 +206,7 @@ Service discovery mechanisms require protection to prevent attackers from inject
 consulConfig := &api.Config{
     Address:    "consul.example.com:8500",
     Scheme:     "https",
-    TLSConfig: &api.TLSConfig{
+    TLSConfig: api.TLSConfig{
         CertFile: "/path/to/client.crt",
         KeyFile:  "/path/to/client.key",
         CAFile:   "/path/to/ca.crt",
@@ -280,14 +280,25 @@ Test categories:
 
 Use tools like `grpcurl` and custom test clients to verify security controls.
 
-```bash
-# Test authentication requirement
-grpcurl -plaintext localhost:50051 list
-grpcurl -plaintext localhost:50051 myservice.MyService/GetUser
+Test over TLS, as in production. With reflection disabled, [pass the service definition with `-proto`](https://github.com/fullstorydev/grpcurl#proto-source-files):
 
-# Test with invalid tokens
-grpcurl -plaintext -H "authorization: Bearer invalid_token" \
-  localhost:50051 myservice.MyService/GetUser
+```bash
+# No credentials: expect UNAUTHENTICATED
+grpcurl -cacert ca.crt -proto myservice.proto \
+  grpc.example.com:443 myservice.MyService/GetUser
+
+# Invalid token: expect UNAUTHENTICATED
+grpcurl -cacert ca.crt -proto myservice.proto \
+  -H "authorization: Bearer invalid_token" \
+  grpc.example.com:443 myservice.MyService/GetUser
+```
+
+[`UNAUTHENTICATED`](https://grpc.io/docs/guides/status-codes/) means that the request has no valid credentials. If the server requires mTLS, also pass a client certificate with `-cert` and `-key`.
+
+To check that reflection is disabled, list the services without `-proto`. This command should fail:
+
+```bash
+grpcurl -cacert ca.crt grpc.example.com:443 list
 ```
 
 ### Security Assessment Guidelines
