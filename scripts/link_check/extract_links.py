@@ -120,6 +120,11 @@ def extract(renderer, text):
 
 
 def main():
+    # The Node adapter always exchanges UTF-8 JSON. Pipes use the platform
+    # locale encoding unless reconfigured, which corrupts non-ASCII text on
+    # Windows and in non-UTF-8 locales.
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")
     request = json.load(sys.stdin)
     documents = request.get("documents")
     if not isinstance(documents, list):
