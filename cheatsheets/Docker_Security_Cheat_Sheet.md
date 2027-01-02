@@ -213,7 +213,9 @@ Option 1 does not apply to Swarm services: a port published with `docker service
 
 ### RULE \#7: Limit resources (memory, CPU, file descriptors, processes, restarts)
 
-The best way to avoid DoS attacks is by limiting resources. You can limit [memory](https://docs.docker.com/config/containers/resource_constraints/#memory), [CPU](https://docs.docker.com/config/containers/resource_constraints/#cpu), maximum number of restarts (`--restart=on-failure:<number_of_restarts>`), maximum number of file descriptors (`--ulimit nofile=<number>`) and maximum number of processes (`--ulimit nproc=<number>`).
+The best way to avoid DoS attacks is by limiting resources. You can limit [memory](https://docs.docker.com/config/containers/resource_constraints/#memory), [CPU](https://docs.docker.com/config/containers/resource_constraints/#cpu), maximum number of restarts (`--restart=on-failure:<number_of_restarts>`), maximum number of file descriptors (`--ulimit nofile=<number>`) and maximum number of processes (`--pids-limit=<number>`).
+
+Do not use `--ulimit nproc=<number>` to limit the processes of a container. It sets the maximum number of processes [available to a user, not to a container](https://github.com/docker/cli/blob/master/docs/reference/commandline/container_run.md#for-nproc-usage), and Linux [does not enforce it for processes that run with real user ID 0](https://man7.org/linux/man-pages/man2/getrlimit.2.html), which includes root in a container [unless user namespaces remap it](https://docs.docker.com/engine/security/userns-remap/).
 
 [Check documentation for more details about ulimits](https://docs.docker.com/engine/reference/commandline/run/#set-ulimits-in-container---ulimit)
 
