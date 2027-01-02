@@ -20,6 +20,9 @@ def extract_languages_snippet_provided(cheatsheet):
         cs_content = cs_file.read().lower().replace(" ","")
     # "js" is a common fence tag for JavaScript; count it as the javascript marker
     cs_content = cs_content.replace("```js\n", "```javascript\n")
+        # Treat "sh" as an alias for the shell marker
+    for fence in ("```", "~~~"):
+        cs_content = cs_content.replace(fence + "sh\n", fence + "shell\n")
     for marker in markers:
         # Code fences open with three backticks or three tildes
         if any(fence + marker + "\n" in cs_content for fence in ("```", "~~~")):
