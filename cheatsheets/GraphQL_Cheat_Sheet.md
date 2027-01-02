@@ -136,22 +136,9 @@ request.incrementResolverCount =  function () {
   };
 ```
 
-_**Java Timeout Example using [Instrumentation](https://www.graphql-java.com/documentation/instrumentation)**_
+_**Java Timeout Guidance**_
 
-```java
-public class TimeoutInstrumentation extends SimpleInstrumentation {
-    @Override
-    public DataFetcher<?> instrumentDataFetcher(
-            DataFetcher<?> dataFetcher, InstrumentationFieldFetchParameters parameters
-    ) {
-        return environment ->
-            Observable.fromCallable(() -> dataFetcher.get(environment))
-                .subscribeOn(Schedulers.computation())
-                .timeout(10, TimeUnit.SECONDS)  // timeout of 10 seconds
-                .blockingFirst();
-    }
-}
-```
+In graphql-java, set one deadline for the entire request and call [`ExecutionInput.cancel()`](https://github.com/graphql-java/graphql-java/blob/master/src/main/java/graphql/ExecutionInput.java) when it passes. Note that cancellation does not interrupt already-running data fetchers, so also configure timeouts on your database clients, HTTP clients, and other downstream services to ensure resource limits are enforced.
 
 _**Infrastructure Timeout**_
 
@@ -295,12 +282,7 @@ Keep in mind that even if introspection is disabled, attackers can still guess f
 
 _**Disable Introspection - Java**_
 
-```Java
-GraphQLSchema schema = GraphQLSchema.newSchema()
-    .query(StarWarsSchema.queryType)
-    .fieldVisibility( NoIntrospectionGraphqlFieldVisibility.NO_INTROSPECTION_FIELD_VISIBILITY )
-    .build();
-```
+For graphql-java, call [`Introspection.enabledJvmWide(false)`](https://github.com/graphql-java/graphql-java/blob/master/src/main/java/graphql/introspection/Introspection.java) at startup to disable introspection globally. Alternatively, set `Introspection.INTROSPECTION_DISABLED` in the request's `GraphQLContext` to disable it per-request.
 
 _**Disable Introspection & GraphiQL - JavaScript**_
 
