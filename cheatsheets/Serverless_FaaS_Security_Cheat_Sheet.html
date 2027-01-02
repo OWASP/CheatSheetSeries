@@ -4969,26 +4969,39 @@ However, the execution model (short-lived, event-driven functions running in man
 <li>Excessive network access.</li>
 </ul>
 <h2 id="best-practices">Best Practices<a class="headerlink" href="#best-practices" title="Permanent link">&para;</a></h2>
+<p>Make these three decisions for each function, and test them in the deployed environment. Sections 1 to 3 give the related practices.</p>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>What to restrict</th>
+<th>How to verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What can the function access?</td>
+<td>Use a dedicated identity at the smallest supported deployment scope instead of a <a href="https://docs.cloud.google.com/run/docs/securing/service-identity#default_service_account">shared default identity</a>. List only required actions and restrict them to specific resources <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_resource.html">where supported</a>.</td>
+<td>Using the function's identity, confirm that a required action succeeds. Confirm that an unneeded action is denied. Where resource restrictions apply, check that the same action fails on an unlisted resource.</td>
+</tr>
+<tr>
+<td>Where can the function connect?</td>
+<td>Allow outbound traffic only to required destinations. Check the platform default: AWS Lambda functions <a href="https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc.html#configuration-vpc-internet-access">can reach the public internet</a> unless you change this.</td>
+<td>From the deployed function, confirm that a required destination is reachable and an unlisted one is not.</td>
+</tr>
+<tr>
+<td>Who can invoke the function?</td>
+<td>Allow only the intended callers and event sources. For JSON Web Tokens (JWTs), accept only an explicit <a href="https://www.rfc-editor.org/rfc/rfc8725.html#section-3.1">list of allowed algorithms</a>, verify the signature with a key bound to the expected issuer, and check the expiry, <a href="https://www.rfc-editor.org/rfc/rfc7519.html#section-4.1.5">not-before time</a> (<code>nbf</code>) when present, <a href="https://www.rfc-editor.org/rfc/rfc8725.html#section-3.8">issuer</a>, <a href="https://www.rfc-editor.org/rfc/rfc8725.html#section-3.9">audience</a>, and the permission needed for the call. Use <a href="https://www.rfc-editor.org/rfc/rfc8725.html#section-3.12">distinct validation rules</a> to reject <a href="JSON_Web_Token_Cheat_Sheet.html#cross-jwt-and-token-type-confusion">tokens issued for a different purpose</a>.</td>
+<td>Confirm that a valid call succeeds. Reject missing, expired, or wrong-purpose tokens and tokens that are not yet valid after allowing for clock skew. Confirm that calls with an unexpected algorithm (including <code>none</code>), the wrong issuer or audience, or too few permissions are rejected. Verify that unlisted callers and event sources are denied. If a gateway is mandatory, allow only the gateway to invoke the function. Confirm that direct client requests fail even with a valid token.</td>
+</tr>
+</tbody>
+</table>
 <h3 id="1-principle-of-least-privilege">1. Principle of Least Privilege<a class="headerlink" href="#1-principle-of-least-privilege" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Assign minimal IAM permissions to each function.</li>
-<li>Use role-per-function (avoid shared high-privilege roles).</li>
+<li>Use a separate role per function where supported. If functions share an identity, <a href="https://learn.microsoft.com/en-us/azure/azure-functions/security-concepts#organize-functions-by-privilege">group them by required privileges</a> in separate function apps.</li>
 <li>Scope database/API keys to the smallest set of actions needed.</li>
 </ul>
-<p><strong>Bad IAM Policy (too broad):</strong></p>
-<div class="highlight"><pre><span></span><code><span class="p">{</span>
-<span class="w">  </span><span class="nt">"Effect"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Allow"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"Action"</span><span class="p">:</span><span class="w"> </span><span class="s2">"*"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"Resource"</span><span class="p">:</span><span class="w"> </span><span class="s2">"*"</span>
-<span class="p">}</span>
-</code></pre></div>
-<p><strong>Good IAM Policy (scoped):</strong></p>
-<div class="highlight"><pre><span></span><code><span class="p">{</span>
-<span class="w">  </span><span class="nt">"Effect"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Allow"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"Action"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"dynamodb:GetItem"</span><span class="p">,</span><span class="w"> </span><span class="s2">"dynamodb:PutItem"</span><span class="p">],</span>
-<span class="w">  </span><span class="nt">"Resource"</span><span class="p">:</span><span class="w"> </span><span class="s2">"arn:aws:dynamodb:us-east-1:123456789012:table/Orders"</span>
-<span class="p">}</span>
-</code></pre></div>
 <h3 id="2-environment-isolation">2. Environment Isolation<a class="headerlink" href="#2-environment-isolation" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Disable default network access unless required (e.g. outbound internet access).</li>
@@ -4996,27 +5009,12 @@ However, the execution model (short-lived, event-driven functions running in man
 <li>Isolate sensitive functions (e.g. payment, auth) from general-purpose ones.</li>
 <li>Separate production vs. staging environments with strict boundaries.</li>
 </ul>
-<p><strong>AWS Lambda VPC Config (restrictive):</strong></p>
-<div class="highlight"><pre><span></span><code><span class="nt">VpcConfig</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">SubnetIds</span><span class="p">:</span>
-<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">subnet-123456</span>
-<span class="w">  </span><span class="nt">SecurityGroupIds</span><span class="p">:</span>
-<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sg-restrict-outbound</span>
-</code></pre></div>
 <h3 id="3-secure-function-invocation">3. Secure Function Invocation<a class="headerlink" href="#3-secure-function-invocation" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Enforce authentication and authorization on all triggers (API Gateway, Pub/Sub, S3, IoT).</li>
 <li>Validate function-to-function calls with signed tokens or workload identities.</li>
 <li>Apply rate limiting and throttling to mitigate DoS and abuse.</li>
 </ul>
-<p><strong>API Gateway Authorizer Example (JWT validation):</strong></p>
-<div class="highlight"><pre><span></span><code><span class="p">{</span>
-<span class="w">  </span><span class="nt">"Type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"JWT"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"IdentitySource"</span><span class="p">:</span><span class="w"> </span><span class="s2">"$request.header.Authorization"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"Issuer"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://secure-idp.example.com/"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"Audience"</span><span class="p">:</span><span class="w"> </span><span class="s2">"my-api-client"</span>
-<span class="p">}</span>
-</code></pre></div>
 <h3 id="4-event-data-validation">4. Event Data Validation<a class="headerlink" href="#4-event-data-validation" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Treat all event payloads as untrusted input.</li>
@@ -5029,78 +5027,65 @@ However, the execution model (short-lived, event-driven functions running in man
 <h3 id="5-cold-start-execution-context-security">5. Cold Start &amp; Execution Context Security<a class="headerlink" href="#5-cold-start-execution-context-security" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Do not assume function runtime context is clean between invocations.</li>
-<li>Avoid storing secrets or temporary sensitive data in global/static variables.</li>
+<li>Do not keep user data, event data, or per-request tokens in global or static variables, or leave sensitive data in <code>/tmp</code>. Never write secrets there. Values in these variables and files in <code>/tmp</code> can <a href="https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtime-environment.html#runtimes-lifecycle-shutdown">remain when the platform reuses the environment</a>. Reuse cached secrets only within the <a href="#6-secrets-management">age limits in section 6</a>. Expiry does not erase the value from memory.</li>
 <li>Protect against side-channel leaks (timing differences, leftover files in /tmp).</li>
 <li>For sensitive workloads, enforce single-use execution environments if the platform supports it.</li>
 </ul>
-<p><strong>Bad:</strong></p>
-<div class="highlight"><pre><span></span><code><span class="c1"># Secret stays in global variable across invocations</span>
-<span class="n">SECRET_KEY</span> <span class="o">=</span> <span class="s2">"hardcoded-secret"</span>
-</code></pre></div>
-<p><strong>Good:</strong></p>
-<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">my_secrets_lib</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_secret</span>
-
-<span class="k">def</span><span class="w"> </span><span class="nf">lambda_handler</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="n">context</span><span class="p">):</span>
-    <span class="n">secret</span> <span class="o">=</span> <span class="n">get_secret</span><span class="p">(</span><span class="s2">"db-password"</span><span class="p">)</span>  <span class="c1"># fetch fresh each time</span>
-    <span class="o">...</span>
-</code></pre></div>
 <h3 id="6-secrets-management">6. Secrets Management<a class="headerlink" href="#6-secrets-management" title="Permanent link">&para;</a></h3>
-<p>See the <a href="Secrets_Management_Cheat_Sheet.html">Secrets Management Cheat Sheet</a> for secret lifecycle controls.</p>
+<p>This section covers what changes when a function's environment is reused. For access control, rotation design, and revocation, see the <a href="Secrets_Management_Cheat_Sheet.html">Secrets Management Cheat Sheet</a>.</p>
+<p><strong>Fetch at runtime:</strong></p>
 <ul>
-<li>Fetch secrets at runtime from a vault or caching extension — not from platform-level function configuration (e.g. Lambda Environment Variables).</li>
-<li>Use ephemeral credentials (STS, workload identity federation).</li>
-<li>Rotate secrets automatically.</li>
+<li>Where the target service supports it, use the function's <a href="https://learn.microsoft.com/en-us/azure/azure-functions/security-concepts#identity-based-connections">platform-managed identity</a> or short-lived credentials, so there is no stored secret to fetch.</li>
+<li>For secrets your code needs, use the function's identity to read them from a secrets manager at runtime. Do not store its value in code, the deployment package, or <a href="https://docs.aws.amazon.com/lambda/latest/dg/configuration-envvars.html">function environment variables</a>.</li>
+<li>If a platform binding requires a secret in an application setting, use a managed reference such as an <a href="https://learn.microsoft.com/en-us/azure/azure-functions/security-concepts#key-vault-references">Azure Key Vault reference</a>. Treat the resolved value as sensitive. Debug endpoints and dependencies that log the environment <a href="https://docs.cloud.google.com/secret-manager/docs/best-practices#coding-practices">can leak it</a>.</li>
+<li>If the platform <a href="https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html">starts functions from a snapshot of initialized memory</a>, <a href="https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html#snapstart-compatibility">fetch secrets after the restore</a>. Do not load the secret during initialization. The snapshot could retain that value and restore it after rotation.</li>
 </ul>
-<p><strong>AWS Lambda Secret Fetch (Python via Parameters and Secrets Extension):</strong></p>
-<p><strong>Note:</strong> Ensure that the AWS Lambda Parameters and Secrets Extension is added and enabled for your function (for example, as a Lambda layer). Otherwise, <code>http://localhost:2773</code> will not be available and requests to it will fail.</p>
-<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">urllib.request</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">urllib.parse</span>
-
-<span class="k">def</span><span class="w"> </span><span class="nf">get_secret</span><span class="p">(</span><span class="n">secret_name</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Retrieves a secret using the AWS Lambda Extension local endpoint.</span>
-<span class="sd">    This method is faster and more cost-effective due to local caching.</span>
-<span class="sd">    """</span>
-    <span class="c1"># The extension provides a local HTTP endpoint on port 2773</span>
-    <span class="n">encoded_name</span> <span class="o">=</span> <span class="n">urllib</span><span class="o">.</span><span class="n">parse</span><span class="o">.</span><span class="n">quote_plus</span><span class="p">(</span><span class="n">secret_name</span><span class="p">)</span>
-
-    <span class="n">secrets_extension_endpoint</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="sa">f</span><span class="s2">"http://localhost:2773/secretsmanager/get?secretId=</span><span class="si">{</span><span class="n">encoded_name</span><span class="si">}</span><span class="s2">"</span>
-    <span class="p">)</span>
-
-    <span class="c1"># Authenticate using the identity token provided by the Lambda environment.</span>
-    <span class="c1"># Fail fast if the token is missing to avoid confusing 4xx errors.</span>
-    <span class="n">session_token</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"AWS_SESSION_TOKEN"</span><span class="p">)</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">session_token</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
-            <span class="s2">"Missing AWS_SESSION_TOKEN required for "</span>
-            <span class="s2">"Parameters and Secrets Extension authentication."</span>
-        <span class="p">)</span>
-
-    <span class="n">headers</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="s2">"X-Aws-Parameters-Secrets-Token"</span><span class="p">:</span> <span class="n">session_token</span>
-    <span class="p">}</span>
-
-    <span class="n">request</span> <span class="o">=</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">Request</span><span class="p">(</span>
-        <span class="n">secrets_extension_endpoint</span><span class="p">,</span>
-        <span class="n">headers</span><span class="o">=</span><span class="n">headers</span><span class="p">,</span>
-        <span class="n">method</span><span class="o">=</span><span class="s2">"GET"</span>
-    <span class="p">)</span>
-
-    <span class="k">with</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">urlopen</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span> <span class="k">as</span> <span class="n">response</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">response</span><span class="o">.</span><span class="n">status</span> <span class="o">!=</span> <span class="mi">200</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"Error retrieving secret: </span><span class="si">{</span><span class="n">response</span><span class="o">.</span><span class="n">read</span><span class="p">()</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s1">'utf-8'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-            <span class="p">)</span>
-
-        <span class="n">response_json</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">read</span><span class="p">())</span>
-        <span class="n">secret_string</span> <span class="o">=</span> <span class="n">response_json</span><span class="p">[</span><span class="s2">"SecretString"</span><span class="p">]</span>
-
-        <span class="k">return</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">secret_string</span><span class="p">)</span>
-</code></pre></div>
+<p><strong>Limit cache lifetime:</strong></p>
+<ul>
+<li>Fetching on every invocation avoids reusing a locally cached value. If latency, cost, or request limits rule that out, cache the secret in memory with a maximum age.</li>
+<li>Check the age each time the secret is used. Do not rely on a background timer, because the platform may <a href="https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtime-environment.html#runtimes-lifecycle">freeze the environment between invocations</a>.</li>
+<li>If a refresh fails after the maximum age, return an error instead of continuing to use the expired value.</li>
+<li>A short maximum age limits how long an old value is used. It does not stop code running inside a compromised function from reading the secret.</li>
+</ul>
+<p><strong>Plan for rotation:</strong></p>
+<p>Rotate secrets automatically. How the function receives a secret determines when it sees a rotated value:</p>
+<table>
+<thead>
+<tr>
+<th>Delivery method</th>
+<th>When a rotated value is used</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fetched on every invocation</td>
+<td>On the first successful fetch after the new version is visible</td>
+</tr>
+<tr>
+<td>In-memory cache or caching extension</td>
+<td>On refresh after cache expiry. The <a href="https://docs.aws.amazon.com/lambda/latest/dg/with-secrets-manager.html#lambda-secrets-manager-rotation">AWS Lambda extension</a> caches secrets for 300 seconds by default.</td>
+</tr>
+<tr>
+<td>Secret reference in application settings</td>
+<td>When the platform refreshes the reference. Azure can take <a href="https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references#-understand-rotation">up to 24 hours</a> if no version is specified.</td>
+</tr>
+<tr>
+<td>Environment variable filled from a secrets manager</td>
+<td>When a new instance starts, as on <a href="https://docs.cloud.google.com/run/docs/configuring/services/secrets">Google Cloud Run</a></td>
+</tr>
+<tr>
+<td>File on a mounted secret volume</td>
+<td>When the function next reads the file, if the platform <a href="https://docs.cloud.google.com/run/docs/configuring/services/secrets">fetches the value on each read</a></td>
+</tr>
+</tbody>
+</table>
+<p>These timings assume that the function requests the current version and the new value has <a href="https://docs.cloud.google.com/secret-manager/docs/reference/consistency">propagated to readers</a>. If it uses a <a href="https://docs.cloud.google.com/secret-manager/docs/rotation-recommendations">fixed version</a>, rotation also needs a new deployment or configuration change.</p>
+<ul>
+<li>Each environment can have <a href="https://docs.aws.amazon.com/systems-manager/latest/userguide/ps-integration-lambda-extensions.html#ps-integration-lambda-extensions-how-it-works">its own cache</a>, so old and new values are in use at the same time after a rotation. For routine rotation, if the service accepts both credentials, keep the old one valid through propagation, delivery, any additional caching, and the longest function run. If it <a href="https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotation-strategy.html">accepts only one credential</a>, coordinate the change and refresh, and plan for temporary authentication failures. For environment variables, replace all instances holding the old value during the rollout. See <a href="Secrets_Management_Cheat_Sheet.html#241-architectural-patterns-for-automated-rotation">rotation patterns</a>.</li>
+<li>If the target service rejects a cached credential, fetch the current value without using the cache and retry authentication once. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2">Repeat the operation</a> only if it is idempotent or you know the original request had no effect. If the cache cannot be bypassed, calls <a href="https://docs.aws.amazon.com/systems-manager/latest/userguide/ps-integration-lambda-extensions.html#ps-integration-lambda-extensions-how-it-works">can fail until it refreshes</a>.</li>
+<li>If a secret is compromised, <a href="Secrets_Management_Cheat_Sheet.html#27-secret-lifecycle">revoke it</a> at the target service immediately. Do not wait for caches to expire. Terminate affected sessions where possible. Changing a password <a href="https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotation-strategy.html">can leave existing connections open</a>.</li>
+<li>Test rotation under load. Verify that new connections use the new credential, that old credentials stop working, and that any interruption stays within the planned window.</li>
+</ul>
 <h3 id="7-monitoring-logging">7. Monitoring &amp; Logging<a class="headerlink" href="#7-monitoring-logging" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Use centralized logging (CloudWatch, Azure Monitor, GCP Logging).</li>
@@ -5119,7 +5104,7 @@ However, the execution model (short-lived, event-driven functions running in man
 <ul>
 <li>Enforce least privilege per function.</li>
 <li>Validate all event inputs.</li>
-<li>Fetch secrets from vaults, not platform config.</li>
+<li>Prefer managed identities and fetch application secrets from a secrets manager.</li>
 <li>Restrict network egress.</li>
 <li>Monitor invocations and logs.</li>
 </ul>
@@ -5127,8 +5112,8 @@ However, the execution model (short-lived, event-driven functions running in man
 <ul>
 <li>Hardcode secrets in code or configs.</li>
 <li>Assume clean runtime between invocations.</li>
-<li>Give <code>*</code> IAM permissions.</li>
-<li>Leave sensitive data in <code>/tmp</code> or globals.</li>
+<li>Grant unnecessary IAM permissions.</li>
+<li>Leave user data in globals or temporary files, write secrets to <code>/tmp</code>, or cache secrets without a maximum age.</li>
 <li>Trust event sources blindly.</li>
 </ul>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
