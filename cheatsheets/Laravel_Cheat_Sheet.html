@@ -5511,9 +5511,10 @@
 <p>Always validate user input for such situations like so:</p>
 <div class="highlight"><pre><span></span><code><span class="x">use App\Models\User;</span>
 
-<span class="x">$request-&gt;validate(['sortBy' =&gt; 'in:price,updated_at']);</span>
-<span class="x">User::query()-&gt;orderBy($request-&gt;validated()['sortBy'])-&gt;get();</span>
+<span class="x">$validated = $request-&gt;validate(['sortBy' =&gt; 'required|in:price,updated_at']);</span>
+<span class="x">User::query()-&gt;orderBy($validated['sortBy'])-&gt;get();</span>
 </code></pre></div>
+<p><code>$request-&gt;validate()</code> <a href="https://laravel.com/docs/12.x/validation#quick-writing-the-validation-logic">returns the validated data</a>. The <code>validated()</code> method exists only on <a href="https://laravel.com/docs/12.x/validation#working-with-validated-input">form requests and validators</a>, not on a plain <code>Request</code>.</p>
 <h3 id="validation-rule-sql-injection">Validation Rule SQL Injection<a class="headerlink" href="#validation-rule-sql-injection" title="Permanent link">&para;</a></h3>
 <p>Certain validation rules have the option of providing database column names. Such rules are vulnerable to SQL injection in the same manner as column name SQL injection because they construct queries in a similar manner.</p>
 <p>For example, the following code may be vulnerable:</p>
@@ -5647,13 +5648,17 @@
 <span class="x">});</span>
 </code></pre></div>
 <h3 id="3-custom-rate-limiter">3. Custom Rate Limiter<a class="headerlink" href="#3-custom-rate-limiter" title="Permanent link">&para;</a></h3>
-<p>Define a custom rate limiter in <code>RouteServiceProvider</code> using <code>RateLimiter::for()</code>:</p>
+<p>Define custom rate limiters with <code>RateLimiter::for()</code> in the <code>boot()</code> method of <a href="https://laravel.com/docs/12.x/routing#defining-rate-limiters"><code>AppServiceProvider</code></a> (<code>app/Providers/AppServiceProvider.php</code>):</p>
 <div class="highlight"><pre><span></span><code><span class="x">use Illuminate\Cache\RateLimiting\Limit;</span>
+<span class="x">use Illuminate\Http\Request;</span>
 <span class="x">use Illuminate\Support\Facades\RateLimiter;</span>
 
-<span class="x">RateLimiter::for('custom-limit', function ($request) {</span>
-<span class="x">    return Limit::perMinute(5)-&gt;by($request-&gt;user()?-&gt;id ?: $request-&gt;ip());</span>
-<span class="x">});</span>
+<span class="x">public function boot(): void</span>
+<span class="x">{</span>
+<span class="x">    RateLimiter::for('custom-limit', function (Request $request) {</span>
+<span class="x">        return Limit::perMinute(5)-&gt;by($request-&gt;user()?-&gt;id ?: $request-&gt;ip());</span>
+<span class="x">    });</span>
+<span class="x">}</span>
 </code></pre></div>
 <p>Apply the custom limiter to your routes:</p>
 <div class="highlight"><pre><span></span><code><span class="x">Route::middleware('throttle:custom-limit')-&gt;get('/dashboard', fn () =&gt; 'Dashboard');</span>
