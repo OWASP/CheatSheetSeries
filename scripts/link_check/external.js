@@ -366,7 +366,7 @@ async function checkPages(pages, options) {
     for (let hop = 0; ; hop += 1) {
       const { record, body, skipped } = await request(current, method, wantBody);
       if (skipped) {
-        return { method, category: "rate-limited", error: `not requested: ${skipped}`, requests, finalUrl: current !== url ? current : null };
+        return { method, category: "rate-limited", error: `not requested: ${skipped}`, requests, finalUrl: current !== url ? current : null, skipped };
       }
       requests.push(record);
       if (record.category) {
@@ -464,7 +464,7 @@ async function checkPages(pages, options) {
       status: observations.at(-1)?.status ?? null,
       finalUrl: observations.at(-1)?.finalUrl || null,
       cache: "miss",
-      observations: observations.map(({ ids, requests, ...rest }) => ({
+      observations: observations.map(({ ids, requests, skipped, ...rest }) => ({
         ...rest,
         requests: requests.length,
       })),
@@ -512,7 +512,10 @@ async function checkPages(pages, options) {
       let observation;
       try {
         observation = await observe(page.key, method, wantBody);
-        if (method === "HEAD" && observation.category !== "ok") {
+        const throttled = Boolean(observation.skipped) ||
+          ((observation.status === 429 || observation.status === 503) &&
+            exhaustedHosts.has(new URL(observation.finalUrl || page.key).host));
+        if (method === "HEAD" && observation.category !== "ok" && !throttled) {
           // HEAD rejections are common; only a GET response is evidence.
           const head = observation;
           observation = await observe(page.key, "GET", wantBody);
@@ -540,6 +543,10 @@ async function checkPages(pages, options) {
         observation.error = "the response body is identical to the site's home page, so the status does not show whether this route exists";
       }
       observations.push(observation);
+      if (observation.skipped) {
+        notes.push(observation.skipped);
+        break;
+      }
       const { category } = observation;
       if (category === "ok") break;
       const missing = category === "not-found" || category === "gone";
@@ -553,6 +560,12 @@ async function checkPages(pages, options) {
         : retryDelay(observation, observations.length);
       if (delay > http.maxRetryDelaySeconds * 1000) {
         notes.push(`retry skipped: requested delay ${Math.round(delay / 1000)}s exceeds the ${http.maxRetryDelaySeconds}s limit`);
+        break;
+      }
+      // Another in-flight request may have exhausted the redirect target.
+      const targetHost = new URL(observation.finalUrl || page.key).host;
+      if (exhaustedHosts.has(targetHost)) {
+        notes.push(exhaustedHosts.get(targetHost));
         break;
       }
       if (Date.now() + delay >= deadlineAt) {

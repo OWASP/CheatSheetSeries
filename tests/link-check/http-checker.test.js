@@ -416,3 +416,185 @@ test("a poisoned HEAD cache cannot prove a later citation anchor", async (t) => 
   external.saveCache(file, fingerprint, new Map([[server.url("/ok"), { ...forged, method: "GET", ids: [123] }]]));
   assert.equal(external.loadCache(file, fingerprint, 86400000).entries.size, 0);
 });
+
+test("redirects to an exhausted host stop without retrying the origin", async (t) => {
+  const destination = await startServer(t, {
+    "/first": () => ({ status: 429, headers: { "retry-after": "3600" } }),
+    "/target": () => html("never requested"),
+  });
+  const source = await startServer(t, {
+    "/redir": () => ({ status: 302, headers: { location: destination.url("/target") } }),
+  });
+  const { results, stats } = await check(
+    [page(destination.url("/first")), page(source.url("/redir"))],
+    { concurrency: 1, perHostConcurrency: 1, maxRetryDelaySeconds: 5 },
+  );
+  const redir = results.get(source.url("/redir"));
+  assert.equal(redir.outcome, "unverified");
+  assert.equal(redir.category, "rate-limited");
+  assert.equal(redir.status, null);
+  assert.equal(redir.finalUrl, destination.url("/target"));
+  assert.equal(redir.observations.length, 1);
+  assert.equal(redir.observations[0].skipped, undefined);
+  assert.equal(redir.requests.length, 1);
+  assert.equal(source.count("/redir"), 1);
+  assert.equal(destination.count("/target"), 0);
+  assert.match(redir.notes.join(" "), /asked clients to wait 3600s/);
+  assert.deepEqual(stats.perHost[new URL(source.url("/")).host].failures, {});
+  assert.equal(stats.perHost[new URL(destination.url("/")).host].failures["rate-limited"], 2);
+});
+
+test("a redirected HEAD hitting Retry-After beyond the limit skips GET fallback and preserves 429 details", async (t) => {
+  const destination = await startServer(t, {
+    "/limited": () => ({ status: 429, headers: { "retry-after": "3600" } }),
+  });
+  const source = await startServer(t, {
+    "/redir": () => ({ status: 302, headers: { location: destination.url("/limited") } }),
+  });
+  const { results, stats } = await check(
+    [page(source.url("/redir"))],
+    { concurrency: 1, perHostConcurrency: 1, maxRetryDelaySeconds: 5 },
+  );
+  const redir = results.get(source.url("/redir"));
+  assert.equal(redir.outcome, "unverified");
+  assert.equal(redir.category, "rate-limited");
+  assert.equal(redir.status, 429);
+  assert.equal(redir.finalUrl, destination.url("/limited"));
+  assert.equal(redir.observations.length, 1);
+  assert.equal(redir.observations[0].method, "HEAD");
+  assert.equal(redir.observations[0].status, 429);
+  assert.equal(redir.observations[0].retryAfter, "3600");
+  assert.equal(redir.observations[0].headStatus, undefined);
+  assert.equal(redir.observations[0].skipped, undefined);
+  assert.deepEqual(redir.requests.map((r) => r.status), [302, 429]);
+  assert.equal(source.count("/redir"), 1);
+  assert.equal(destination.count("/limited"), 1);
+  assert.match(redir.notes.join(" "), /3600s exceeds the 5s limit/);
+  assert.deepEqual(stats.perHost[new URL(source.url("/")).host].failures, {});
+  assert.equal(stats.perHost[new URL(destination.url("/")).host].failures["rate-limited"], 1);
+});
+
+test("a direct HEAD hitting Retry-After beyond the limit skips GET fallback and preserves 429 details", async (t) => {
+  const server = await startServer(t, {
+    "/limited": () => ({ status: 429, headers: { "retry-after": "3600" } }),
+  });
+  const { results } = await check(
+    [page(server.url("/limited"))],
+    { concurrency: 1, perHostConcurrency: 1, maxRetryDelaySeconds: 5 },
+  );
+  const result = results.get(server.url("/limited"));
+  assert.equal(result.outcome, "unverified");
+  assert.equal(result.category, "rate-limited");
+  assert.equal(result.status, 429);
+  assert.equal(result.observations.length, 1);
+  assert.equal(result.observations[0].method, "HEAD");
+  assert.equal(result.observations[0].status, 429);
+  assert.equal(result.observations[0].retryAfter, "3600");
+  assert.equal(result.observations[0].headStatus, undefined);
+  assert.equal(result.observations[0].skipped, undefined);
+  assert.equal(result.requests.length, 1);
+  assert.equal(server.count("/limited", "HEAD"), 1);
+  assert.equal(server.count("/limited", "GET"), 0);
+  assert.match(result.notes.join(" "), /3600s exceeds the 5s limit/);
+});
+
+test("a concurrent HEAD rejection is reported as rate-limited when another request exhausts the host", async (t) => {
+  let markPageInFlight;
+  const pageInFlight = new Promise((resolve) => {
+    markPageInFlight = resolve;
+  });
+  let releasePageHead;
+  const hostExhausted = new Promise((resolve) => {
+    releasePageHead = resolve;
+  });
+  const server = await startServer(t, {
+    "/limited": async () => {
+      await pageInFlight;
+      return { status: 429, headers: { "retry-after": "3600" } };
+    },
+    "/page": async ({ method }) => {
+      if (method === "HEAD") {
+        markPageInFlight();
+        await hostExhausted;
+        return { status: 405 };
+      }
+      return html("ok");
+    },
+  });
+  const { results } = await check(
+    [page(server.url("/limited")), page(server.url("/page"))],
+    { concurrency: 2, perHostConcurrency: 2, maxRetryDelaySeconds: 5 },
+    { onProgress: () => releasePageHead() },
+  );
+  const result = results.get(server.url("/page"));
+  assert.equal(result.outcome, "unverified");
+  assert.equal(result.category, "rate-limited");
+  assert.equal(result.status, null);
+  assert.equal(result.observations.length, 1);
+  assert.equal(result.observations[0].headStatus, 405);
+  assert.equal(result.observations[0].skipped, undefined);
+  assert.equal(server.count("/page", "HEAD"), 1);
+  assert.equal(server.count("/page", "GET"), 0);
+  assert.match(result.notes.join(" "), /asked clients to wait 3600s/);
+});
+
+test("a redirected HEAD hitting 503 with Retry-After beyond the limit skips GET fallback and preserves 503 details", async (t) => {
+  const destination = await startServer(t, {
+    "/limited": () => ({ status: 503, headers: { "retry-after": "3600" } }),
+  });
+  const source = await startServer(t, {
+    "/redir": () => ({ status: 302, headers: { location: destination.url("/limited") } }),
+  });
+  const { results, stats } = await check(
+    [page(source.url("/redir"))],
+    { concurrency: 1, perHostConcurrency: 1, maxRetryDelaySeconds: 5 },
+  );
+  const redir = results.get(source.url("/redir"));
+  assert.equal(redir.outcome, "unverified");
+  assert.equal(redir.category, "server-error");
+  assert.equal(redir.status, 503);
+  assert.equal(redir.finalUrl, destination.url("/limited"));
+  assert.equal(redir.observations.length, 1);
+  assert.equal(redir.observations[0].method, "HEAD");
+  assert.equal(redir.observations[0].status, 503);
+  assert.equal(redir.observations[0].retryAfter, "3600");
+  assert.equal(redir.observations[0].headStatus, undefined);
+  assert.equal(redir.observations[0].skipped, undefined);
+  assert.deepEqual(redir.requests.map((r) => r.status), [302, 503]);
+  assert.equal(source.count("/redir"), 1);
+  assert.equal(destination.count("/limited"), 1);
+  assert.match(redir.notes.join(" "), /3600s exceeds the 5s limit/);
+  assert.deepEqual(stats.perHost[new URL(source.url("/")).host].failures, {});
+  assert.equal(stats.perHost[new URL(destination.url("/")).host].failures["server-error"], 1);
+});
+
+test("a concurrent backoff preserves the redirected 503 without replaying the origin", async (t) => {
+  let started, resume;
+  const inFlight = new Promise((resolve) => { started = resolve; });
+  const exhausted = new Promise((resolve) => { resume = resolve; });
+  const destination = await startServer(t, {
+    "/limited": async () => {
+      await inFlight;
+      return { status: 429, headers: { "retry-after": "3600" } };
+    },
+    "/busy": async () => {
+      started();
+      await exhausted;
+      return { status: 503, headers: { "retry-after": "0" } };
+    },
+  });
+  const source = await startServer(t, {
+    "/redir": () => ({ status: 302, headers: { location: destination.url("/busy") } }),
+  });
+  const { results } = await check(
+    [page(destination.url("/limited")), page(source.url("/redir"))],
+    { concurrency: 2, perHostConcurrency: 2, maxRetryDelaySeconds: 5 },
+    { onProgress: () => resume() },
+  );
+  const result = results.get(source.url("/redir"));
+  assert.equal(source.count("/redir"), 1);
+  assert.equal(result.outcome, "unverified");
+  assert.equal(result.status, 503);
+  assert.equal(result.observations[0].retryAfter, "0");
+  assert.match(result.notes.join(" "), /asked clients to wait 3600s/);
+});
