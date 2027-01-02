@@ -133,15 +133,17 @@ Similar to the IP address validation, the first layer of validation can be appli
 - **Python**: Module [validators.domain](https://validators.readthedocs.io/en/latest/#module-validators.domain).
 - **Ruby**: No valid dedicated gem has been found.
     - [domainator](https://github.com/mhuggins/domainator), [public_suffix](https://github.com/weppos/publicsuffix-ruby) and [addressable](https://github.com/sporkmonger/addressable) has been tested but unfortunately they all consider `<script>alert(1)</script>.owasp.org` as a valid domain name.
-    - This regex, taken from [here](https://stackoverflow.com/a/26987741), can be used: `^(((?!-))(xn--|_{1,1})?[a-z0-9-]{0,61}[a-z0-9]{1,1}\.)*(xn--)?([a-z0-9][a-z0-9\-]{0,60}|[a-z0-9-]{1,30}\.[a-z]{2,})$`
+    - This regex, taken from [here](https://stackoverflow.com/a/26987741), can be used: `\A(((?!-))(xn--|_{1,1})?[a-z0-9-]{0,61}[a-z0-9]{1,1}\.)*(xn--)?([a-z0-9][a-z0-9\-]{0,60}|[a-z0-9-]{1,30}\.[a-z]{2,})\z`
+    - Note: Use `\A` and `\z` anchors instead of `^` and `$` because in Ruby, `^` and `$` match line boundaries, not string boundaries, which allows newline-based bypasses as documented in the [Rails Security Guide](https://guides.rubyonrails.org/security.html#regular-expressions).
 
 Example of execution of the proposed regex for Ruby:
 
 ```ruby
 domain_names = ["owasp.org","owasp-test.org","doc-test.owasp.org","doc.owasp.org",
-                "<script>alert(1)</script>","<script>alert(1)</script>.owasp.org"]
+                "<script>alert(1)</script>","<script>alert(1)</script>.owasp.org",
+                "127.0.0.1:8099/latest/meta-data/?\nowasp.org"]
 domain_names.each { |domain_name|
-    if ( domain_name =~ /^(((?!-))(xn--|_{1,1})?[a-z0-9-]{0,61}[a-z0-9]{1,1}\.)*(xn--)?([a-z0-9][a-z0-9\-]{0,60}|[a-z0-9-]{1,30}\.[a-z]{2,})$/ )
+    if ( domain_name =~ /\A(((?!-))(xn--|_{1,1})?[a-z0-9-]{0,61}[a-z0-9]{1,1}\.)*(xn--)?([a-z0-9][a-z0-9\-]{0,60}|[a-z0-9-]{1,30}\.[a-z]{2,})\z/ )
         puts "[i] #{domain_name} is VALID"
     else
         puts "[!] #{domain_name} is INVALID"
@@ -157,6 +159,8 @@ $ ruby test.rb
 [i] doc.owasp.org is VALID
 [!] <script>alert(1)</script> is INVALID
 [!] <script>alert(1)</script>.owasp.org is INVALID
+[!] 127.0.0.1:8099/latest/meta-data/?
+owasp.org is INVALID
 ```
 
 After ensuring the validity of the incoming domain name, the second layer of validation is applied:
