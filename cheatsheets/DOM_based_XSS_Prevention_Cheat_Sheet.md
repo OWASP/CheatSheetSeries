@@ -2,564 +2,131 @@
 
 ## Introduction
 
-Commonly discussed, overlapping categories of [XSS (Cross-Site Scripting)](https://owasp.org/www-community/attacks/xss/) include:
+DOM-based Cross-Site Scripting (XSS) happens when client-side code takes untrusted data from a **source** and passes it to a **sink** that [runs it as code](https://wstg.owasp.org/v4.2/4-Web_Application_Security_Testing/11-Client-side_Testing/01-Testing_for_DOM-based_Cross_Site_Scripting/). The Document Object Model (DOM) is the browser's representation of the page that this code reads and changes.
 
-- [Reflected or Stored](https://owasp.org/www-community/attacks/xss/#stored-and-reflected-xss-attacks)
-- [DOM Based XSS](https://owasp.org/www-community/attacks/DOM_Based_XSS).
+This cheat sheet explains how to choose safe sinks, handle data that must reach a riskier one, and enforce those choices. It extends the [XSS Prevention Cheat Sheet](Cross_Site_Scripting_Prevention_Cheat_Sheet.md), which covers output encoding in server-side templates.
 
-The [XSS Prevention Cheatsheet](Cross_Site_Scripting_Prevention_Cheat_Sheet.md) does an excellent job of addressing Reflected and Stored XSS. This cheatsheet addresses DOM (Document Object Model) based XSS and is an extension (and assumes comprehension) of the [XSS Prevention Cheatsheet](Cross_Site_Scripting_Prevention_Cheat_Sheet.md).
+The main rules are:
 
-Stored and reflected describe how an attack payload reaches a victim; server-side and client-side describe where untrusted data is handled unsafely. [Both stored and reflected XSS can occur on the client or server](https://community.owasp.org/Types_of_Cross-Site_Scripting#types-of-cross-site-scripting), including stored and reflected DOM-based XSS.
+- Treat untrusted data as text, never as markup or code.
+- Fix the sink instead of trying to encode data for an unsafe one.
+- Sanitize only when the feature must render user-supplied HTML.
+- Enforce the rules with Trusted Types where browsers support them.
 
-For server-side XSS, the server inserts untrusted data into a response without making it safe for its output context. DOM-based XSS arises from unsafe client-side processing. In either case, the injected script executes in the browser; choose controls for the actual data flow and output context.
+## Trace Data From Source to Sink
 
-When a browser is rendering HTML and any other associated content like CSS or JavaScript, it identifies various rendering contexts for the different kinds of input and follows different rules for each context. A rendering context is associated with the parsing of HTML tags and their attributes.
+Review each path from a source to a sink. The data is untrusted even when it arrives through your own code or API.
 
-- The HTML parser of the rendering context dictates how data is presented and laid out on the page and can be further broken down into the standard contexts of HTML, HTML attribute, URL, and CSS.
-- The JavaScript or VBScript parser of an execution context is associated with the parsing and execution of script code. Each parser has distinct and separate semantics in the way they can possibly execute script code which make creating consistent rules for mitigating vulnerabilities in various contexts difficult. The complication is compounded by the differing meanings and treatment of encoded values within each subcontext (HTML, HTML attribute, URL, and CSS) within the execution context.
+Common sources include:
 
-For the purposes of this article, we refer to the HTML, HTML attribute, URL, and CSS contexts as subcontexts because each of these contexts can be reached and set within a JavaScript execution context.
+- The page URL, including the query string and fragment, and `document.referrer`.
+- Messages from other windows. [Verify the sender's origin and the message syntax](https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage#security_concerns), as described in [Web Messaging](HTML5_Security_Cheat_Sheet.md#web-messaging).
+- Cookies and browser storage.
+- API responses and page content that contain data from users or third parties.
 
-In JavaScript code, the main context is JavaScript but with the right tags and context closing characters, an attacker can try to attack the other 4 contexts using equivalent JavaScript DOM methods.
+Server-side controls can miss these paths. The browser [handles the URL fragment itself](https://www.rfc-editor.org/rfc/rfc3986.html#section-3.5) and does not send it in the HTTP request, so server-side filters and logs do not see it. Stored data can also be harmless in an API response and become dangerous only when the client renders it.
 
-The following is an example vulnerability which occurs in the JavaScript context and HTML subcontext:
+[Injection sinks](https://w3c.github.io/trusted-types/dist/spec/#dom-xss-injection-sinks) fall into three groups:
 
-```html
- <script>
- var x = '<%= taintedVar %>';
- var d = document.createElement('div');
- d.innerHTML = x;
- document.body.appendChild(d);
- </script>
+- **HTML parsing:** `innerHTML`, `outerHTML`, `insertAdjacentHTML()`, `document.write()`, and the `srcdoc` attribute. Library functions can wrap these sinks; for example, [jQuery methods that accept an HTML string](https://api.jquery.com/html/) can execute code.
+- **Code execution:** `eval()`, the `Function` constructor, string arguments to `setTimeout()` and `setInterval()`, event-handler attributes, and the text of a `script` element.
+- **URLs that load or run code:** a script's `src`, and navigation to `javascript:` URLs through links, forms, frames, or `location`.
+
+## Choose a Safe Sink
+
+Start with what the feature needs to do, then use the matching approach:
+
+| Goal | Use | Avoid |
+|---|---|---|
+| Show text | [`textContent`](https://developer.mozilla.org/en-US/docs/Web/API/Node/textContent#differences_from_innerhtml) on an ordinary element, or your framework's default text binding | HTML parsing sinks |
+| Build page structure | `createElement()` with fixed element names, then add text and attributes separately | Joining strings into markup |
+| Set an attribute | A fixed name for an ordinary text attribute, such as `title` | Attribute names chosen by untrusted data |
+| Respond to an event | `addEventListener()` with a function you wrote | Event-handler attributes built from strings |
+| Render user-supplied HTML | A maintained sanitizer immediately before the HTML sink | Custom filters or regular expressions |
+| Parse JSON | `JSON.parse()` | `eval()` |
+
+`textContent` is not safe on every element. On a `script` element, [`textContent`, `text`, and `innerText` all set executable code](https://developer.mozilla.org/en-US/docs/Web/API/HTMLScriptElement/textContent#security_considerations). Never place untrusted data there.
+
+Framework defaults stop applying when code uses an escape hatch or changes the DOM directly. See [Framework Security](Cross_Site_Scripting_Prevention_Cheat_Sheet.md#framework-security) for common examples.
+
+## Handle Riskier Contexts
+
+Some features cannot treat a value as plain text. Apply the control for the context that receives it.
+
+### HTML
+
+If plain text is enough, use `textContent`. [Blocking `<script>` elements is not sufficient](https://developer.mozilla.org/en-US/docs/Web/API/Element/innerHTML#security_considerations), because other markup, such as an image with an error handler, can run code.
+
+When users must supply formatting, sanitize the HTML with a maintained library such as DOMPurify. Insert the result without changing it, because [modifying sanitized HTML can undo the protection](https://github.com/cure53/DOMPurify#is-there-any-foot-gun-potential). A sanitizer filters markup. It does not make untrusted JavaScript safe to run. See [HTML Sanitization](Cross_Site_Scripting_Prevention_Cheat_Sheet.md#html-sanitization).
+
+### Attributes
+
+`setAttribute()` treats the value according to the attribute it sets. Some attributes [interpret their values as code, HTML, or script URLs](https://developer.mozilla.org/en-US/docs/Web/API/Element/setAttribute#security_considerations), including `onclick`, `srcdoc`, and a script's `src`. Keep attribute names fixed, and never let untrusted data set these attributes.
+
+### Event Handlers and Code
+
+Do not pass untrusted data to a sink that compiles strings, even if the data is encoded. JavaScript [allows Unicode escapes in identifiers](https://tc39.es/ecma262/multipage/ecmascript-language-lexical-grammar.html#sec-names-and-keywords), so an escaped function name still refers to the same function.
+
+Pass a function to timers and event listeners, and give it the untrusted value as an argument. If users choose an action, look up their input in a fixed list of allowed actions.
+
+### URLs
+
+URL encoding protects a value inside a URL, such as one query parameter. It does not make a complete URL safe. For a link or redirect target, parse the URL and allow only the schemes and destinations that the feature needs:
+
+```text
+url = parse(untrusted value, relative to the current page)
+if parsing fails, or url.scheme is not "https", or url.origin is not in allowed origins:
+    use a fixed default destination
+else:
+    navigate to the parsed url
 ```
 
-Let's look at the individual subcontexts of the execution context in turn.
+Do not search the raw string for `javascript:`. The browser's [URL parser removes tabs and newlines](https://url.spec.whatwg.org/#concept-basic-url-parser), so a string check and the browser can disagree. If the feature must link to any website, allow only the `http` and `https` schemes and treat the destination as untrusted. See [Validating URLs](Unvalidated_Redirects_and_Forwards_Cheat_Sheet.md#validating-urls).
 
-## RULE \#1 - HTML Escape then JavaScript Escape Before Inserting Untrusted Data into HTML Subcontext within the Execution Context
+Never let untrusted data choose the URL of a script.
 
-There are several methods and attributes which can be used to directly render HTML content within JavaScript. These methods constitute the HTML Subcontext within the Execution Context. If these methods are provided with untrusted input, then an XSS vulnerability could result. For example:
+### CSS
 
-### Example Dangerous HTML Methods
+Prefer switching between fixed class names. If a value must be dynamic, set one fixed property with [`style.setProperty()`](https://developer.mozilla.org/en-US/docs/Web/API/CSSStyleDeclaration/setProperty) and check the value against an allowlist. Do not build style sheets or `style` attributes from strings. Properties that load resources, such as `background-image`, also need the URL checks above.
 
-#### Attributes
+### Property Names
 
-```javascript
- element.innerHTML = "<HTML> Tags and markup";
- element.outerHTML = "<HTML> Tags and markup";
-```
+Untrusted data used as a property name can select a sink or [change an object's prototype](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/Prototype_pollution). Map the input to a fixed set of names, or store untrusted keys in a `Map`. See the [Prototype Pollution Prevention Cheat Sheet](Prototype_Pollution_Prevention_Cheat_Sheet.md).
 
-#### Methods
+## Encode for the Parser That Receives the Value
 
-```javascript
- document.write("<HTML> Tags and markup");
- document.writeln("<HTML> Tags and markup");
-```
+Encoding is needed when a value is placed into source text that a parser will read. [Choose the encoder for that parser](https://github.com/OWASP/owasp-java-encoder/blob/main/docs/contexts.md#encode-for-the-parser-that-receives-the-value), and use a maintained library.
 
-### Guideline
+- **Do not encode data for safe sinks.** `textContent` and ordinary text attributes do not decode HTML entities, so users would see text such as `&amp;`.
+- **Do not assume encoding lasts.** The HTML parser decodes entities in a server-rendered page. A value that was encoded in the page source is raw again when a script reads it from a form field or attribute.
+- **Keep server data out of inline scripts.** Return it as JSON from a separate endpoint, or place it in an HTML attribute with attribute encoding, then read it and use a safe sink.
+- **Count the parsers in legacy templates.** If a template writes a value into a JavaScript string and the script assigns that string to `innerHTML`, two parsers read the value. Encode for HTML first, then for the JavaScript string. Replace this pattern with `textContent` when you can.
 
-To make dynamic updates to HTML in the DOM safe, we recommend:
+`JSON.stringify()` is not an output encoder. JSON placed in an inline script needs an encoder that also protects the [surrounding script element](https://html.spec.whatwg.org/multipage/scripting.html#restrictions-for-contents-of-script-elements), including `</script` sequences.
 
- 1. HTML encoding, and then
- 2. JavaScript encoding all untrusted input, as shown in these examples:
+## Enforce Safe Sinks
 
-```javascript
- var ESAPI = require('node-esapi');
- element.innerHTML = "<%=ESAPI.encoder().encodeForJavascript(ESAPI.encoder().encodeForHTML(untrustedData))%>";
- element.outerHTML = "<%=ESAPI.encoder().encodeForJavascript(ESAPI.encoder().encodeForHTML(untrustedData))%>";
-```
+Reviews can miss a sink, so add controls that block unsafe use:
 
-```javascript
- var ESAPI = require('node-esapi');
- document.write("<%=ESAPI.encoder().encodeForJavascript(ESAPI.encoder().encodeForHTML(untrustedData))%>");
- document.writeln("<%=ESAPI.encoder().encodeForJavascript(ESAPI.encoder().encodeForHTML(untrustedData))%>");
-```
+- **Trusted Types:** The Content Security Policy (CSP) directive [`require-trusted-types-for 'script'`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/require-trusted-types-for) makes covered sinks reject plain strings. Values must come from a policy that you define. Keep policies few and small, and make them sanitize or reject input; a policy that returns its input unchanged provides no protection. Start in report-only mode to find existing uses.
+- **Strict CSP:** A [nonce- or hash-based policy](Content_Security_Policy_Cheat_Sheet.md#strict-csp) can stop many injected scripts from running. Do not add `'unsafe-eval'` or `'unsafe-inline'` to make old code work.
+- **Static analysis:** Fail the build on new uses of the sinks listed above, and review each exception.
 
-## RULE \#2 - JavaScript Escape Before Inserting Untrusted Data into HTML Attribute Subcontext within the Execution Context
+These controls have limits. Trusted Types [does not address injection into server-generated markup](https://w3c.github.io/trusted-types/dist/spec/#non-goals) or decide whether a link destination is trustworthy. CSP is a second layer and does not replace fixing the sink.
 
-The HTML attribute *subcontext* within the *execution* context is divergent from the standard encoding rules. This is because the rule to HTML attribute encode in an HTML attribute rendering context is necessary in order to mitigate attacks which try to exit out of an HTML attributes or try to add additional attributes which could lead to XSS.
+## Verification Checklist
 
-When you are in a DOM execution context you only need to JavaScript encode HTML attributes which do not execute code (attributes other than event handler, CSS, and URL attributes).
+Use these checks with the [OWASP testing guidance for DOM-based XSS](https://wstg.owasp.org/v4.2/4-Web_Application_Security_Testing/11-Client-side_Testing/01-Testing_for_DOM-based_Cross_Site_Scripting/). Test in a browser, because server responses do not show what client-side code does.
 
-For example, the general rule is to HTML Attribute encode untrusted data (data from the database, HTTP request, user, back-end system, etc.) placed in an HTML Attribute. This is the appropriate step to take when outputting data in a rendering context, however using HTML Attribute encoding in an execution context will break the application display of data.
-
-### SAFE but BROKEN example
-
-```javascript
- var ESAPI = require('node-esapi');
- var x = document.createElement("input");
- x.setAttribute("name", "company_name");
- // In the following line of code, companyName represents untrusted user input
- // The ESAPI.encoder().encodeForHTMLAttribute() is unnecessary and causes double-encoding
- x.setAttribute("value", '<%=ESAPI.encoder().encodeForJavascript(ESAPI.encoder().encodeForHTMLAttribute(companyName))%>');
- var form1 = document.forms[0];
- form1.appendChild(x);
-```
-
-The problem is that if companyName had the value "Johnson & Johnson". What would be displayed in the input text field would be "Johnson &#x26;amp; Johnson". The appropriate encoding to use in the above case would be only JavaScript encoding to disallow an attacker from closing out the single quotes and in-lining code, or escaping to HTML and opening a new script tag.
-
-### SAFE and FUNCTIONALLY CORRECT example
-
-```javascript
- var ESAPI = require('node-esapi');
- var x = document.createElement("input");
- x.setAttribute("name", "company_name");
- x.setAttribute("value", '<%=ESAPI.encoder().encodeForJavascript(companyName)%>');
- var form1 = document.forms[0];
- form1.appendChild(x);
-```
-
-It is important to note that when setting an HTML attribute which does not execute code, the value is set directly within the object attribute of the HTML element so there is no concerns with injecting up.
-
-## RULE \#3 - Be Careful when Inserting Untrusted Data into the Event Handler and JavaScript code Subcontexts within an Execution Context
-
-Putting dynamic data within JavaScript code is especially dangerous because JavaScript encoding has different semantics for JavaScript encoded data when compared to other encodings. In many cases, JavaScript encoding does not stop attacks within an execution context. For example, a JavaScript encoded string will execute even though it is JavaScript encoded.
-
-Therefore, the primary recommendation is to **avoid including untrusted data in this context**. If you must, the following examples describe some approaches that do and do not work.
-
-```javascript
-var x = document.createElement("a");
-x.href="#";
-// In the line of code below, the encoded data on the right (the second argument to setAttribute)
-// is an example of untrusted data that was properly JavaScript encoded but still executes.
-x.setAttribute("onclick", "\u0061\u006c\u0065\u0072\u0074\u0028\u0032\u0032\u0029");
-var y = document.createTextNode("Click To Test");
-x.appendChild(y);
-document.body.appendChild(x);
-```
-
-The `setAttribute(name_string,value_string)` method is dangerous because it implicitly coerces the *value_string* into the DOM attribute datatype of *name_string*.
-
-In the case above, the attribute name is an JavaScript event handler, so the attribute value is implicitly converted to JavaScript code and evaluated. In the case above, JavaScript encoding does not mitigate against DOM based XSS.
-
-Other JavaScript methods that interpret strings as code, such as `setTimeout`, `setInterval`, and `Function`, have the same risk. HTML event-handler attributes also contain [JavaScript function bodies](https://html.spec.whatwg.org/multipage/webappapis.html#event-handler-content-attributes). Escaping every character in one payload may produce a syntax error, but JavaScript encoding is not a defense for this context: escaped identifiers remain executable when the surrounding syntax is valid.
-
-```html
-<!-- Executes alert(1) when clicked; encoding the identifier does not make it safe. -->
-<a id="bb" href="#" onclick="\u0061\u006c\u0065\u0072\u0074(1)">Test Me</a>
-```
-
-Setting the JavaScript `onclick` property is different from setting an HTML attribute. It expects a callback; assigning a primitive string [sets it to null](https://webidl.spec.whatwg.org/#LegacyTreatNonObjectAsNull), whether or not the string is encoded. This is type conversion, not a benefit of JavaScript encoding. Assign a trusted function, and keep untrusted values as data inside that function rather than compiling them as code.
-
-```html
-<a id="bb" href="#">Test Me</a>
-```
-
-```javascript
-// Neither string becomes a handler.
-document.getElementById("bb").onclick = "alert(7)";
-document.getElementById("bb").onclick = "\u0061\u006c\u0065\u0072\u0074\u0028\u0037\u0029";
-
-// A trusted function is a handler.
-document.getElementById("bb").onclick = function () {
-    alert("I was called.");
-};
-```
-
-There are other places in JavaScript where JavaScript encoding is accepted as valid executable code.
-
-```javascript
- for(var \u0062=0; \u0062 < 10; \u0062++){
-     \u0064\u006f\u0063\u0075\u006d\u0065\u006e\u0074
-     .\u0077\u0072\u0069\u0074\u0065\u006c\u006e
-     ("\u0048\u0065\u006c\u006c\u006f\u0020\u0057\u006f\u0072\u006c\u0064");
- }
- \u0077\u0069\u006e\u0064\u006f\u0077
- .\u0065\u0076\u0061\u006c
- \u0064\u006f\u0063\u0075\u006d\u0065\u006e\u0074
- .\u0077\u0072\u0069\u0074\u0065(111111111);
-```
-
-or
-
-```javascript
- var s = "\u0065\u0076\u0061\u006c";
- var t = "\u0061\u006c\u0065\u0072\u0074\u0028\u0031\u0031\u0029";
- window[s](t);
-```
-
-Because JavaScript is based on an international standard (ECMAScript), JavaScript encoding enables the support of international characters in programming constructs and variables in addition to alternate string representations (string escapes).
-
-However the opposite is the case with HTML encoding. HTML tag elements are well defined and do not support alternate representations of the same tag. So HTML encoding cannot be used to allow the developer to have alternate representations of the `<a>` tag for example.
-
-### HTML Encoding's Disarming Nature
-
-In general, HTML encoding serves to castrate HTML tags which are placed in HTML and HTML attribute contexts. Working example (no HTML encoding):
-
-```html
-<a href="..." >
-```
-
-Normally encoded example (Does Not Work – DNW):
-
-```html
-&#x3c;a href=... &#x3e;
-```
-
-HTML encoded example to highlight a fundamental difference with JavaScript encoded values (DNW):
-
-```html
-<&#x61; href=...>
-```
-
-If HTML encoding followed the same semantics as JavaScript encoding, the line above could have possibly worked to render a link. This difference makes JavaScript encoding a less viable weapon in our fight against XSS.
-
-## RULE \#4 - JavaScript Escape Before Inserting Untrusted Data into the CSS Attribute Subcontext within the Execution Context
-
-Normally executing JavaScript from a CSS context required either passing `javascript:attackCode()` to the CSS `url()` method or invoking the CSS `expression()` method passing JavaScript code to be directly executed.
-
-From my experience, calling the `expression()` function from an execution context (JavaScript) has been disabled. In order to mitigate against the CSS `url()` method, ensure that you are URL encoding the data passed to the CSS `url()` method.
-
-```javascript
-var ESAPI = require('node-esapi');
-document.body.style.backgroundImage = "url(<%=ESAPI.encoder().encodeForJavascript(ESAPI.encoder().encodeForURL(companyName))%>)";
-```
-
-## RULE \#5 - URL Escape then JavaScript Escape Before Inserting Untrusted Data into URL Attribute Subcontext within the Execution Context
-
-The logic which parses URLs in both execution and rendering contexts looks to be the same. Therefore there is little change in the encoding rules for URL attributes in an execution (DOM) context.
-
-```javascript
-var ESAPI = require('node-esapi');
-var x = document.createElement("a");
-x.setAttribute("href", '<%=ESAPI.encoder().encodeForJavascript(ESAPI.encoder().encodeForURL(userRelativePath))%>');
-var y = document.createTextElement("Click Me To Test");
-x.appendChild(y);
-document.body.appendChild(x);
-```
-
-If you utilize fully qualified URLs then this will break the links as the colon in the protocol identifier (`http:` or `javascript:`) will be URL encoded preventing the `http` and `javascript` protocols from being invoked.
-
-## RULE \#6 - Populate the DOM using safe JavaScript functions or properties
-
-The most fundamental safe way to populate the DOM with untrusted data is to use the safe assignment property `textContent`.
-
-Here is an example of safe usage.
-
-```html
-<script>
-element.textContent = untrustedData;  //does not execute code
-</script>
-```
-
-## RULE \#7 - Fixing DOM Cross-site Scripting Vulnerabilities
-
-The best way to fix DOM based cross-site scripting is to use the right output method (sink). For example if you want to use user input to write in a `div tag` element don't use `innerHtml`, instead use `innerText` or `textContent`. This will solve the problem, and it is the right way to re-mediate DOM based XSS vulnerabilities.
-
-**It is always a bad idea to use a user-controlled input in dangerous sources such as eval. 99% of the time it is an indication of bad or lazy programming practice, so simply don't do it instead of trying to sanitize the input.**
-
-Finally, to fix the problem in our initial code, instead of trying to encode the output correctly which is a hassle and can easily go wrong we would simply use `element.textContent` to write it in a content like this:
-
-```html
-<b>Current URL:</b> <span id="contentholder"></span>
-...
-<script>
-document.getElementById("contentholder").textContent = document.baseURI;
-</script>
-```
-
-It does the same thing but this time it is not vulnerable to DOM based cross-site scripting vulnerabilities.
-
-## Guidelines for Developing Secure Applications Utilizing JavaScript
-
-DOM based XSS is extremely difficult to mitigate against because of its large attack surface and lack of standardization across browsers.
-
-The guidelines below are an attempt to provide guidelines for developers when developing Web based JavaScript applications (Web 2.0) such that they can avoid XSS.
-
-### GUIDELINE \#1 - Untrusted data should only be treated as displayable text
-
-Avoid treating untrusted data as code or markup within JavaScript code.
-
-### GUIDELINE \#2 - Always JavaScript encode and delimit untrusted data as quoted strings when entering the application when building templated JavaScript
-
-Always JavaScript encode and delimit untrusted data as quoted strings when entering the application as illustrated in the following example.
-
-```javascript
-var x = "<%= Encode.forJavaScript(untrustedData) %>";
-```
-
-### GUIDELINE \#3 - Use document.createElement("..."), element.setAttribute("...","value"), element.appendChild(...) and similar to build dynamic interfaces
-
-`document.createElement("...")`, `element.setAttribute("...","value")`, `element.appendChild(...)` and similar are safe ways to build dynamic interfaces.
-
-Please note, `element.setAttribute` is only safe for a limited number of attributes.
-
-Dangerous attributes include any attribute that is a command execution context, such as `onclick` or `onblur`.
-
-Examples of safe attributes includes: `align`, `alink`, `alt`, `bgcolor`, `border`, `cellpadding`, `cellspacing`, `class`, `color`, `cols`, `colspan`, `coords`, `dir`, `face`, `height`, `hspace`, `ismap`, `lang`, `marginheight`, `marginwidth`, `multiple`, `nohref`, `noresize`, `noshade`, `nowrap`, `ref`, `rel`, `rev`, `rows`, `rowspan`, `scrolling`, `shape`, `span`, `summary`, `tabindex`, `title`, `usemap`, `valign`, `value`, `vlink`, `vspace`, `width`.
-
-### GUIDELINE \#4 - Avoid sending untrusted data into HTML rendering methods
-
-Avoid populating the following methods with untrusted data.
-
-1. `element.innerHTML = "...";`
-2. `element.outerHTML = "...";`
-3. `document.write(...);`
-4. `document.writeln(...);`
-
-### GUIDELINE \#5 - Avoid the numerous methods which implicitly eval() data passed to it
-
-There are numerous methods which implicitly `eval()` data passed to it that must be avoided.
-
-Make sure that any untrusted data passed to these methods is:
-
-1. Delimited with string delimiters
-2. Enclosed within a closure or JavaScript encoded to N-levels based on usage
-3. Wrapped in a custom function.
-
-Ensure to follow step 3 above to make sure that the untrusted data is not sent to dangerous methods within the custom function or handle it by adding an extra layer of encoding.
-
-#### Utilizing an Enclosure (as suggested by Gaz)
-
-The example that follows illustrates using closures to avoid double JavaScript encoding.
-
-```javascript
- var ESAPI = require('node-esapi');
- setTimeout((function(param) { return function() {
-          customFunction(param);
-        }
- })("<%=ESAPI.encoder().encodeForJavascript(untrustedData)%>"), y);
-```
-
-The other alternative is using N-levels of encoding.
-
-#### N-Levels of Encoding
-
-If your code looked like the following, you would need to only double JavaScript encode input data.
-
-```javascript
-setTimeout("customFunction('<%=doubleJavaScriptEncodedData%>', y)");
-function customFunction (firstName, lastName)
-     alert("Hello" + firstName + " " + lastName);
-}
-```
-
-The `doubleJavaScriptEncodedData` has its first layer of JavaScript encoding reversed (upon execution) in the single quotes.
-
-Then the implicit `eval` of `setTimeout` reverses another layer of JavaScript encoding to pass the correct value to `customFunction`
-
-The reason why you only need to double JavaScript encode is that the `customFunction` function did not itself pass the input to another method which implicitly or explicitly called `eval` If *firstName* was passed to another JavaScript method which implicitly or explicitly called `eval()` then `<%=doubleJavaScriptEncodedData%>` above would need to be changed to `<%=tripleJavaScriptEncodedData%>`.
-
-An important implementation note is that if the JavaScript code tries to utilize the double or triple encoded data in string comparisons, the value may be interpreted as different values based on the number of `evals()` the data has passed through before being passed to the if comparison and the number of times the value was JavaScript encoded.
-
-If **A** is double JavaScript encoded then the following **if** check will return false.
-
-``` javascript
- var x = "doubleJavaScriptEncodedA";  //\u005c\u0075\u0030\u0030\u0034\u0031
- if (x == "A") {
-    alert("x is A");
- } else if (x == "\u0041") {
-    alert("This is what pops");
- }
-```
-
-This brings up an interesting design point. Ideally, the correct way to apply encoding and avoid the problem stated above is to server-side encode for the output context where data is introduced into the application.
-
-Then client-side encode (using a JavaScript encoding library such as [node-esapi](https://github.com/ESAPI/node-esapi/)) for the individual subcontext (DOM methods) which untrusted data is passed to.
-
-Here are some examples of how they are used:
-
-```javascript
-//server-side encoding
-var ESAPI = require('node-esapi');
-var input = "<%=ESAPI.encoder().encodeForJavascript(untrustedData)%>";
-```
-
-```javascript
-//HTML encoding is happening in JavaScript
-var ESAPI = require('node-esapi');
-document.writeln(ESAPI.encoder().encodeForHTML(input));
-```
-
-One option is utilize ECMAScript 5 immutable properties in the JavaScript library.
-Another option provided by Gaz (Gareth) was to use a specific code construct to limit mutability with anonymous closures.
-
-An example follows:
-
-```javascript
-function escapeHTML(str) {
-     str = str + "''";
-     var out = "''";
-     for(var i=0; i<str.length; i++) {
-         if(str[i] === '<') {
-             out += '&lt;';
-         } else if(str[i] === '>') {
-             out += '&gt;';
-         } else if(str[i] === "'") {
-             out += '&#39;';
-         } else if(str[i] === '"') {
-             out += '&quot;';
-         } else {
-             out += str[i];
-         }
-     }
-     return out;
-}
-```
-
-### GUIDELINE \#6 - Use untrusted data on only the right side of an expression
-
-Use untrusted data on only the right side of an expression, especially data that looks like code and may be passed to the application (e.g., `location` and `eval()`).
-
-```javascript
-window[userDataOnLeftSide] = "userDataOnRightSide";
-```
-
-Using untrusted user data on the left side of the expression allows an attacker to subvert internal and external attributes of the window object, whereas using user input on the right side of the expression doesn't allow direct manipulation.
-
-### GUIDELINE \#7 - When URL encoding in DOM be aware of character set issues
-
-When URL encoding in DOM be aware of character set issues as the character set in JavaScript DOM is not clearly defined (Mike Samuel).
-
-### GUIDELINE \#8 - Limit access to object properties when using object\[x\] accessors
-
-Limit access to object properties when using `object[x]` accessors (Mike Samuel). In other words, add a level of indirection between untrusted input and specified object properties.
-
-Here is an example of the problem using map types:
-
-```javascript
-var myMapType = {};
-myMapType[<%=untrustedData%>] = "moreUntrustedData";
-```
-
-The developer writing the code above was trying to add additional keyed elements to the `myMapType` object. However, this could be used by an attacker to subvert internal and external attributes of the `myMapType` object.
-
-A better approach would be to use the following:
-
-```javascript
-if (untrustedData === 'location') {
-  myMapType.location = "moreUntrustedData";
-}
-```
-
-### GUIDELINE \#9 - Keep HTML sanitization separate from JavaScript execution
-
-Use an HTML sanitizer such as [DOMPurify](https://github.com/cure53/DOMPurify#what-does-it-do) when the application must render untrusted markup; see the [HTML sanitization guidance](Cross_Site_Scripting_Prevention_Cheat_Sheet.md#html-sanitization). HTML sanitizers filter markup and do not provide a sandbox for executing arbitrary JavaScript. Do not pass untrusted code to [`eval()` or `Function()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/eval#never_use_direct_eval!).
-
-### GUIDELINE \#10 - Don't eval() JSON to convert it to native JavaScript objects
-
-Don't `eval()` JSON to convert it to native JavaScript objects. Use the built-in `JSON.parse()` to deserialize JSON into JavaScript values, and `JSON.stringify()` to serialize JavaScript values into JSON. `JSON.parse()` rejects anything that is not valid JSON, so it cannot execute attacker-supplied code the way `eval()` can.
-
-> [!WARNING]
-> `JSON.stringify()` is **not** an output-encoding function. Its output is valid JSON, but embedding it in HTML requires protection for the destination context. Prefer a separate response with `Content-Type: application/json`, parsed client-side with `JSON.parse()`. If JSON must be embedded in an inline script, use a serializer or encoder documented for that exact placement, protecting both JavaScript syntax and the [enclosing HTML script context](https://html.spec.whatwg.org/multipage/scripting.html#restrictions-for-contents-of-script-elements), including literal `</script` sequences. HTML entity encoding or JavaScript quote escaping alone is not sufficient for this placement. For other placements, follow the [context-specific XSS encoding rules](Cross_Site_Scripting_Prevention_Cheat_Sheet.md#output-encoding).
-
-## Common Problems Associated with Mitigating DOM Based XSS
-
-### Complex Contexts
-
-In many cases the context isn't always straightforward to discern.
-
-```html
-<a href="javascript:myFunction('<%=untrustedData%>', 'test');">Click Me</a>
- ...
-<script>
-Function myFunction (url,name) {
-    window.location = url;
-}
-</script>
-```
-
-In the above example, untrusted data started in the rendering URL context (`href` attribute of an `a` tag) then changed to a JavaScript execution context (`javascript:` protocol handler) which passed the untrusted data to an execution URL subcontext (`window.location` of `myFunction`).
-
-Because the data was introduced in JavaScript code and passed to a URL subcontext the appropriate server-side encoding would be the following:
-
-```html
-<a href="javascript:myFunction('<%=ESAPI.encoder().encodeForJavascript(ESAPI.encoder().encodeForURL(untrustedData)) %>', 'test');">
-Click Me</a>
- ...
-```
-
-Or if you were using ECMAScript 5 with an immutable JavaScript client-side encoding libraries you could do the following:
-
-```html
-<!-- server side URL encoding has been removed.  Now only JavaScript encoding on server side. -->
-<a href="javascript:myFunction('<%=ESAPI.encoder().encodeForJavascript(untrustedData)%>', 'test');">Click Me</a>
- ...
-<script>
-Function myFunction (url,name) {
-    var encodedURL = ESAPI.encoder().encodeForURL(url);  //URL encoding using client-side scripts
-    window.location = encodedURL;
-}
-</script>
-```
-
-### Inconsistencies of Encoding Libraries
-
-There are a number of open source encoding libraries out there:
-
-1. OWASP [ESAPI](https://owasp.org/www-project-enterprise-security-api/)
-2. OWASP [Java Encoder](https://owasp.org/www-project-java-encoder/)
-3. Apache Commons Text [StringEscapeUtils](https://commons.apache.org/proper/commons-text/javadocs/api-release/org/apache/commons/text/StringEscapeUtils.html), replace one from [Apache Commons Lang3](https://commons.apache.org/proper/commons-lang/apidocs/org/apache/commons/lang3/StringEscapeUtils.html)
-4. [Jtidy](http://jtidy.sourceforge.net/)
-5. Your company's custom implementation.
-
-Some work on a denylist while others ignore important characters like "&lt;" and "&gt;".
-
-Java Encoder is an active project providing supports for HTML, CSS and JavaScript encoding.
-
-ESAPI is one of the few which works on an allowlist and encodes all non-alphanumeric characters. It is important to use an encoding library that understands which characters can be used to exploit vulnerabilities in their respective contexts. Misconceptions abound related to the proper encoding that is required.
-
-### Encoding Misconceptions
-
-Many security training curriculums and papers advocate the blind usage of HTML encoding to resolve XSS.
-
-This logically seems to be prudent advice as the JavaScript parser does not understand HTML encoding.
-
-However, if the pages returned from your web application utilize a content type of `text/xhtml` or the file type extension of `*.xhtml` then HTML encoding may not work to mitigate against XSS.
-
-For example:
-
-```html
-<script>
-&#x61;lert(1);
-</script>
-```
-
-The HTML encoded value above is still executable. If that isn't enough to keep in mind, you have to remember that encodings are lost when you retrieve them using the value attribute of a DOM element.
-
-Let's look at the sample page and script:
-
-```html
-<form name="myForm" ...>
-  <input type="text" name="lName" value="<%=ESAPI.encoder().encodeForHTML(last_name)%>">
- ...
-</form>
-<script>
-  var x = document.myForm.lName.value;  //when the value is retrieved the encoding is reversed
-  document.writeln(x);  //any code passed into lName is now executable.
-</script>
-```
-
-Finally there is the problem that certain methods in JavaScript which are usually safe can be unsafe in certain contexts.
-
-### Usually Safe Methods
-
-One example of an attribute which is thought to be safe is `innerText`.
-
-Some papers or guides advocate its use as an alternative to `innerHTML` to mitigate against XSS in `innerHTML`. However, depending on the tag which `innerText` is applied, code can be executed.
-
-```html
-<script>
- var tag = document.createElement("script");
- tag.innerText = "<%=untrustedData%>";  //executes code
-</script>
-```
-
-The `innerText` feature was originally introduced by Internet Explorer, and was formally specified in the HTML standard in 2016 after being adopted by all major browser vendors.
-
-### Detect DOM XSS using variant analysis
-
-**Vulnerable code:**
-
-```
-<script>
-var x = location.hash.split("#")[1];
-document.write(x);
-</script>
-```
-
-Semgrep rule to identify above dom xss [link](https://semgrep.dev/s/we30).
+- [ ] Put markup, such as an image with an error handler, in the query string, fragment, stored fields, and messages. It appears as text and does not run.
+- [ ] Enter text containing `&`, `<`, and quotes. It appears exactly as typed, without visible entities.
+- [ ] Supply `javascript:` URLs, including mixed case and embedded tabs or newlines, wherever users control a link or redirect. They are rejected.
+- [ ] Send a message from an origin that is not allowed. The page ignores it.
+- [ ] Submit disallowed markup to each feature that accepts HTML. The sanitizer removes it, and allowed formatting still works.
+- [ ] Assign a plain string to an HTML sink with Trusted Types enforced in a supporting browser. The browser blocks it.
 
 ## References
 
-- [MDN: innerHTML Security Considerations](https://developer.mozilla.org/en-US/docs/Web/API/Element/innerHTML#security_considerations)
-- [DOMPurify: HTML Sanitization](https://github.com/cure53/DOMPurify#what-does-it-do)
+- [OWASP WSTG: Testing for DOM-Based Cross Site Scripting](https://wstg.owasp.org/v4.2/4-Web_Application_Security_Testing/11-Client-side_Testing/01-Testing_for_DOM-based_Cross_Site_Scripting/)
+- [W3C: Trusted Types](https://w3c.github.io/trusted-types/dist/spec/)
+- [MDN: Cross-site scripting (XSS)](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS)
