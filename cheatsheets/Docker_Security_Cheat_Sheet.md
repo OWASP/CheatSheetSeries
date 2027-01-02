@@ -217,7 +217,7 @@ Limit container resources to reduce the impact of denial-of-service attacks. You
 
 On Linux, use [`--pids-limit=<number>`](https://docs.docker.com/reference/cli/docker/container/run/#options) to limit the container's [processes and threads](https://docs.kernel.org/admin-guide/cgroup-v2.html#pid). In [rootless mode](https://docs.docker.com/engine/security/rootless/tips/#limiting-resources), verify that Docker uses cgroup v2 and systemd and that the `pids` controller is delegated to the user. Otherwise the limit may have no effect.
 
-`--ulimit nproc=<number>` sets a [per-user limit](https://docs.docker.com/reference/cli/docker/container/run/#for-nproc-usage) that can affect other containers running under the same user ID. [Linux exempts some privileged processes](https://man7.org/linux/man-pages/man2/getrlimit.2.html), including those with real user ID 0.
+`--ulimit nproc=<number>` counts threads against a [per-user limit](https://docs.docker.com/reference/cli/docker/container/run/#for-nproc-usage) that can affect other containers running under the same user ID. [Linux exempts some privileged processes](https://man7.org/linux/man-pages/man2/getrlimit.2.html), including those whose real user ID [maps to user ID 0 on the host](https://docs.docker.com/engine/security/rootless/uid-gid-mapping/).
 
 [Check documentation for more details about ulimits](https://docs.docker.com/engine/reference/commandline/run/#set-ulimits-in-container---ulimit)
 
